@@ -46,12 +46,21 @@ type PreparedDestination = {
     finalPath: string;
     temporaryPath: string;
     supportPath: string;
+    createdParents: CreatedParent[];
+};
+
+type CreatedParent = {
+    path: string;
+    canonicalPath: string;
+    device: bigint;
+    inode: bigint;
 };
 
 type RecoverableClone = {
     path: string;
     device: number | bigint;
     inode: number | bigint;
+    createdParents: CreatedParent[];
 };
 
 class RemoteImportFailure extends Error {
@@ -69,6 +78,7 @@ class RemoteImportFailure extends Error {
 @Injectable()
 export class ProjectRemoteImportService implements OnModuleDestroy {
     private active: ActiveRemoteImport | null = null;
+    private deletingClone = false;
     private readonly recoverableClones = new Map<string, RecoverableClone>();
 
     /**
@@ -108,7 +118,7 @@ export class ProjectRemoteImportService implements OnModuleDestroy {
     async importRemoteProject(
         request: RemoteProjectImportRequest,
     ): Promise<RemoteProjectImportResult> {
-        if (this.active) {
+        if (this.active || this.deletingClone) {
             return { ok: false, jobId: null, reason: 'already-running' };
         }
         if (!isValidRequest(request)) {
@@ -128,9 +138,10 @@ export class ProjectRemoteImportService implements OnModuleDestroy {
             source: request.source,
         });
         this.publish(job, 'preparing', false);
+        const createdParents: CreatedParent[] = [];
         let result: RemoteProjectImportResult;
         try {
-            result = await this.run(job, request);
+            result = await this.run(job, request, createdParents);
         } catch (error) {
             result = {
                 ok: false,
@@ -141,6 +152,8 @@ export class ProjectRemoteImportService implements OnModuleDestroy {
                       ? error.reason
                       : 'clone-failed',
             };
+        } finally {
+            await removeCreatedParents(createdParents);
         }
         if (result.ok) {
             logger.info('Remote project import completed', {
@@ -214,7 +227,7 @@ export class ProjectRemoteImportService implements OnModuleDestroy {
         jobId: string,
         action: ResolveRemoteProjectCloneAction,
     ): Promise<ResolveRemoteProjectCloneResult> {
-        if (this.active?.id === jobId) {
+        if (this.active?.id === jobId || this.deletingClone) {
             return { jobId, status: 'busy' };
         }
         const clone = this.recoverableClones.get(jobId);
@@ -226,29 +239,35 @@ export class ProjectRemoteImportService implements OnModuleDestroy {
             return { jobId, status: 'kept' };
         }
 
-        let current: Awaited<ReturnType<typeof fs.lstat>>;
+        this.deletingClone = true;
         try {
-            current = await fs.lstat(clone.path);
-        } catch {
+            let current: Awaited<ReturnType<typeof fs.lstat>>;
+            try {
+                current = await fs.lstat(clone.path);
+            } catch {
+                this.recoverableClones.delete(jobId);
+                return { jobId, status: 'not-found' };
+            }
+            if (
+                !current.isDirectory() ||
+                current.isSymbolicLink() ||
+                current.dev !== clone.device ||
+                current.ino !== clone.inode
+            ) {
+                this.recoverableClones.delete(jobId);
+                return { jobId, status: 'changed' };
+            }
+            try {
+                await fs.rm(clone.path, { recursive: true, force: true });
+            } catch {
+                return { jobId, status: 'delete-failed' };
+            }
             this.recoverableClones.delete(jobId);
-            return { jobId, status: 'not-found' };
+            await removeCreatedParents(clone.createdParents);
+            return { jobId, status: 'deleted' };
+        } finally {
+            this.deletingClone = false;
         }
-        if (
-            !current.isDirectory() ||
-            current.isSymbolicLink() ||
-            current.dev !== clone.device ||
-            current.ino !== clone.inode
-        ) {
-            this.recoverableClones.delete(jobId);
-            return { jobId, status: 'changed' };
-        }
-        try {
-            await fs.rm(clone.path, { recursive: true, force: true });
-        } catch {
-            return { jobId, status: 'delete-failed' };
-        }
-        this.recoverableClones.delete(jobId);
-        return { jobId, status: 'deleted' };
     }
 
     /**
@@ -433,17 +452,22 @@ export class ProjectRemoteImportService implements OnModuleDestroy {
      *
      * @param job - Active clone job.
      * @param request - Validated renderer request.
+     * @param createdParents - Parent directories created by this attempt.
      * @returns The clone transaction result.
      */
     private async run(
         job: ActiveRemoteImport,
         request: RemoteProjectImportRequest,
+        createdParents: CreatedParent[],
     ): Promise<RemoteProjectImportResult> {
         if (!(await this.git.exists())) {
             return { ok: false, jobId: job.id, reason: 'git-unavailable' };
         }
         this.publish(job, 'validating-destination', false);
-        const destination = await this.prepareDestination(request);
+        const destination = await this.prepareDestination(
+            request,
+            createdParents,
+        );
         this.publish(job, 'validating-source', false);
 
         if (request.source === 'public-git-url') {
@@ -481,21 +505,25 @@ export class ProjectRemoteImportService implements OnModuleDestroy {
      * Validates and reserves attempt-owned sibling paths.
      *
      * @param request - Validated renderer source request.
+     * @param createdParents - Parent directories created by this attempt.
      * @returns Canonical final, temporary and support paths.
      */
     private async prepareDestination(
         request: RemoteProjectImportRequest,
+        createdParents: CreatedParent[],
     ): Promise<PreparedDestination> {
-        if (!isValidDirectoryName(request.directoryName)) {
+        if (
+            !request.parentDirectory ||
+            !isValidDirectoryName(request.directoryName)
+        ) {
             throw new RemoteImportFailure('destination-invalid');
         }
         let parentPath: string;
         try {
-            await fs.mkdir(request.parentDirectory, { recursive: true });
-            parentPath = await fs.realpath(request.parentDirectory);
-            if (!(await fs.stat(parentPath)).isDirectory()) {
-                throw new Error('Parent is not a directory');
-            }
+            parentPath = await prepareParentDirectory(
+                request.parentDirectory,
+                createdParents,
+            );
         } catch {
             throw new RemoteImportFailure('destination-invalid');
         }
@@ -535,7 +563,7 @@ export class ProjectRemoteImportService implements OnModuleDestroy {
             parentPath,
             `.${request.directoryName}.support-${attemptId}`,
         );
-        return { finalPath, temporaryPath, supportPath };
+        return { finalPath, temporaryPath, supportPath, createdParents };
     }
 
     /**
@@ -610,6 +638,7 @@ export class ProjectRemoteImportService implements OnModuleDestroy {
                 job.id,
                 destination.finalPath,
                 cloneIdentity,
+                destination.createdParents.splice(0),
             );
             await fs
                 .rm(destination.supportPath, { recursive: true, force: true })
@@ -649,14 +678,17 @@ export class ProjectRemoteImportService implements OnModuleDestroy {
         return { ok: false, jobId, reason: result.reason };
     }
 
-    /** Removes only attempt-owned incomplete clone and support paths. */
+    /**
+     * Removes only attempt-owned incomplete clone and support paths.
+     * @param destination - Attempt-owned destination paths.
+     */
     private async cleanupIncomplete(
         destination: PreparedDestination,
     ): Promise<void> {
-        await Promise.all([
+        await Promise.allSettled([
             fs.rm(destination.temporaryPath, { recursive: true, force: true }),
             fs.rm(destination.supportPath, { recursive: true, force: true }),
-        ]).catch(() => undefined);
+        ]);
     }
 
     /**
@@ -665,16 +697,19 @@ export class ProjectRemoteImportService implements OnModuleDestroy {
      * @param jobId - Exact import job that created the clone.
      * @param repositoryPath - Canonical final clone destination.
      * @param identity - Filesystem identity captured before the atomic rename.
+     * @param createdParents - Parent directories to prune after explicit deletion.
      */
     private rememberRecoverableClone(
         jobId: string,
         repositoryPath: string,
         identity: Awaited<ReturnType<typeof fs.lstat>>,
+        createdParents: CreatedParent[],
     ): void {
         this.recoverableClones.set(jobId, {
             path: repositoryPath,
             device: identity.dev,
             inode: identity.ino,
+            createdParents,
         });
     }
 
@@ -743,6 +778,85 @@ export class ProjectRemoteImportService implements OnModuleDestroy {
             activity,
             result,
         });
+    }
+}
+
+/**
+ * Resolves an existing parent and creates each missing directory separately.
+ * @param directory - Absolute path selected for the clone's parent.
+ * @param createdParents - Records successful creations from shallowest to deepest.
+ * @returns The resolved destination parent path.
+ */
+async function prepareParentDirectory(
+    directory: string,
+    createdParents: CreatedParent[],
+): Promise<string> {
+    const resolved = await fs
+        .realpath(directory)
+        .catch((error: NodeJS.ErrnoException) => {
+            if (error.code !== 'ENOENT') throw error;
+            return null;
+        });
+    if (resolved !== null) {
+        if (!(await fs.stat(resolved)).isDirectory()) {
+            throw new Error('Parent is not a directory');
+        }
+        return resolved;
+    }
+
+    const parent = path.dirname(directory);
+    if (parent === directory)
+        throw new Error('Destination root is unavailable');
+    const resolvedParent = await prepareParentDirectory(parent, createdParents);
+    const name = path.basename(directory);
+    if (name === '.' || name === '..')
+        return path.resolve(resolvedParent, name);
+    const child = path.join(resolvedParent, name);
+    let created = true;
+    try {
+        await fs.mkdir(child);
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+        created = false;
+    }
+    const current = await fs.lstat(child, { bigint: true });
+    const resolvedChild = await fs.realpath(child);
+    if (
+        !current.isDirectory() ||
+        path.dirname(resolvedChild) !== resolvedParent
+    )
+        throw new Error('Parent is not a directory');
+    if (created && current.ino !== 0n) {
+        createdParents.push({
+            path: child,
+            canonicalPath: resolvedChild,
+            device: current.dev,
+            inode: current.ino,
+        });
+    }
+    return resolvedChild;
+}
+
+/**
+ * Prunes unchanged, empty directories, stopping at the first unsafe path.
+ * @param parents - Attempt-owned parents from shallowest to deepest.
+ */
+async function removeCreatedParents(parents: CreatedParent[]): Promise<void> {
+    for (const parent of parents.toReversed()) {
+        try {
+            if ((await fs.realpath(parent.path)) !== parent.canonicalPath)
+                return;
+            const current = await fs.lstat(parent.path, { bigint: true });
+            if (
+                !current.isDirectory() ||
+                current.dev !== parent.device ||
+                current.ino !== parent.inode
+            )
+                return;
+            await fs.rmdir(parent.path);
+        } catch {
+            return;
+        }
     }
 }
 

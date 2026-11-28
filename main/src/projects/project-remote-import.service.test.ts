@@ -186,6 +186,26 @@ describe('ProjectRemoteImportService', () => {
         expect(clone.clone).not.toHaveBeenCalled();
     });
 
+    it('accepts a typed destination ending in a dot after a missing folder', async () => {
+        const typedParent = `${path.join(parentDirectory, 'new')}${path.sep}.`;
+        const service = createService();
+        const result = await service.importRemoteProject({
+            source: 'public-git-url',
+            url: 'https://example.com/team/game.git',
+            parentDirectory: typedParent,
+            directoryName: 'game',
+        });
+        if (!result.ok) throw new Error('Expected a successful import');
+        expect(result.repositoryPath).toBe(
+            path.join(await fs.realpath(parentDirectory), 'new', 'game'),
+        );
+
+        await expect(
+            service.resolveRemoteProjectClone(result.jobId, 'delete'),
+        ).resolves.toEqual({ jobId: result.jobId, status: 'deleted' });
+        expect(await fs.readdir(parentDirectory)).toEqual([]);
+    });
+
     it('uses the canonical target of a symlinked destination parent', async () => {
         const canonicalParent = path.join(parentDirectory, 'canonical-parent');
         const selectedParent = path.join(parentDirectory, 'selected-parent');
@@ -265,7 +285,7 @@ describe('ProjectRemoteImportService', () => {
             service.importRemoteProject({
                 source: 'public-git-url',
                 url: 'https://example.com/team/game.git',
-                parentDirectory,
+                parentDirectory: path.join(parentDirectory, 'new', 'projects'),
                 directoryName: 'game',
             }),
         ).resolves.toMatchObject({ ok: false, reason: 'clone-failed' });
@@ -283,6 +303,32 @@ describe('ProjectRemoteImportService', () => {
             }),
         );
     });
+
+    it.each(['destination preparation', 'source validation'])(
+        'prunes empty parents when %s fails before cloning',
+        async (phase) => {
+            const failingOperation =
+                phase === 'destination preparation'
+                    ? git.inspectRepository
+                    : publicSources.inspect;
+            failingOperation.mockRejectedValueOnce(new Error('Import failed'));
+
+            await expect(
+                createService().importRemoteProject({
+                    source: 'public-git-url',
+                    url: 'https://example.com/team/game.git',
+                    parentDirectory: path.join(
+                        parentDirectory,
+                        'new',
+                        'projects',
+                    ),
+                    directoryName: 'game',
+                }),
+            ).resolves.toMatchObject({ ok: false });
+            expect(clone.clone).not.toHaveBeenCalled();
+            expect(await fs.readdir(parentDirectory)).toEqual([]);
+        },
+    );
 
     it('preserves a destination created by another process during cloning', async () => {
         clone.clone.mockImplementationOnce(async (request) => {
@@ -325,7 +371,7 @@ describe('ProjectRemoteImportService', () => {
         ).toEqual([]);
     });
 
-    it('cancels the active clone and cleans its temporary directory', async () => {
+    it('cancels the active clone and cleans its temporary and empty parent directories', async () => {
         clone.clone.mockImplementationOnce(
             async (request) =>
                 new Promise((resolve) => {
@@ -346,7 +392,7 @@ describe('ProjectRemoteImportService', () => {
         const importing = service.importRemoteProject({
             source: 'public-git-url',
             url: 'https://example.com/team/game.git',
-            parentDirectory,
+            parentDirectory: path.join(parentDirectory, 'new', 'projects'),
             directoryName: 'game',
         });
         await vi.waitFor(() =>
@@ -838,12 +884,12 @@ describe('ProjectRemoteImportService', () => {
         expect(git.setIdentity).not.toHaveBeenCalled();
     });
 
-    it('deletes only the final clone owned by the exact import job', async () => {
+    it('deletes the final clone and prunes only the parents created by its import', async () => {
         const service = createService();
         const result = await service.importRemoteProject({
             source: 'public-git-url',
             url: 'https://example.com/team/game.git',
-            parentDirectory,
+            parentDirectory: path.join(parentDirectory, 'new', 'projects'),
             directoryName: 'game',
         });
         expect(result.ok).toBe(true);
@@ -852,10 +898,105 @@ describe('ProjectRemoteImportService', () => {
         await expect(
             service.resolveRemoteProjectClone(result.jobId, 'delete'),
         ).resolves.toEqual({ jobId: result.jobId, status: 'deleted' });
-        await expect(fs.stat(result.repositoryPath)).rejects.toThrow();
+        expect(await fs.readdir(parentDirectory)).toEqual([]);
         await expect(
             service.resolveRemoteProjectClone(result.jobId, 'delete'),
         ).resolves.toEqual({ jobId: result.jobId, status: 'not-found' });
+    });
+
+    it('keeps a created parent when another file was added to it', async () => {
+        const projectParent = path.join(parentDirectory, 'new', 'projects');
+        const keptFile = path.join(projectParent, 'keep.txt');
+        const service = createService();
+        const result = await service.importRemoteProject({
+            source: 'public-git-url',
+            url: 'https://example.com/team/game.git',
+            parentDirectory: projectParent,
+            directoryName: 'game',
+        });
+        if (!result.ok) throw new Error('Expected a successful import');
+        await fs.writeFile(keptFile, 'keep');
+
+        await expect(
+            service.resolveRemoteProjectClone(result.jobId, 'delete'),
+        ).resolves.toEqual({ jobId: result.jobId, status: 'deleted' });
+        expect(await fs.readdir(projectParent)).toEqual(['keep.txt']);
+    });
+
+    it('allows the same parent to be used again after clone deletion completes', async () => {
+        const service = createService();
+        const request = {
+            source: 'public-git-url' as const,
+            url: 'https://example.com/team/game.git',
+            parentDirectory: path.join(parentDirectory, 'new', 'projects'),
+            directoryName: 'game',
+        };
+        const result = await service.importRemoteProject(request);
+        if (!result.ok) throw new Error('Expected a successful import');
+
+        const deletion = service.resolveRemoteProjectClone(
+            result.jobId,
+            'delete',
+        );
+        await expect(
+            service.importRemoteProject(request),
+        ).resolves.toMatchObject({
+            ok: false,
+            reason: 'already-running',
+        });
+        await expect(deletion).resolves.toMatchObject({ status: 'deleted' });
+        await expect(
+            service.importRemoteProject(request),
+        ).resolves.toMatchObject({
+            ok: true,
+        });
+    });
+
+    it('preserves an empty replacement for a parent created before source validation', async () => {
+        const projectParent = path.join(parentDirectory, 'new', 'projects');
+        publicSources.inspect.mockImplementationOnce(async () => {
+            await fs.rename(projectParent, path.join(parentDirectory, 'moved'));
+            await fs.mkdir(projectParent);
+            throw new Error('Source validation failed');
+        });
+        const service = createService();
+
+        await expect(
+            service.importRemoteProject({
+                source: 'public-git-url',
+                url: 'https://example.com/team/game.git',
+                parentDirectory: projectParent,
+                directoryName: 'game',
+            }),
+        ).resolves.toMatchObject({ ok: false });
+        expect(await fs.readdir(projectParent)).toEqual([]);
+        expect(clone.clone).not.toHaveBeenCalled();
+    });
+
+    it('leaves an empty parent alone when an ancestor redirects to it', async () => {
+        const createdAncestor = path.join(parentDirectory, 'new');
+        const movedAncestor = path.join(parentDirectory, 'moved');
+        publicSources.inspect.mockImplementationOnce(async () => {
+            await fs.rename(createdAncestor, movedAncestor);
+            await fs.symlink(
+                movedAncestor,
+                createdAncestor,
+                process.platform === 'win32' ? 'junction' : 'dir',
+            );
+            throw new Error('Source validation failed');
+        });
+
+        await expect(
+            createService().importRemoteProject({
+                source: 'public-git-url',
+                url: 'https://example.com/team/game.git',
+                parentDirectory: path.join(createdAncestor, 'projects'),
+                directoryName: 'game',
+            }),
+        ).resolves.toMatchObject({ ok: false });
+        expect(await fs.readdir(path.join(movedAncestor, 'projects'))).toEqual(
+            [],
+        );
     });
 
     it('releases cleanup ownership when the final clone is kept', async () => {
