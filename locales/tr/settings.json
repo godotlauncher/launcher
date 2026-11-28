@@ -1,5 +1,36 @@
 {
     "title": "Ayarlar",
+    "search": {
+        "placeholder": "Ayarlarda ara",
+        "noMatches": "Eşleşen ayar bulunamadı.",
+        "keywords": {
+            "projectLocationPath": "klasör dizin varsayılan yol",
+            "settings-project-tags": "etiket projeleri düzenle",
+            "settings-default-godot-arguments": "seçenek parametre bayrak komut satırı",
+            "editorInstallLocationPath": "klasör dizin indirilenler yol",
+            "settings-release-cache": "yenile yeniden oluştur temizle sürümler",
+            "settings-template-storage-official": "konum dizin yol",
+            "settings-template-storage-imported": "konum dizin yol",
+            "settings-code-editors": "harici metin düzenleyicisi VS Code VSCodium varsayılan",
+            "settings-tools": "entegrasyonlar",
+            "settings-tool-terminal": "terminal uygulama kabuk konsol",
+            "settings-tool-git": "Git sürüm kontrolü kimlik",
+            "settings-connections": "GitHub hesap bağla izinler",
+            "settings-credential-storage": "anahtarlık Secret Service kimlik bilgileri",
+            "settings-editor-aliases": "godot add komut PATH takma adlar",
+            "settings-theme": "koyu açık renk mod sistem",
+            "settings-language": "çeviri dil yerel ayar",
+            "settings-confirm-project-removal": "projeyi kaldır onay kaydı sil",
+            "settings-auto-open-code-editor": "otomatik Godot başlatıldıktan sonra",
+            "settings-window-close": "tepsi bildirim alanı pencere kapat çık gizle",
+            "settings-project-launch-action": "proje açıldıktan sonra başlatıcı küçült tepsi",
+            "settings-startup": "açılış otomatik başlat tepsi",
+            "settings-editor-symlinks": "sembolik bağlantılar kopyalar disk",
+            "settings-automatic-updates": "otomatik yeni sürümler",
+            "settings-beta-updates": "ön sürüm önizleme yayın kanalı",
+            "settings-check-for-updates": "elle güncelle yeni sürüm"
+        }
+    },
     "groups": {
         "projectsAndGodot": "Projeler ve Godot",
         "toolsAndConnections": "Araçlar ve bağlantılar",

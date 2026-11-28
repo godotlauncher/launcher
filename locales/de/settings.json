@@ -1,5 +1,36 @@
 {
     "title": "Einstellungen",
+    "search": {
+        "placeholder": "Einstellungen durchsuchen",
+        "noMatches": "Keine passenden Einstellungen.",
+        "keywords": {
+            "projectLocationPath": "Ordner Verzeichnis Standardpfad",
+            "settings-project-tags": "Schlagwort Etikett Projekte organisieren",
+            "settings-default-godot-arguments": "Parameter Optionen Aufruf Kommandozeile",
+            "editorInstallLocationPath": "Ordner Verzeichnis Downloadpfad",
+            "settings-release-cache": "neu laden zurücksetzen leeren Versionen",
+            "settings-template-storage-official": "Speicherort Verzeichnis Pfad",
+            "settings-template-storage-imported": "Speicherort Verzeichnis Pfad",
+            "settings-code-editors": "externer Texteditor VS Code VSCodium Standard",
+            "settings-tools": "Integrationen Einbindungen",
+            "settings-tool-terminal": "Terminal Anwendung Shell Konsole",
+            "settings-tool-git": "Git Versionsverwaltung Identität",
+            "settings-connections": "GitHub Konto verbinden Berechtigungen",
+            "settings-credential-storage": "Schlüsselbund Secret Service Zugangsdaten",
+            "settings-editor-aliases": "godot add Befehl PATH Aliase",
+            "settings-theme": "dunkel hell Farbe Modus System",
+            "settings-language": "Übersetzung Gebietsschema",
+            "settings-confirm-project-removal": "Projekt entfernen Bestätigung abmelden",
+            "settings-auto-open-code-editor": "automatisch nach Godot Start öffnen",
+            "settings-window-close": "Infobereich Taskleiste Schließen Beenden ausblenden",
+            "settings-project-launch-action": "nach Projektstart Launcher minimieren Infobereich",
+            "settings-startup": "Systemstart automatisch Autostart Taskleiste",
+            "settings-editor-symlinks": "symbolische Verknüpfung Kopien Speicherplatz",
+            "settings-automatic-updates": "automatisch neue Versionen",
+            "settings-beta-updates": "Vorabversion Vorschau Release Kanal",
+            "settings-check-for-updates": "manuell aktualisieren neue Version"
+        }
+    },
     "groups": {
         "projectsAndGodot": "Projekte und Godot",
         "toolsAndConnections": "Werkzeuge und Verbindungen",

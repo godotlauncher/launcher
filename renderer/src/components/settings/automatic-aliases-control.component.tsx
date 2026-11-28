@@ -15,10 +15,12 @@ export function AutomaticAliasesChoice({
     checked,
     disabled,
     onChange,
+    inputId,
 }: {
     checked: boolean;
     disabled: boolean;
     onChange: (enabled: boolean) => void;
+    inputId?: string;
 }) {
     const { t } = useTranslation('installs');
     const id = useId();
@@ -41,6 +43,7 @@ export function AutomaticAliasesChoice({
             }
             action={
                 <Switch
+                    id={inputId}
                     checked={checked}
                     disabled={disabled}
                     aria-labelledby={`${id}-title`}
@@ -87,6 +90,7 @@ export function AutomaticAliasesControl() {
     return (
         <div className="flex flex-col gap-2">
             <AutomaticAliasesChoice
+                inputId="settings-editor-aliases"
                 checked={preferences?.auto_create_editor_aliases === true}
                 disabled={!preferences || pending}
                 onChange={(enabled) => void change(enabled)}

@@ -98,7 +98,13 @@ export const ConnectionsSettingsPanel: React.FC<
     return (
         <SettingsPanelSection active={active}>
             <div className="flex flex-col gap-[4px] text-base">
-                <h2 className="font-semibold">{t('connections.title')}</h2>
+                <h2
+                    id="settings-connections"
+                    tabIndex={-1}
+                    className="font-semibold"
+                >
+                    {t('connections.title')}
+                </h2>
                 <p className="text-base-content/75">
                     {t('connections.overview')}
                 </p>

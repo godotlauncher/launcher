@@ -1,5 +1,36 @@
 {
     "title": "Settings",
+    "search": {
+        "placeholder": "Search settings",
+        "noMatches": "No matching settings.",
+        "keywords": {
+            "projectLocationPath": "folder directory default path",
+            "settings-project-tags": "label organise projects",
+            "settings-default-godot-arguments": "flags options command line",
+            "editorInstallLocationPath": "folder directory download path",
+            "settings-release-cache": "refresh rebuild clear versions",
+            "settings-template-storage-official": "location directory paths",
+            "settings-template-storage-imported": "location directory paths",
+            "settings-code-editors": "external text editor VS Code VSCodium default",
+            "settings-tools": "integrations",
+            "settings-tool-terminal": "terminal application shell",
+            "settings-tool-git": "git version control identity",
+            "settings-connections": "GitHub account connect permissions",
+            "settings-credential-storage": "keyring secret service credentials",
+            "settings-editor-aliases": "godot add command PATH aliases",
+            "settings-theme": "dark light colour color mode system",
+            "settings-language": "translation locale",
+            "settings-confirm-project-removal": "remove project confirmation unregister",
+            "settings-auto-open-code-editor": "automatically after launching Godot",
+            "settings-window-close": "tray close window quit hide",
+            "settings-project-launch-action": "after opening project launcher minimise minimize tray",
+            "settings-startup": "boot automatically startup start in tray",
+            "settings-editor-symlinks": "symbolic links copies disk",
+            "settings-automatic-updates": "automatic new versions",
+            "settings-beta-updates": "prerelease preview release channel",
+            "settings-check-for-updates": "manual update new version"
+        }
+    },
     "groups": {
         "projectsAndGodot": "Projects & Godot",
         "toolsAndConnections": "Tools & Connections",

@@ -43,7 +43,13 @@ export const ToolsSettingsPanel: React.FC<ToolsSettingsPanelProps> = ({
     onRescan,
 }) => (
     <SettingsPanelSection active={active}>
-        <p className="text-base text-base-content/75">{t('tools.overview')}</p>
+        <p
+            id="settings-tools"
+            tabIndex={-1}
+            className="text-base text-base-content/75"
+        >
+            {t('tools.overview')}
+        </p>
         {loading && tools.length === 0 && (
             <div className="flex items-center gap-2" role="status">
                 <span className="loading loading-spinner loading-sm" />
@@ -86,7 +92,11 @@ export const ToolsSettingsPanel: React.FC<ToolsSettingsPanelProps> = ({
                             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-[4px]">
                                 <div className="contents">
                                     <div className="col-start-1 row-start-1 flex min-w-0 flex-wrap items-center gap-2">
-                                        <h2 className="truncate font-semibold">
+                                        <h2
+                                            id={`settings-tool-${tool.id}`}
+                                            tabIndex={-1}
+                                            className="truncate font-semibold"
+                                        >
                                             {tool.displayName}
                                         </h2>
                                         <StatusBadge

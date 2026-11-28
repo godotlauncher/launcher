@@ -25,6 +25,7 @@ type ProjectLaunchArgumentsProps = {
     disabled: boolean;
     onChange: (rows: ProjectLaunchArgumentRow[]) => void;
     title?: string;
+    headingId?: string;
     requestedFocus?: { id: string };
 };
 
@@ -39,6 +40,7 @@ export function ProjectLaunchArguments({
     disabled,
     onChange,
     title,
+    headingId,
     requestedFocus,
 }: ProjectLaunchArgumentsProps) {
     const [focusRow, setFocusRow] = useState<{ id: string }>();
@@ -87,7 +89,11 @@ export function ProjectLaunchArguments({
     return (
         <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <h3 className="flex items-center gap-2 text-base font-semibold">
+                <h3
+                    id={headingId}
+                    tabIndex={headingId ? -1 : undefined}
+                    className="flex items-center gap-2 text-base font-semibold"
+                >
                     {title ?? t(`${key}.title`)}
                     {changed && <PendingChangesIndicator />}
                 </h3>
@@ -129,10 +135,10 @@ export function ProjectLaunchArguments({
                         const remove = t(`${key}.remove`, { position });
                         return (
                             <li
-                                className="flex min-w-0 items-start gap-2 rounded-md bg-base-content/5 p-2"
+                                className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] grid-rows-[auto_auto] items-start gap-x-2 gap-y-1 rounded-md bg-base-content/5 p-2"
                                 key={row.id}
                             >
-                                <div className="mt-6 flex h-8 items-center px-1">
+                                <div className="col-start-1 row-start-2 flex h-8 items-center px-1">
                                     <Switch
                                         aria-label={t(`${key}.enabled`, {
                                             position,
@@ -152,55 +158,48 @@ export function ProjectLaunchArguments({
                                         }}
                                     />
                                 </div>
-                                <div
-                                    className={
-                                        showValue
-                                            ? 'grid min-w-0 flex-1 grid-cols-2 gap-2'
-                                            : 'min-w-0 flex-1'
+                                <ProjectLaunchArgumentInput
+                                    t={t}
+                                    row={row}
+                                    position={position}
+                                    spanValueColumn={!showValue}
+                                    disabled={disabled}
+                                    focus={
+                                        focusRow?.id === row.id
+                                            ? focusRow
+                                            : undefined
                                     }
-                                >
-                                    <ProjectLaunchArgumentInput
+                                    onChange={(option) =>
+                                        onChange(
+                                            rows.map((item) =>
+                                                item.id === row.id
+                                                    ? { ...item, option }
+                                                    : item,
+                                            ),
+                                        )
+                                    }
+                                />
+                                {showValue && (
+                                    <ProjectLaunchArgumentValue
+                                        key={row.option.trim()}
                                         t={t}
                                         row={row}
                                         position={position}
                                         disabled={disabled}
-                                        focus={
-                                            focusRow?.id === row.id
-                                                ? focusRow
-                                                : undefined
-                                        }
-                                        onChange={(option) =>
+                                        onChange={(value) => {
                                             onChange(
                                                 rows.map((item) =>
                                                     item.id === row.id
-                                                        ? { ...item, option }
+                                                        ? { ...item, value }
                                                         : item,
                                                 ),
-                                            )
-                                        }
+                                            );
+                                            if (takesNoValue && !value)
+                                                setFocusRow({ id: row.id });
+                                        }}
                                     />
-                                    {showValue && (
-                                        <ProjectLaunchArgumentValue
-                                            key={row.option.trim()}
-                                            t={t}
-                                            row={row}
-                                            position={position}
-                                            disabled={disabled}
-                                            onChange={(value) => {
-                                                onChange(
-                                                    rows.map((item) =>
-                                                        item.id === row.id
-                                                            ? { ...item, value }
-                                                            : item,
-                                                    ),
-                                                );
-                                                if (takesNoValue && !value)
-                                                    setFocusRow({ id: row.id });
-                                            }}
-                                        />
-                                    )}
-                                </div>
-                                <div className="mt-6 flex shrink-0 items-center">
+                                )}
+                                <div className="col-start-4 row-start-2 flex items-center">
                                     <button
                                         type="button"
                                         className="btn btn-ghost btn-square btn-sm"

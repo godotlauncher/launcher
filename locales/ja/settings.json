@@ -1,5 +1,36 @@
 {
     "title": "設定",
+    "search": {
+        "placeholder": "設定を検索",
+        "noMatches": "一致する設定はありません。",
+        "keywords": {
+            "projectLocationPath": "フォルダー ディレクトリ 既定 パス",
+            "settings-project-tags": "ラベル プロジェクト 整理",
+            "settings-default-godot-arguments": "フラグ オプション パラメーター コマンドライン",
+            "editorInstallLocationPath": "フォルダー ディレクトリ ダウンロード パス",
+            "settings-release-cache": "更新 再構築 消去 バージョン",
+            "settings-template-storage-official": "保存先 場所 ディレクトリ パス",
+            "settings-template-storage-imported": "保存先 場所 ディレクトリ パス",
+            "settings-code-editors": "外部 テキストエディター VS Code VSCodium 既定",
+            "settings-tools": "連携 統合",
+            "settings-tool-terminal": "ターミナル アプリ シェル コンソール",
+            "settings-tool-git": "Git バージョン管理 ユーザー情報",
+            "settings-connections": "GitHub アカウント 接続 権限",
+            "settings-credential-storage": "キーリング Secret Service 認証情報",
+            "settings-editor-aliases": "godot add コマンド PATH エイリアス",
+            "settings-theme": "ダーク ライト 色 モード システム",
+            "settings-language": "翻訳 ロケール 言語",
+            "settings-confirm-project-removal": "プロジェクト 削除 確認 登録解除",
+            "settings-auto-open-code-editor": "自動 Godot 起動後",
+            "settings-window-close": "通知領域 タスクトレイ 閉じる 終了 非表示",
+            "settings-project-launch-action": "プロジェクト 起動後 ランチャー 最小化 トレイ",
+            "settings-startup": "起動時 自動起動 トレイ",
+            "settings-editor-symlinks": "シンボリックリンク コピー ディスク",
+            "settings-automatic-updates": "自動 新しい バージョン",
+            "settings-beta-updates": "プレリリース プレビュー リリース チャンネル",
+            "settings-check-for-updates": "手動 更新 新バージョン"
+        }
+    },
     "groups": {
         "projectsAndGodot": "プロジェクトと Godot",
         "toolsAndConnections": "ツールと接続",

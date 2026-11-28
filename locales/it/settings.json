@@ -1,5 +1,36 @@
 {
     "title": "Impostazioni",
+    "search": {
+        "placeholder": "Cerca nelle impostazioni",
+        "noMatches": "Nessuna impostazione corrispondente.",
+        "keywords": {
+            "projectLocationPath": "cartella directory percorso predefinito",
+            "settings-project-tags": "etichetta organizzare progetti",
+            "settings-default-godot-arguments": "parametri opzioni flag riga di comando",
+            "editorInstallLocationPath": "cartella directory download percorso",
+            "settings-release-cache": "aggiorna ricostruisci svuota versioni",
+            "settings-template-storage-official": "posizione directory percorsi",
+            "settings-template-storage-imported": "posizione directory percorsi",
+            "settings-code-editors": "editor di testo esterno VS Code VSCodium predefinito",
+            "settings-tools": "integrazioni",
+            "settings-tool-terminal": "terminale applicazione shell console",
+            "settings-tool-git": "Git controllo versione identità",
+            "settings-connections": "GitHub account collega permessi",
+            "settings-credential-storage": "portachiavi Secret Service credenziali",
+            "settings-editor-aliases": "godot add comando PATH alias",
+            "settings-theme": "scuro chiaro colore modalità sistema",
+            "settings-language": "traduzione lingua impostazioni locali",
+            "settings-confirm-project-removal": "rimuovere progetto conferma annullare registrazione",
+            "settings-auto-open-code-editor": "automaticamente dopo avvio Godot",
+            "settings-window-close": "area di notifica barra chiudi finestra esci nascondi",
+            "settings-project-launch-action": "dopo apertura progetto launcher minimizza area di notifica",
+            "settings-startup": "avvio automatico accensione area di notifica",
+            "settings-editor-symlinks": "collegamenti simbolici copie disco",
+            "settings-automatic-updates": "automatico nuove versioni",
+            "settings-beta-updates": "pre-release anteprima canale",
+            "settings-check-for-updates": "manuale aggiorna nuova versione"
+        }
+    },
     "groups": {
         "projectsAndGodot": "Progetti e Godot",
         "toolsAndConnections": "Strumenti e connessioni",

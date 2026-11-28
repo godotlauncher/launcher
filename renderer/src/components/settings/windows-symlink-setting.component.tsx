@@ -120,6 +120,7 @@ export const WindowsSymlinkSetting: React.FC<WindowsSymlinkSettingProps> = ({
         <>
             {showDivider && <ContentDivider />}
             <SettingsSection
+                anchorId={onChange ? undefined : 'settings-editor-symlinks'}
                 title={
                     <span className="inline-flex flex-wrap items-center gap-2">
                         {t('windowsSymlinks.title')}{' '}

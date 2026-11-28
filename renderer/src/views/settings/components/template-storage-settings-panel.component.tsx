@@ -68,6 +68,7 @@ export function TemplateStorageSettingsPanel({ active }: { active: boolean }) {
                     {index > 0 && <ContentDivider />}
                     <div data-testid={`templateStorage-${location.kind}`}>
                         <SettingsSection
+                            anchorId={`settings-template-storage-${location.kind}`}
                             title={t(`storage.${location.kind}`)}
                             description={
                                 location.kind === 'official'

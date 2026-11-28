@@ -1,5 +1,36 @@
 {
     "title": "设置",
+    "search": {
+        "placeholder": "搜索设置",
+        "noMatches": "没有匹配的设置。",
+        "keywords": {
+            "projectLocationPath": "文件夹 目录 默认路径",
+            "settings-project-tags": "标记 整理 项目 分类",
+            "settings-default-godot-arguments": "标志 选项 开关 命令行",
+            "editorInstallLocationPath": "文件夹 目录 下载 路径",
+            "settings-release-cache": "刷新 重建 清空 版本",
+            "settings-template-storage-official": "位置 目录 路径",
+            "settings-template-storage-imported": "位置 目录 路径",
+            "settings-code-editors": "外部 文本编辑器 VS Code VSCodium 默认",
+            "settings-tools": "集成",
+            "settings-tool-terminal": "终端 应用程序 Shell 控制台",
+            "settings-tool-git": "Git 版本控制 身份",
+            "settings-connections": "GitHub 账号 连接 权限",
+            "settings-credential-storage": "密钥环 Secret Service 凭据",
+            "settings-editor-aliases": "godot add 命令 PATH 别名",
+            "settings-theme": "深色 浅色 颜色 模式 系统",
+            "settings-language": "翻译 语言 区域设置",
+            "settings-confirm-project-removal": "移除项目 删除项目 确认 注销",
+            "settings-auto-open-code-editor": "自动 Godot 启动后",
+            "settings-window-close": "托盘 通知区域 关闭窗口 退出 隐藏",
+            "settings-project-launch-action": "打开项目后 启动器 最小化 托盘",
+            "settings-startup": "开机 自启动 自动运行 托盘",
+            "settings-editor-symlinks": "符号链接 副本 磁盘",
+            "settings-automatic-updates": "自动 新版本",
+            "settings-beta-updates": "预发布 预览 发布渠道",
+            "settings-check-for-updates": "手动 更新 新版本"
+        }
+    },
     "groups": {
         "projectsAndGodot": "项目与 Godot",
         "toolsAndConnections": "工具与连接",

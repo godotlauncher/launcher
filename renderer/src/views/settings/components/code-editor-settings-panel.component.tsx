@@ -59,7 +59,11 @@ export const CodeEditorSettingsPanel: React.FC<
     actionErrors,
 }) => (
     <SettingsPanelSection active={active}>
-        <p className="text-base text-base-content/75">
+        <p
+            id="settings-code-editors"
+            tabIndex={-1}
+            className="text-base text-base-content/75"
+        >
             {t('codeEditors.overview')}
         </p>
         {loading && (

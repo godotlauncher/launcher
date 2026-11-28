@@ -59,6 +59,7 @@ export function EditorLaunchSettingsPanel({
                 description={t('settings:editorLaunch.description')}
             >
                 <ProjectLaunchArguments
+                    headingId="settings-default-godot-arguments"
                     t={t}
                     title={t('editProject.launch.arguments.defaultsTitle')}
                     rows={rows}

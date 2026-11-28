@@ -27,6 +27,7 @@ export const ProjectLaunchAction: React.FC = () => {
 
     return (
         <SettingsSection
+            anchorId="settings-project-launch-action"
             title={t('behavior.projectLaunch.title')}
             description={t('behavior.projectLaunch.description')}
             titleTestId="projectLaunchSettingsHeader"

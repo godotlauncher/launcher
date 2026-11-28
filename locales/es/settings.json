@@ -1,5 +1,36 @@
 {
     "title": "Configuración",
+    "search": {
+        "placeholder": "Buscar ajustes",
+        "noMatches": "No se encontraron ajustes.",
+        "keywords": {
+            "projectLocationPath": "carpeta directorio ruta predeterminada",
+            "settings-project-tags": "etiquetar organizar proyectos",
+            "settings-default-godot-arguments": "parámetros opciones indicadores línea de comandos",
+            "editorInstallLocationPath": "carpeta directorio ruta descargas",
+            "settings-release-cache": "refrescar reconstruir limpiar versiones",
+            "settings-template-storage-official": "ubicación directorio rutas",
+            "settings-template-storage-imported": "ubicación directorio rutas",
+            "settings-code-editors": "editor de texto externo VS Code VSCodium predeterminado",
+            "settings-tools": "integraciones",
+            "settings-tool-terminal": "terminal aplicación intérprete shell consola",
+            "settings-tool-git": "Git control de versiones identidad",
+            "settings-connections": "GitHub cuenta conectar permisos",
+            "settings-credential-storage": "llavero Secret Service credenciales",
+            "settings-editor-aliases": "godot add comando PATH alias",
+            "settings-theme": "oscuro claro color modo sistema",
+            "settings-language": "traducción idioma región",
+            "settings-confirm-project-removal": "quitar proyecto eliminar confirmación desregistrar",
+            "settings-auto-open-code-editor": "automáticamente después de iniciar Godot",
+            "settings-window-close": "bandeja área de notificación cerrar ventana salir ocultar",
+            "settings-project-launch-action": "después de abrir proyecto lanzador minimizar bandeja",
+            "settings-startup": "arranque automáticamente inicio bandeja",
+            "settings-editor-symlinks": "enlaces simbólicos copias disco",
+            "settings-automatic-updates": "automáticas nuevas versiones",
+            "settings-beta-updates": "prelanzamiento vista previa versiones canal",
+            "settings-check-for-updates": "manual actualizar nueva versión"
+        }
+    },
     "groups": {
         "projectsAndGodot": "Proyectos y Godot",
         "toolsAndConnections": "Herramientas y conexiones",

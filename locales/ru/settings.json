@@ -1,5 +1,36 @@
 {
     "title": "Настройки",
+    "search": {
+        "placeholder": "Поиск по настройкам",
+        "noMatches": "Подходящих настроек нет.",
+        "keywords": {
+            "projectLocationPath": "папка каталог путь по умолчанию",
+            "settings-project-tags": "метка ярлык упорядочить проекты",
+            "settings-default-godot-arguments": "флаги параметры опции командная строка",
+            "editorInstallLocationPath": "папка каталог загрузки путь",
+            "settings-release-cache": "обновить перестроить очистить версии",
+            "settings-template-storage-official": "расположение каталог путь",
+            "settings-template-storage-imported": "расположение каталог путь",
+            "settings-code-editors": "внешний текстовый редактор VS Code VSCodium умолчанию",
+            "settings-tools": "интеграции",
+            "settings-tool-terminal": "терминал приложение оболочка консоль",
+            "settings-tool-git": "Git контроль версий личность",
+            "settings-connections": "GitHub аккаунт подключить разрешения",
+            "settings-credential-storage": "связка ключей Secret Service учётные данные",
+            "settings-editor-aliases": "godot add команда PATH псевдонимы алиасы",
+            "settings-theme": "тёмная светлая цвет режим система",
+            "settings-language": "перевод язык локаль",
+            "settings-confirm-project-removal": "удалить проект подтверждение исключить",
+            "settings-auto-open-code-editor": "автоматически после запуска Godot",
+            "settings-window-close": "трей область уведомлений закрыть окно выход скрыть",
+            "settings-project-launch-action": "после открытия проекта лаунчер свернуть трей",
+            "settings-startup": "автозапуск автоматически запуск трей",
+            "settings-editor-symlinks": "символические ссылки копии диск",
+            "settings-automatic-updates": "автоматически новые версии",
+            "settings-beta-updates": "предварительная версия превью канал выпуск",
+            "settings-check-for-updates": "вручную обновить новая версия"
+        }
+    },
     "groups": {
         "projectsAndGodot": "Проекты и Godot",
         "toolsAndConnections": "Инструменты и подключения",

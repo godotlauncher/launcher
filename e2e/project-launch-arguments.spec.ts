@@ -68,8 +68,16 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
         await add.click();
         const first = drawer.getByRole('combobox', { name: 'Option 1', exact: true });
         await expect(first).toBeFocused();
+        const row = first.locator('xpath=ancestor::li[1]');
+        const closedHeight = await row.evaluate((element) => element.offsetHeight);
         await first.fill('--ren');
-        await expect(drawer.getByRole('option', { name: /--rendering-method/ })).toBeVisible();
+        const renderingMethod = drawer.getByRole('option', { name: /--rendering-method/ });
+        await expect(renderingMethod).toBeVisible();
+        expect(await row.evaluate((element) => element.offsetHeight)).toBe(closedHeight);
+        await first.press('Escape');
+        await expect(renderingMethod).toBeHidden();
+        await first.click();
+        await expect(renderingMethod).toBeVisible();
         await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('autocomplete-light.png') });
         await first.press('ArrowDown');
         await first.press('ArrowDown');
@@ -85,6 +93,8 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
         await custom.fill('--path=/wrong-project');
         await expect(update).toBeDisabled();
         await expect(drawer.getByText('Godot Launcher manages this option. Remove it to continue.')).toBeVisible();
+        await expect(custom).toHaveAccessibleDescription('Godot Launcher manages this option. Remove it to continue.');
+        await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('argument-row-error.png') });
         await custom.fill('--fullscreen');
         await expect(drawer.getByText('This option cannot be used for a project editor launch.')).toBeVisible();
         await custom.fill('--position');

@@ -145,6 +145,7 @@ export const ClearReleaseCacheControl: React.FC = () => {
 
     return (
         <SettingsSection
+            anchorId="settings-release-cache"
             title={t('behavior.clearReleaseCache.title')}
             description={t('behavior.clearReleaseCache.description')}
         >

@@ -50,6 +50,7 @@ export const BehaviorSettingsPanel: React.FC<BehaviorSettingsPanelProps> = ({
             >
                 <label className="flex min-h-8 items-center gap-2">
                     <input
+                        id="settings-confirm-project-removal"
                         type="checkbox"
                         className="checkbox checkbox-sm"
                         data-testid="chkConfirmProjectRemoveCheckbox"
@@ -68,6 +69,7 @@ export const BehaviorSettingsPanel: React.FC<BehaviorSettingsPanelProps> = ({
                 </label>
                 <label className="flex min-h-8 items-center gap-2">
                     <input
+                        id="settings-auto-open-code-editor"
                         type="checkbox"
                         className="checkbox checkbox-sm"
                         data-testid="chkAutoOpenCodeEditor"
@@ -92,6 +94,7 @@ export const BehaviorSettingsPanel: React.FC<BehaviorSettingsPanelProps> = ({
             />
 
             <SettingsSection
+                anchorId="settings-window-close"
                 title={t('behavior.windowClose.title')}
                 description={t('behavior.windowClose.description')}
                 titleTestId="windowCloseSettingsHeader"

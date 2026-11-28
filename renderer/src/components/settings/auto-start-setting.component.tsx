@@ -12,6 +12,7 @@ export const AutoStartSetting: React.FC = () => {
 
     return (
         <SettingsSection
+            anchorId="settings-startup"
             title={t('behavior.autoStart.title')}
             description={t('behavior.autoStart.description')}
             titleTestId="startupSettingsHeader"

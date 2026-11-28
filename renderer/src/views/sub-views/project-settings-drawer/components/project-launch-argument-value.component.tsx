@@ -43,47 +43,55 @@ export function ProjectLaunchArgumentValue({
     };
 
     return (
-        <div className="min-w-0">
-            <label htmlFor={id} className="mb-1 block text-sm font-medium">
-                {t(key + (known ? '.valueLabel' : '.optionalValue'))}
-            </label>
-            {known?.value === 'choice' ? (
-                <select
-                    {...field}
-                    className="select select-sm w-full min-w-0 font-mono text-base"
-                    onChange={(event) => onChange(event.currentTarget.value)}
-                >
-                    <option value="">{t(`${key}.chooseValue`)}</option>
-                    {row.value && !known.choices.includes(row.value) && (
-                        <option value={row.value} disabled>
-                            {row.value}
-                        </option>
-                    )}
-                    {known.choices.map((choice) => (
-                        <option key={choice} value={choice}>
-                            {choice}
-                        </option>
-                    ))}
-                </select>
-            ) : (
-                <input
-                    {...field}
-                    type="text"
-                    inputMode={known?.value === 'index' ? 'numeric' : undefined}
-                    autoComplete="off"
-                    spellCheck={false}
-                    className="input input-sm w-full min-w-0 font-mono text-base"
-                    onChange={(event) => onChange(event.currentTarget.value)}
-                />
-            )}
+        <>
+            <div className="col-start-3 row-span-2 row-start-1 grid min-w-0 grid-rows-subgrid self-stretch">
+                <label htmlFor={id} className="block text-sm font-medium">
+                    {t(key + (known ? '.valueLabel' : '.optionalValue'))}
+                </label>
+                {known?.value === 'choice' ? (
+                    <select
+                        {...field}
+                        className="select select-sm w-full min-w-0 font-mono text-base"
+                        onChange={(event) =>
+                            onChange(event.currentTarget.value)
+                        }
+                    >
+                        <option value="">{t(`${key}.chooseValue`)}</option>
+                        {row.value && !known.choices.includes(row.value) && (
+                            <option value={row.value} disabled>
+                                {row.value}
+                            </option>
+                        )}
+                        {known.choices.map((choice) => (
+                            <option key={choice} value={choice}>
+                                {choice}
+                            </option>
+                        ))}
+                    </select>
+                ) : (
+                    <input
+                        {...field}
+                        type="text"
+                        inputMode={
+                            known?.value === 'index' ? 'numeric' : undefined
+                        }
+                        autoComplete="off"
+                        spellCheck={false}
+                        className="input input-sm w-full min-w-0 font-mono text-base"
+                        onChange={(event) =>
+                            onChange(event.currentTarget.value)
+                        }
+                    />
+                )}
+            </div>
             {visibleError && (
                 <p
                     id={`${id}-error`}
-                    className="mt-1 text-sm text-error-content dark:text-error"
+                    className="col-start-2 col-end-5 text-sm text-error-content dark:text-error"
                 >
                     {t(`${key}.${error}`)}
                 </p>
             )}
-        </div>
+        </>
     );
 }

@@ -1,5 +1,36 @@
 {
     "title": "Issettjar",
+    "search": {
+        "placeholder": "Fittex fis-settings",
+        "noMatches": "Ma nstab l-ebda setting li jaqbel.",
+        "keywords": {
+            "projectLocationPath": "fowlder direttorju mogħdija predefinita",
+            "settings-project-tags": "tikketta organizza proġetti",
+            "settings-default-godot-arguments": "għażliet parametri flags linja tal-kmand",
+            "editorInstallLocationPath": "fowlder direttorju downloads mogħdija",
+            "settings-release-cache": "aġġorna ibni mill-ġdid naddaf verżjonijiet",
+            "settings-template-storage-official": "post direttorju mogħdija",
+            "settings-template-storage-imported": "post direttorju mogħdija",
+            "settings-code-editors": "editur estern test VS Code VSCodium predefinit",
+            "settings-tools": "integrazzjonijiet",
+            "settings-tool-terminal": "terminal applikazzjoni shell konsola",
+            "settings-tool-git": "Git kontroll verżjonijiet identità",
+            "settings-connections": "GitHub kont qabbad permessi",
+            "settings-credential-storage": "keyring Secret Service kredenzjali",
+            "settings-editor-aliases": "godot add kmand PATH psewdonimi aliases",
+            "settings-theme": "skur ċar kulur modalità sistema",
+            "settings-language": "traduzzjoni lingwa reġjun",
+            "settings-confirm-project-removal": "neħħi proġett konferma neħħi reġistrazzjoni",
+            "settings-auto-open-code-editor": "awtomatikament wara li jinfetaħ Godot",
+            "settings-window-close": "trej agħlaq tieqa oħroġ aħbi",
+            "settings-project-launch-action": "wara li tiftaħ proġett launcher imminimizza trej",
+            "settings-startup": "bidu awtomatiku tnedija trej",
+            "settings-editor-symlinks": "links simboliċi kopji diska",
+            "settings-automatic-updates": "awtomatiku verżjonijiet ġodda",
+            "settings-beta-updates": "prerelease preview verżjoni preliminari kanal",
+            "settings-check-for-updates": "manwali aġġorna verżjoni ġdida"
+        }
+    },
     "groups": {
         "projectsAndGodot": "Proġetti u Godot",
         "toolsAndConnections": "Għodod u konnessjonijiet",

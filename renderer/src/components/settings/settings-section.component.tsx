@@ -3,6 +3,7 @@ import { type PropsWithChildren, type ReactNode, useId } from 'react';
 type SettingsSectionProps = PropsWithChildren<{
     title: ReactNode;
     description: string;
+    anchorId?: string;
     titleTestId?: string;
     descriptionTestId?: string;
 }>;
@@ -15,11 +16,13 @@ type SettingsSectionProps = PropsWithChildren<{
 export function SettingsSection({
     title,
     description,
+    anchorId,
     titleTestId,
     descriptionTestId,
     children,
 }: SettingsSectionProps) {
-    const headingId = useId();
+    const generatedId = useId();
+    const headingId = anchorId ?? generatedId;
 
     return (
         <section
@@ -29,6 +32,7 @@ export function SettingsSection({
             <div className="flex flex-col gap-[4px]">
                 <h2
                     id={headingId}
+                    tabIndex={anchorId ? -1 : undefined}
                     data-testid={titleTestId}
                     className="font-semibold"
                 >
