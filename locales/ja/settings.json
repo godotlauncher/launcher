@@ -1,8 +1,14 @@
 {
     "title": "設定",
+    "groups": {
+        "projectsAndGodot": "プロジェクトと Godot",
+        "toolsAndConnections": "ツールと接続",
+        "launcher": "ランチャー"
+    },
     "tabs": {
         "projects": "プロジェクト",
-        "installs": "インストール",
+        "editorLaunch": "エディターの起動",
+        "installs": "エディターのインストール",
         "commandLine": "コマンドライン",
         "appearance": "外観",
         "behavior": "動作",
@@ -11,6 +17,9 @@
         "connections": "接続",
         "updates": "アップデート",
         "exportTemplates": "エクスポートテンプレート"
+    },
+    "editorLaunch": {
+        "description": "すべてのプロジェクトで使う Godot の既定の引数を設定します。プロジェクト設定 > 起動で、プロジェクトごとに上書きや無効化ができます。"
     },
     "appearance": {
         "theme": {

@@ -558,15 +558,34 @@ test('supports keyboard navigation in both settings menus', async () => {
     await drawer.getByRole('button', { name: 'Close', exact: true }).click();
 
     await page.getByTestId('btnSettings').click();
+    const previousViewport = page.viewportSize();
+    await page.setViewportSize({ width: 1024, height: 600 });
+    const settingsMenu = page.getByRole('tablist', { name: 'Settings', exact: true });
+    await expect(settingsMenu.getByRole('group', { name: 'Projects & Godot' }).getByRole('tab')).toHaveText([
+        'Projects', 'Editor Launch', 'Editor Installs', 'Export Templates',
+    ]);
+    await expect(settingsMenu.getByRole('group', { name: 'Tools & Connections' }).getByRole('tab')).toHaveText([
+        'Code Editors', 'Tools', 'Connections', 'Command Line',
+    ]);
+    await expect(settingsMenu.getByRole('group', { name: 'Launcher' }).getByRole('tab')).toHaveText([
+        'Appearance', 'Behaviour', 'Updates',
+    ]);
     const projectsTab = page.getByTestId('tabProjects');
-    const installsTab = page.getByTestId('tabInstalls');
+    const editorLaunchTab = page.getByTestId('tabEditorLaunch');
+    const exportTemplatesTab = page.getByTestId('tabExportTemplates');
+    const codeEditorsTab = page.getByTestId('tabCodeEditors');
     const updatesTab = page.getByTestId('tabUpdates');
     await projectsTab.click();
     await projectsTab.press('ArrowDown');
-    await expect(installsTab).toBeFocused();
-    await expect(installsTab).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'settings-tab-installs');
-    await installsTab.press('End');
+    await expect(editorLaunchTab).toBeFocused();
+    await expect(editorLaunchTab).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'settings-tab-editorLaunch');
+    await exportTemplatesTab.click();
+    await exportTemplatesTab.press('ArrowDown');
+    await expect(codeEditorsTab).toBeFocused();
+    await codeEditorsTab.press('ArrowUp');
+    await expect(exportTemplatesTab).toBeFocused();
+    await exportTemplatesTab.press('End');
     await expect(updatesTab).toBeFocused();
     await expect(updatesTab).toHaveAttribute('aria-selected', 'true');
     await updatesTab.press('ArrowDown');
@@ -576,7 +595,14 @@ test('supports keyboard navigation in both settings menus', async () => {
     await updatesTab.press('Home');
     await expect(projectsTab).toBeFocused();
     await expect(projectsTab).toHaveAttribute('aria-selected', 'true');
-    await page.screenshot({ path: test.info().outputPath('settings-menu.png') });
+    for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+        await expect(updatesTab).toBeInViewport({ ratio: 1 });
+        await page.screenshot({ path: test.info().outputPath(`settings-menu-${colorScheme}.png`) });
+    }
+    await page.emulateMedia({ colorScheme: null });
+    if (previousViewport) await page.setViewportSize(previousViewport);
 });
 
 test('marks changed fields and menu items and clears indicators when reverted', async () => {

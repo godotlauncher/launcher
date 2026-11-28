@@ -2,6 +2,7 @@ import type {
     LinuxCredentialStorageStatus,
     UserPreferences,
 } from '../preferences/index.js';
+import type { ProjectLaunchArgument } from '../projects/index.js';
 import type {
     AvailableReleasesResult,
     CreateCustomEngineManifestResult,
@@ -45,6 +46,9 @@ export type AppBridge = {
     getCredentialStorageStatus(): Promise<LinuxCredentialStorageStatus | null>;
     getOnboardingRecommendedLocations(): Promise<OnboardingRecommendedLocations>;
     setUserPreferences(prefs: UserPreferences): Promise<UserPreferences>;
+    setEditorLaunchArguments(
+        rows: ProjectLaunchArgument[],
+    ): Promise<ProjectLaunchArgument[]>;
     setAutoStart(
         autoStart: boolean,
         hidden: boolean,

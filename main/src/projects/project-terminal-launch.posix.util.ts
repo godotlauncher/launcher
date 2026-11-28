@@ -18,12 +18,14 @@ function quoteShellArgument(value: string): string {
  * @param projectPath - Project directory to open in Godot.
  * @param windowed - Whether to request windowed mode.
  * @param extension - Script suffix required by the native terminal.
+ * @param additionalArguments - Literal Godot arguments, in launch order.
  */
 export async function createPosixTerminalLaunchScript(
     executable: string,
     projectPath: string,
     windowed: boolean,
     extension: 'command' | 'sh',
+    additionalArguments: readonly string[] = [],
 ): Promise<string> {
     await access(executable, constants.X_OK);
     const directory = await mkdtemp(
@@ -37,6 +39,7 @@ export async function createPosixTerminalLaunchScript(
         '-e',
     ];
     if (windowed) arguments_.push('-w');
+    arguments_.push(...additionalArguments.map(quoteShellArgument));
 
     const script = [
         '#!/bin/sh',

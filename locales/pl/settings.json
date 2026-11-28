@@ -1,8 +1,14 @@
 {
     "title": "Ustawienia",
+    "groups": {
+        "projectsAndGodot": "Projekty i Godot",
+        "toolsAndConnections": "Narzędzia i połączenia",
+        "launcher": "Launcher"
+    },
     "tabs": {
         "projects": "Projekty",
-        "installs": "Instalacje",
+        "editorLaunch": "Uruchamianie edytora",
+        "installs": "Instalacje edytora",
         "commandLine": "Wiersz poleceń",
         "appearance": "Wygląd",
         "behavior": "Zachowanie",
@@ -11,6 +17,9 @@
         "connections": "Połączenia",
         "updates": "Aktualizacje",
         "exportTemplates": "Szablony eksportu"
+    },
+    "editorLaunch": {
+        "description": "Ustaw domyślne argumenty Godot dla wszystkich projektów. Możesz je zastąpić lub wyłączyć dla danego projektu w sekcji Ustawienia projektu > Uruchamianie."
     },
     "appearance": {
         "theme": {

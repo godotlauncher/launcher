@@ -1,8 +1,14 @@
 {
     "title": "Configurações",
+    "groups": {
+        "projectsAndGodot": "Projetos e Godot",
+        "toolsAndConnections": "Ferramentas e conexões",
+        "launcher": "Launcher"
+    },
     "tabs": {
         "projects": "Projetos",
-        "installs": "Instalações",
+        "editorLaunch": "Inicialização do editor",
+        "installs": "Instalações do editor",
         "commandLine": "Linha de comando",
         "appearance": "Aparência",
         "behavior": "Comportamento",
@@ -11,6 +17,9 @@
         "connections": "Conexões",
         "updates": "Atualizações",
         "exportTemplates": "Modelos de exportação"
+    },
+    "editorLaunch": {
+        "description": "Defina os argumentos padrão do Godot para todos os projetos. Você pode substituí-los ou desativá-los para um projeto em Configurações do projeto > Inicialização."
     },
     "appearance": {
         "theme": {

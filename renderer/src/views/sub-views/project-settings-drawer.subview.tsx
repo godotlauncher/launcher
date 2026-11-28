@@ -74,6 +74,8 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
         onSetProjectCodeEditor,
         onSetProjectWindowed,
         onSetProjectLaunchWithConsole,
+        onSetProjectLaunchArguments,
+        defaultLaunchArguments,
         onInitializeProjectGit,
         getProjectGitIdentity,
         onSetProjectGitIdentity,
@@ -257,6 +259,10 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
             setActiveTab('project');
             return;
         }
+        if (form.launchArgumentsInvalid) {
+            setActiveTab('launch');
+            return;
+        }
         submitting.current = true;
         const session = form.sessionRef.current;
         setSavingLocally(true);
@@ -362,6 +368,14 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                 );
                 form.acceptLaunchWithConsole(form.launchWithConsole);
             }
+            if (form.hasLaunchArgumentChanges) {
+                current = await onSetProjectLaunchArguments(
+                    current.path,
+                    form.launchArguments,
+                    form.skippedDefaults,
+                );
+                form.acceptLaunchArguments(current);
+            }
             if (tags.changed) await tags.submit();
             clearSettingsSave(project.path);
             if (gitDirty) setActiveTab('sourceControl');
@@ -405,6 +419,7 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
         form.hasReleaseChanges ||
         form.hasWindowedChanges ||
         form.hasLaunchWithConsoleChanges ||
+        form.hasLaunchArgumentChanges ||
         templatesDirty ||
         tags.changed;
     const pendingTabs: Record<ProjectSettingsTab, boolean> = {
@@ -412,7 +427,10 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
             form.hasRenameChanges || form.hasReleaseChanges || tags.changed,
         sourceControl: gitDirty,
         codeEditor: form.hasCodeEditorChanges,
-        launch: form.hasWindowedChanges || form.hasLaunchWithConsoleChanges,
+        launch:
+            form.hasWindowedChanges ||
+            form.hasLaunchWithConsoleChanges ||
+            form.hasLaunchArgumentChanges,
         exportTemplates: templatesDirty,
     };
     const title = project
@@ -422,6 +440,7 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
         !project ||
         !changed ||
         !form.name.trim() ||
+        form.launchArgumentsInvalid ||
         isSubmitting ||
         templateBusy ||
         form.loadingGodotName;
@@ -691,6 +710,18 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                                         form.hasLaunchWithConsoleChanges
                                     }
                                     disabled={isSubmitting}
+                                    argumentRows={form.launchArgumentRows}
+                                    defaultArguments={defaultLaunchArguments}
+                                    skippedDefaults={form.skippedDefaults}
+                                    onSkippedDefaultsChange={
+                                        form.setSkippedDefaults
+                                    }
+                                    argumentsChanged={
+                                        form.hasLaunchArgumentChanges
+                                    }
+                                    onArgumentRowsChange={
+                                        form.changeLaunchArgumentRows
+                                    }
                                     onWindowedChange={form.changeWindowed}
                                     onLaunchWithConsoleChange={
                                         form.changeLaunchWithConsole

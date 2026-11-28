@@ -1,16 +1,25 @@
 {
     "title": "Settings",
+    "groups": {
+        "projectsAndGodot": "Projects & Godot",
+        "toolsAndConnections": "Tools & Connections",
+        "launcher": "Launcher"
+    },
     "tabs": {
         "projects": "Projects",
-        "installs": "Installs",
-        "commandLine": "Command line",
+        "editorLaunch": "Editor Launch",
+        "installs": "Editor Installs",
+        "commandLine": "Command Line",
         "exportTemplates": "Export Templates",
         "appearance": "Appearance",
-        "behavior": "Behavior",
+        "behavior": "Behaviour",
         "tools": "Tools",
         "codeEditors": "Code Editors",
         "connections": "Connections",
         "updates": "Updates"
+    },
+    "editorLaunch": {
+        "description": "Set the default Godot arguments for all projects. In Project Settings > Launch, you can override or disable them for a project."
     },
     "appearance": {
         "theme": {

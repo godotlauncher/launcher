@@ -1,8 +1,14 @@
 {
     "title": "Настройки",
+    "groups": {
+        "projectsAndGodot": "Проекты и Godot",
+        "toolsAndConnections": "Инструменты и подключения",
+        "launcher": "Лаунчер"
+    },
     "tabs": {
         "projects": "Проекты",
-        "installs": "Установки",
+        "editorLaunch": "Запуск редактора",
+        "installs": "Установки редактора",
         "commandLine": "Командная строка",
         "appearance": "Внешний вид",
         "behavior": "Поведение",
@@ -11,6 +17,9 @@
         "connections": "Подключения",
         "updates": "Обновления",
         "exportTemplates": "Шаблоны экспорта"
+    },
+    "editorLaunch": {
+        "description": "Задайте аргументы Godot по умолчанию для всех проектов. В разделе Настройки проекта > Запуск их можно переопределить или отключить для отдельного проекта."
     },
     "appearance": {
         "theme": {

@@ -4,6 +4,7 @@ import {
     Folder,
     FolderArchive,
     Palette,
+    Play,
     Plug,
     RefreshCw,
     SlidersHorizontal,
@@ -11,7 +12,7 @@ import {
     Wrench,
 } from 'lucide-react';
 import type React from 'react';
-import { type SettingsTab, settingsTabs } from '../../../app.routes';
+import { type SettingsTab, settingsTabGroups } from '../../../app.routes';
 import { VerticalTabMenu } from '../../../components/ui/vertical-tab-menu.component';
 
 type Translate = (key: string) => string;
@@ -19,6 +20,7 @@ type Translate = (key: string) => string;
 const settingsTabTestIds: Record<SettingsTab, string> = {
     projects: 'tabProjects',
     installs: 'tabInstalls',
+    editorLaunch: 'tabEditorLaunch',
     commandLine: 'tabCommandLine',
     exportTemplates: 'tabExportTemplates',
     appearance: 'tabAppearance',
@@ -32,6 +34,7 @@ const settingsTabTestIds: Record<SettingsTab, string> = {
 const settingsTabIcons = {
     projects: Folder,
     installs: Download,
+    editorLaunch: Play,
     commandLine: Terminal,
     exportTemplates: FolderArchive,
     appearance: Palette,
@@ -61,13 +64,17 @@ export const SettingsTabs: React.FC<SettingsTabsProps> = ({
         ariaLabel={t('title')}
         activeTab={activeTab}
         onActiveTabChange={onActiveTabChange}
-        items={settingsTabs.map((tab) => ({
-            value: tab,
-            label: t(`tabs.${tab}`),
-            icon: settingsTabIcons[tab],
-            id: `settings-tab-${tab}`,
-            panelId: 'settings-panel',
-            testId: settingsTabTestIds[tab],
+        groups={settingsTabGroups.map(({ id, tabs }) => ({
+            id,
+            label: t(`groups.${id}`),
+            items: tabs.map((tab) => ({
+                value: tab,
+                label: t(`tabs.${tab}`),
+                icon: settingsTabIcons[tab],
+                id: `settings-tab-${tab}`,
+                panelId: 'settings-panel',
+                testId: settingsTabTestIds[tab],
+            })),
         }))}
     />
 );

@@ -1,8 +1,14 @@
 {
     "title": "Paramètres",
+    "groups": {
+        "projectsAndGodot": "Projets et Godot",
+        "toolsAndConnections": "Outils et connexions",
+        "launcher": "Lanceur"
+    },
     "tabs": {
         "projects": "Projets",
-        "installs": "Installations",
+        "editorLaunch": "Lancement de l’éditeur",
+        "installs": "Installations de l’éditeur",
         "commandLine": "Ligne de commande",
         "appearance": "Apparence",
         "behavior": "Comportement",
@@ -11,6 +17,9 @@
         "connections": "Connexions",
         "updates": "Mises à jour",
         "exportTemplates": "Modèles d’exportation"
+    },
+    "editorLaunch": {
+        "description": "Définissez les arguments Godot par défaut pour tous les projets. Vous pouvez les remplacer ou les désactiver pour un projet dans Paramètres du projet > Lancement."
     },
     "appearance": {
         "theme": {

@@ -1,8 +1,14 @@
 {
     "title": "Definições",
+    "groups": {
+        "projectsAndGodot": "Projetos e Godot",
+        "toolsAndConnections": "Ferramentas e ligações",
+        "launcher": "Launcher"
+    },
     "tabs": {
         "projects": "Projetos",
-        "installs": "Instalações",
+        "editorLaunch": "Arranque do editor",
+        "installs": "Instalações do editor",
         "commandLine": "Linha de comandos",
         "appearance": "Aparência",
         "behavior": "Comportamento",
@@ -11,6 +17,9 @@
         "connections": "Ligações",
         "updates": "Atualizações",
         "exportTemplates": "Modelos de exportação"
+    },
+    "editorLaunch": {
+        "description": "Defina os argumentos predefinidos do Godot para todos os projetos. Pode substituí-los ou desativá-los para um projeto em Definições do projeto > Arranque."
     },
     "appearance": {
         "theme": {

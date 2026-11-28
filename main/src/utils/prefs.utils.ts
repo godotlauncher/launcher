@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import type { UserPreferences } from '@shared/contracts';
+import type { ProjectLaunchArgument, UserPreferences } from '@shared/contracts';
 import { dialog } from 'electron';
 import logger from 'electron-log';
 import { startAutoUpdateChecks, stopAutoUpdateChecks } from '../autoUpdater.js';
@@ -230,7 +230,28 @@ export async function writePrefsToDisk(
     prefs: StoredUserPreferences,
 ): Promise<void> {
     const store = ensurePrefsStore(prefsPath);
-    await store.write(clonePrefs(prefs));
+    await store.update((current) => {
+        const next = clonePrefs(prefs);
+        // Whole-preference callers can hold an older settings snapshot.
+        if (current.editor_launch_arguments === undefined)
+            delete next.editor_launch_arguments;
+        else next.editor_launch_arguments = current.editor_launch_arguments;
+        return next;
+    });
+}
+
+/** Updates only the global launch arguments in the current file.
+ * @param prefsPath - Preferences file.
+ * @param arguments_ - Validated default Godot arguments.
+ */
+export async function updateEditorLaunchArgumentsOnDisk(
+    prefsPath: string,
+    arguments_: ProjectLaunchArgument[],
+): Promise<void> {
+    await ensurePrefsStore(prefsPath).update((current) => ({
+        ...current,
+        editor_launch_arguments: arguments_,
+    }));
 }
 
 export async function getLoadedPrefs(): Promise<UserPreferences> {

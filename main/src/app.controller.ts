@@ -11,6 +11,7 @@ import type {
     CheckForUpdatesOptions,
     CustomEngineManifest,
     LinuxCredentialStorageStatus,
+    ProjectLaunchArgument,
     UserPreferences,
 } from '@shared/contracts';
 import { app, safeStorage, shell } from 'electron';
@@ -39,6 +40,7 @@ import {
 } from './commands/shellFolders.js';
 import {
     getUserPreferences,
+    setEditorLaunchArguments,
     setUserPreferences,
 } from './commands/userPreferences.js';
 import { getCurrentAppConfig } from './config/index.js';
@@ -106,6 +108,14 @@ export class AppController implements AppBridge {
     @AppHandler('setUserPreferences')
     setUserPreferences(prefs: UserPreferences) {
         return setUserPreferences(prefs);
+    }
+
+    /** Saves the default Godot editor arguments.
+     * @param rows - Ordered argument rows.
+     */
+    @AppHandler('setEditorLaunchArguments')
+    setEditorLaunchArguments(rows: ProjectLaunchArgument[]) {
+        return setEditorLaunchArguments(rows);
     }
 
     @AppHandler('setAutoStart')

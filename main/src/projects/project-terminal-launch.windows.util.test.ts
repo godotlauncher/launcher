@@ -83,6 +83,22 @@ describe('Windows terminal launch', () => {
         expect(mocks.rm).not.toHaveBeenCalled();
     });
 
+    it('passes custom argument text only through the environment', async () => {
+        const literal = 'café with spaces & % ! ^ |';
+        await launchWindowsTerminal(engine, project, false, undefined, [
+            '--custom',
+            literal,
+            'with "quotes"',
+        ]);
+        const environment = mocks.spawn.mock.calls[0][2].env;
+        expect(environment.GODOT_LAUNCH_EXTRA_ARGUMENTS).toBe(
+            `"--custom" "${literal}" "with \\"quotes\\""`,
+        );
+        const script = mocks.writeFile.mock.calls[0][1];
+        expect(script).toContain(' !GODOT_LAUNCH_EXTRA_ARGUMENTS!');
+        expect(script).not.toContain(literal);
+    });
+
     it('uses the registered console basename beside the project editor', async () => {
         await launchWindowsTerminal(
             engine,

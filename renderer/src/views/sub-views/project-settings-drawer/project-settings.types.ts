@@ -6,6 +6,7 @@ import type {
     ProjectDetails,
     ProjectEditorSelection,
     ProjectGitIdentityResult,
+    ProjectLaunchArgument,
     RenameProjectOptions,
     RenameProjectResult,
 } from '@shared/contracts';
@@ -44,6 +45,12 @@ export type ProjectSettingsDrawerProps = {
         project: ProjectDetails,
         launchWithConsole: boolean,
     ) => Promise<ProjectDetails>;
+    onSetProjectLaunchArguments: (
+        path: string,
+        arguments_: ProjectLaunchArgument[],
+        skippedDefaults: string[],
+    ) => Promise<ProjectDetails>;
+    defaultLaunchArguments?: ProjectLaunchArgument[];
     onInitializeProjectGit: (
         project: ProjectDetails,
     ) => Promise<InitializeProjectGitResult>;

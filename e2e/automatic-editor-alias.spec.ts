@@ -196,7 +196,7 @@ test('keeps the static Coming soon badge readable and noninteractive across them
         for (const theme of THEMES) {
             await applyTheme(page, theme);
             await page.getByTestId('btnSettings').click();
-            await page.getByTestId('tabInstalls').focus();
+            await page.getByTestId('tabConnections').focus();
             await page.keyboard.press('ArrowDown');
             await expect(page.getByTestId('tabCommandLine')).toBeFocused();
             await expect(page.getByTestId('tabCommandLine')).toHaveAttribute('aria-selected', 'true');

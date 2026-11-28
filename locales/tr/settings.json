@@ -1,8 +1,14 @@
 {
     "title": "Ayarlar",
+    "groups": {
+        "projectsAndGodot": "Projeler ve Godot",
+        "toolsAndConnections": "Araçlar ve bağlantılar",
+        "launcher": "Başlatıcı"
+    },
     "tabs": {
         "projects": "Projeler",
-        "installs": "Kurulumlar",
+        "editorLaunch": "Düzenleyiciyi başlatma",
+        "installs": "Düzenleyici kurulumları",
         "commandLine": "Komut satırı",
         "appearance": "Görünüm",
         "behavior": "Davranış",
@@ -11,6 +17,9 @@
         "connections": "Bağlantılar",
         "updates": "Güncellemeler",
         "exportTemplates": "Dışa Aktarma Şablonları"
+    },
+    "editorLaunch": {
+        "description": "Tüm projeler için varsayılan Godot argümanlarını ayarlayın. Proje Ayarları > Başlatma bölümünden bu argümanları bir proje için değiştirebilir veya devre dışı bırakabilirsiniz."
     },
     "appearance": {
         "theme": {

@@ -1,8 +1,14 @@
 {
     "title": "Impostazioni",
+    "groups": {
+        "projectsAndGodot": "Progetti e Godot",
+        "toolsAndConnections": "Strumenti e connessioni",
+        "launcher": "Launcher"
+    },
     "tabs": {
         "projects": "Progetti",
-        "installs": "Installazioni",
+        "editorLaunch": "Avvio dell’editor",
+        "installs": "Installazioni dell’editor",
         "commandLine": "Riga di comando",
         "appearance": "Aspetto",
         "behavior": "Comportamento",
@@ -11,6 +17,9 @@
         "connections": "Connessioni",
         "updates": "Aggiornamenti",
         "exportTemplates": "Template di esportazione"
+    },
+    "editorLaunch": {
+        "description": "Imposta gli argomenti predefiniti di Godot per tutti i progetti. In Impostazioni del progetto > Avvio puoi sostituirli o disabilitarli per un singolo progetto."
     },
     "appearance": {
         "theme": {

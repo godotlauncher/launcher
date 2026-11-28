@@ -1,8 +1,14 @@
 {
     "title": "Issettjar",
+    "groups": {
+        "projectsAndGodot": "Proġetti u Godot",
+        "toolsAndConnections": "Għodod u konnessjonijiet",
+        "launcher": "Launcher"
+    },
     "tabs": {
         "projects": "Proġetti",
-        "installs": "Installazzjonijiet",
+        "editorLaunch": "Tnedija tal-editur",
+        "installs": "Installazzjonijiet tal-editur",
         "commandLine": "Linja tal-kmand",
         "appearance": "Dehra",
         "behavior": "Imġiba",
@@ -11,6 +17,9 @@
         "connections": "Konnessjonijiet",
         "updates": "Aġġornamenti",
         "exportTemplates": "Mudelli ta’ esportazzjoni"
+    },
+    "editorLaunch": {
+        "description": "Issettja l-argumenti predefiniti ta’ Godot għall-proġetti kollha. Fis-Settings tal-Proġett > Tnedija tista’ tibdilhom jew tiddiżattivahom għal proġett partikolari."
     },
     "appearance": {
         "theme": {

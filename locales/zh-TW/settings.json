@@ -1,8 +1,14 @@
 {
     "title": "設定",
+    "groups": {
+        "projectsAndGodot": "專案與 Godot",
+        "toolsAndConnections": "工具與連線",
+        "launcher": "啟動器"
+    },
     "tabs": {
         "projects": "專案",
-        "installs": "安裝",
+        "editorLaunch": "編輯器啟動",
+        "installs": "編輯器安裝",
         "commandLine": "命令列",
         "appearance": "外觀",
         "behavior": "行為",
@@ -11,6 +17,9 @@
         "connections": "連線",
         "updates": "更新",
         "exportTemplates": "匯出範本"
+    },
+    "editorLaunch": {
+        "description": "設定所有專案預設使用的 Godot 參數。你可以在專案設定 > 啟動中為個別專案覆寫或停用這些參數。"
     },
     "appearance": {
         "theme": {

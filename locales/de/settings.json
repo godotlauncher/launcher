@@ -1,8 +1,14 @@
 {
     "title": "Einstellungen",
+    "groups": {
+        "projectsAndGodot": "Projekte und Godot",
+        "toolsAndConnections": "Werkzeuge und Verbindungen",
+        "launcher": "Launcher"
+    },
     "tabs": {
         "projects": "Projekte",
-        "installs": "Installationen",
+        "editorLaunch": "Editorstart",
+        "installs": "Editor-Installationen",
         "commandLine": "Befehlszeile",
         "appearance": "Erscheinungsbild",
         "behavior": "Verhalten",
@@ -11,6 +17,9 @@
         "connections": "Verbindungen",
         "updates": "Aktualisierungen",
         "exportTemplates": "Exportvorlagen"
+    },
+    "editorLaunch": {
+        "description": "Legen Sie die Standardargumente für Godot für alle Projekte fest. Unter Projekteinstellungen > Starten können Sie sie für ein Projekt überschreiben oder deaktivieren."
     },
     "appearance": {
         "theme": {

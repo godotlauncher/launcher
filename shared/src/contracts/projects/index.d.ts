@@ -243,6 +243,13 @@ export type RunProjectResult =
               | 'launch_failed';
       };
 
+/** An editor option and its optional value in the project launch order. */
+export type ProjectLaunchArgument = {
+    option: string;
+    value: string;
+    enabled: boolean;
+};
+
 export type ProjectDetails = {
     name: string;
     version: string;
@@ -260,6 +267,10 @@ export type ProjectDetails = {
     pinned_order?: number;
     open_windowed?: boolean;
     launch_with_console?: boolean;
+    launch?: {
+        arguments?: ProjectLaunchArgument[];
+        skippedDefaultArguments?: string[];
+    };
     release: InstalledRelease;
     launch_path: string;
     config_version: 4 | 5;

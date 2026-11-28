@@ -1,10 +1,12 @@
-import type { UserPreferences } from '@shared/contracts';
+import type { ProjectLaunchArgument, UserPreferences } from '@shared/contracts';
 import { isLinuxCredentialStoragePreference } from '../linux-credential-storage.utils.js';
+import { normaliseProjectLaunchArguments } from '../projects/project-launch-arguments.util.js';
 import { getDefaultDirs } from '../utils/platform.utils.js';
 import {
     getDefaultPrefs,
     readPrefsSnapshotFromDisk,
     type StoredUserPreferences,
+    updateEditorLaunchArgumentsOnDisk,
     writePrefsToDisk,
 } from '../utils/prefs.utils.js';
 import { isProjectGroupOrder } from '../utils/project-group-order.util.js';
@@ -124,4 +126,19 @@ export async function setUserPreferences(
 
     await writePrefsToDisk(prefsPath, prefs);
     return prefs;
+}
+
+/** Saves the editor launch defaults independently of other preferences.
+ * @param rows - Ordered Godot argument rows.
+ */
+export async function setEditorLaunchArguments(
+    rows: ProjectLaunchArgument[],
+): Promise<ProjectLaunchArgument[]> {
+    if (!Array.isArray(rows)) throw new Error('Invalid Godot launch arguments');
+    const arguments_ = normaliseProjectLaunchArguments(rows);
+    await updateEditorLaunchArgumentsOnDisk(
+        getDefaultDirs().prefsPath,
+        arguments_,
+    );
+    return arguments_;
 }

@@ -1,4 +1,5 @@
 import type { CodeEditorId } from '../codeEditorIntegration/index.js';
+import type { ProjectLaunchArgument } from '../projects/index.js';
 
 export type LinuxCredentialStoragePreference = 'automatic' | 'gnome-libsecret';
 
@@ -41,6 +42,8 @@ export type UserPreferences = {
     config_location: string;
     projects_location: string;
     post_launch_action: 'none' | 'minimize' | 'close_to_tray';
+    /** Default arguments for project editor launches. */
+    editor_launch_arguments?: ProjectLaunchArgument[];
     /** Opens the associated code editor after an edit launch; defaults to true. */
     auto_open_code_editor?: boolean;
     /** Attempts a named command for each new editor; defaults to false. */

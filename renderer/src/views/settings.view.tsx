@@ -27,6 +27,7 @@ import { BehaviorSettingsPanel } from './settings/components/behavior-settings-p
 import { CodeEditorSettingsPanel } from './settings/components/code-editor-settings-panel.component';
 import { CommandLineSettingsPanel } from './settings/components/command-line-settings-panel.component';
 import { ConnectionsSettingsPanel } from './settings/components/connections-settings-panel.component';
+import { EditorLaunchSettingsPanel } from './settings/components/editor-launch-settings-panel.component';
 import { InstallsSettingsPanel } from './settings/components/installs-settings-panel.component';
 import { ProjectsSettingsPanel } from './settings/components/projects-settings-panel.component';
 import { SettingsTabs } from './settings/components/settings-tabs.component';
@@ -72,7 +73,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         },
         [onActiveTabChange],
     );
-    const { preferences, savePreferences, loadPreferences } = usePreferences();
+    const {
+        preferences,
+        savePreferences,
+        loadPreferences,
+        saveEditorLaunchArguments,
+    } = usePreferences();
     const { theme, setTheme } = useTheme();
     const {
         listIntegrationSettings,
@@ -762,6 +768,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         <InstallsSettingsPanel
                             active={activeTab === 'installs'}
                         />
+                        {preferences && (
+                            <EditorLaunchSettingsPanel
+                                active={activeTab === 'editorLaunch'}
+                                defaults={preferences.editor_launch_arguments}
+                                onSave={saveEditorLaunchArguments}
+                            />
+                        )}
                         <CommandLineSettingsPanel
                             active={activeTab === 'commandLine'}
                         />
