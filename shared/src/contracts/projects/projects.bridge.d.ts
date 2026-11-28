@@ -32,6 +32,7 @@ import type {
     ProjectGitHubLink,
     ProjectGitIdentityResult,
     ProjectImportInspection,
+    ProjectLaunchArgument,
     ProjectPublicationRecoveryAction,
     ProjectRunReadiness,
     PublicGitSourceInspectionResult,
@@ -200,6 +201,18 @@ export type ProjectsBridge = {
     setProjectLaunchWithConsole(
         project: ProjectDetails,
         launchWithConsole: boolean,
+    ): Promise<ProjectDetails>;
+
+    /**
+     * Saves the project's ordered Godot arguments.
+     * @param path - Exact project path.
+     * @param arguments_ - Argument rows in launch order.
+     * @param skippedDefaults - Default options disabled for this project.
+     */
+    setProjectLaunchArguments(
+        path: string,
+        arguments_: ProjectLaunchArgument[],
+        skippedDefaults?: string[],
     ): Promise<ProjectDetails>;
 
     /** Clears New on the current project and returns its transient Undo identity.

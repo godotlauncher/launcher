@@ -1,8 +1,45 @@
 {
     "title": "Paramètres",
+    "search": {
+        "placeholder": "Rechercher dans les paramètres",
+        "noMatches": "Aucun paramètre correspondant.",
+        "keywords": {
+            "projectLocationPath": "dossier répertoire chemin par défaut",
+            "settings-project-tags": "étiquette organiser projets",
+            "settings-default-godot-arguments": "options paramètres drapeaux ligne de commande",
+            "editorInstallLocationPath": "dossier répertoire téléchargement chemin",
+            "settings-release-cache": "actualiser reconstruire vider versions",
+            "settings-template-storage-official": "emplacement répertoire chemin",
+            "settings-template-storage-imported": "emplacement répertoire chemin",
+            "settings-code-editors": "éditeur de texte externe VS Code VSCodium défaut",
+            "settings-tools": "intégrations",
+            "settings-tool-terminal": "terminal application interpréteur shell console",
+            "settings-tool-git": "Git contrôle de versions identité",
+            "settings-connections": "GitHub compte connecter autorisations",
+            "settings-credential-storage": "trousseau Secret Service identifiants",
+            "settings-editor-aliases": "godot add commande PATH alias",
+            "settings-theme": "sombre clair couleur mode système",
+            "settings-language": "traduction langue paramètres régionaux",
+            "settings-confirm-project-removal": "retirer supprimer projet confirmation désinscrire",
+            "settings-auto-open-code-editor": "automatiquement après démarrage Godot",
+            "settings-window-close": "zone de notification barre des tâches fermer fenêtre quitter masquer",
+            "settings-project-launch-action": "après ouverture projet lanceur réduire masquer barre des tâches",
+            "settings-startup": "démarrage automatique session zone de notification",
+            "settings-editor-symlinks": "liens symboliques copies disque",
+            "settings-automatic-updates": "automatique nouvelles versions",
+            "settings-beta-updates": "préversion aperçu canal publication",
+            "settings-check-for-updates": "manuellement actualiser nouvelle version"
+        }
+    },
+    "groups": {
+        "projectsAndGodot": "Projets et Godot",
+        "toolsAndConnections": "Outils et connexions",
+        "launcher": "Lanceur"
+    },
     "tabs": {
         "projects": "Projets",
-        "installs": "Installations",
+        "editorLaunch": "Lancement de l’éditeur",
+        "installs": "Installations de l’éditeur",
         "commandLine": "Ligne de commande",
         "appearance": "Apparence",
         "behavior": "Comportement",
@@ -11,6 +48,9 @@
         "connections": "Connexions",
         "updates": "Mises à jour",
         "exportTemplates": "Modèles d’exportation"
+    },
+    "editorLaunch": {
+        "description": "Définissez les arguments Godot par défaut pour tous les projets. Vous pouvez les remplacer ou les désactiver pour un projet dans Paramètres du projet > Lancement."
     },
     "appearance": {
         "theme": {

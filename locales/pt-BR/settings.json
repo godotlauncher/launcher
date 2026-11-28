@@ -1,8 +1,45 @@
 {
     "title": "Configurações",
+    "search": {
+        "placeholder": "Pesquisar configurações",
+        "noMatches": "Nenhuma configuração encontrada.",
+        "keywords": {
+            "projectLocationPath": "pasta diretório caminho padrão",
+            "settings-project-tags": "etiqueta organizar projetos",
+            "settings-default-godot-arguments": "opções parâmetros flags linha de comando",
+            "editorInstallLocationPath": "pasta diretório downloads caminho",
+            "settings-release-cache": "atualizar reconstruir limpar versões",
+            "settings-template-storage-official": "localização diretório caminhos",
+            "settings-template-storage-imported": "localização diretório caminhos",
+            "settings-code-editors": "editor de texto externo VS Code VSCodium padrão",
+            "settings-tools": "integrações",
+            "settings-tool-terminal": "terminal aplicativo shell console",
+            "settings-tool-git": "Git controle de versão identidade",
+            "settings-connections": "GitHub conta conectar permissões",
+            "settings-credential-storage": "chaveiro Secret Service credenciais",
+            "settings-editor-aliases": "godot add comando PATH aliases",
+            "settings-theme": "escuro claro cor modo sistema",
+            "settings-language": "tradução idioma região",
+            "settings-confirm-project-removal": "remover projeto confirmação cancelar registro",
+            "settings-auto-open-code-editor": "automaticamente após iniciar Godot",
+            "settings-window-close": "bandeja área de notificação fechar janela sair ocultar",
+            "settings-project-launch-action": "depois de abrir projeto launcher minimizar bandeja",
+            "settings-startup": "inicialização automática iniciar bandeja",
+            "settings-editor-symlinks": "links simbólicos cópias disco",
+            "settings-automatic-updates": "automático novas versões",
+            "settings-beta-updates": "pré-lançamento prévia canal",
+            "settings-check-for-updates": "manual atualizar nova versão"
+        }
+    },
+    "groups": {
+        "projectsAndGodot": "Projetos e Godot",
+        "toolsAndConnections": "Ferramentas e conexões",
+        "launcher": "Launcher"
+    },
     "tabs": {
         "projects": "Projetos",
-        "installs": "Instalações",
+        "editorLaunch": "Inicialização do editor",
+        "installs": "Instalações do editor",
         "commandLine": "Linha de comando",
         "appearance": "Aparência",
         "behavior": "Comportamento",
@@ -11,6 +48,9 @@
         "connections": "Conexões",
         "updates": "Atualizações",
         "exportTemplates": "Modelos de exportação"
+    },
+    "editorLaunch": {
+        "description": "Defina os argumentos padrão do Godot para todos os projetos. Você pode substituí-los ou desativá-los para um projeto em Configurações do projeto > Inicialização."
     },
     "appearance": {
         "theme": {

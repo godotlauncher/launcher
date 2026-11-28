@@ -1,8 +1,45 @@
 {
     "title": "Ustawienia",
+    "search": {
+        "placeholder": "Szukaj w ustawieniach",
+        "noMatches": "Brak pasujących ustawień.",
+        "keywords": {
+            "projectLocationPath": "folder katalog domyślna ścieżka",
+            "settings-project-tags": "etykieta porządkuj projekty",
+            "settings-default-godot-arguments": "flagi opcje parametry wiersz poleceń",
+            "editorInstallLocationPath": "folder katalog pobieranie ścieżka",
+            "settings-release-cache": "odśwież odbuduj wyczyść wersje",
+            "settings-template-storage-official": "lokalizacja katalog ścieżka",
+            "settings-template-storage-imported": "lokalizacja katalog ścieżka",
+            "settings-code-editors": "zewnętrzny edytor tekstu VS Code VSCodium domyślny",
+            "settings-tools": "integracje",
+            "settings-tool-terminal": "terminal aplikacja powłoka konsola",
+            "settings-tool-git": "Git kontrola wersji tożsamość",
+            "settings-connections": "GitHub konto połącz uprawnienia",
+            "settings-credential-storage": "pęk kluczy Secret Service dane logowania",
+            "settings-editor-aliases": "godot add polecenie PATH aliasy",
+            "settings-theme": "ciemny jasny kolor tryb system",
+            "settings-language": "tłumaczenie ustawienia regionalne język",
+            "settings-confirm-project-removal": "usuń projekt potwierdzenie wyrejestruj",
+            "settings-auto-open-code-editor": "automatycznie po uruchomieniu Godot",
+            "settings-window-close": "zasobnik pasek zadań zamknij okno zakończ ukryj",
+            "settings-project-launch-action": "po otwarciu projektu launcher minimalizuj zasobnik",
+            "settings-startup": "start automatycznie uruchamianie zasobnik",
+            "settings-editor-symlinks": "dowiązania symboliczne kopie dysk",
+            "settings-automatic-updates": "automatycznie nowe wersje",
+            "settings-beta-updates": "przedpremierowa poglądowa kanał wydania",
+            "settings-check-for-updates": "ręcznie aktualizacja nowa wersja"
+        }
+    },
+    "groups": {
+        "projectsAndGodot": "Projekty i Godot",
+        "toolsAndConnections": "Narzędzia i połączenia",
+        "launcher": "Launcher"
+    },
     "tabs": {
         "projects": "Projekty",
-        "installs": "Instalacje",
+        "editorLaunch": "Uruchamianie edytora",
+        "installs": "Instalacje edytora",
         "commandLine": "Wiersz poleceń",
         "appearance": "Wygląd",
         "behavior": "Zachowanie",
@@ -11,6 +48,9 @@
         "connections": "Połączenia",
         "updates": "Aktualizacje",
         "exportTemplates": "Szablony eksportu"
+    },
+    "editorLaunch": {
+        "description": "Ustaw domyślne argumenty Godot dla wszystkich projektów. Możesz je zastąpić lub wyłączyć dla danego projektu w sekcji Ustawienia projektu > Uruchamianie."
     },
     "appearance": {
         "theme": {

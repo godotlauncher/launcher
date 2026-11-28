@@ -918,6 +918,17 @@ describe('launchProject', () => {
         const project = createProjectDetails({
             launch_with_console: true,
             open_windowed: true,
+            launch: {
+                arguments: [
+                    { option: '--verbose', value: '', enabled: true },
+                    { option: '--quiet', value: '', enabled: false },
+                    {
+                        option: '--custom',
+                        value: 'custom value',
+                        enabled: true,
+                    },
+                ],
+            },
         });
         getProjectsSnapshot.mockResolvedValue({
             projects: [project],
@@ -934,11 +945,54 @@ describe('launchProject', () => {
 
         expect(
             macTerminalMocks.createMacOSTerminalLaunchScript,
-        ).toHaveBeenCalledWith(project.launch_path, project.path, true);
+        ).toHaveBeenCalledWith(project.launch_path, project.path, true, [
+            '--verbose',
+            '--custom',
+            'custom value',
+        ]);
         expect(
             macTerminalMocks.openMacOSTerminalLaunchScript,
         ).toHaveBeenCalledWith('/tmp/godot-launch-test/launch.command');
         expect(childProcessMocks.spawn).not.toHaveBeenCalled();
+    });
+
+    it('keeps an argument save visible when an earlier launch finishes', async () => {
+        const project = createProjectDetails({ launch_with_console: true });
+        let stored = [project];
+        getProjectsSnapshot.mockImplementation(async () => ({
+            projects: stored,
+            version: 'v1',
+        }));
+        storeProjectsList.mockImplementation(async (_path, projects) => {
+            stored = projects;
+            return stored;
+        });
+        let acceptDispatch!: () => void;
+        macTerminalMocks.openMacOSTerminalLaunchScript.mockReturnValue(
+            new Promise<void>((resolve) => {
+                acceptDispatch = resolve;
+            }),
+        );
+
+        const launching = launchProject(project);
+        await vi.waitFor(() => {
+            expect(
+                macTerminalMocks.openMacOSTerminalLaunchScript,
+            ).toHaveBeenCalledOnce();
+        });
+        const arguments_ = [{ option: '--verbose', value: '', enabled: true }];
+        await createProjectsService().setProjectLaunchArguments(
+            project.path,
+            arguments_,
+        );
+        acceptDispatch();
+        await launching;
+
+        expect(ipcWebContentsSend).toHaveBeenLastCalledWith(
+            'projects-updated',
+            windowMock.webContents,
+            [expect.objectContaining({ launch: { arguments: arguments_ } })],
+        );
     });
 
     it.each(['minimize', 'close_to_tray'])(
@@ -1036,6 +1090,17 @@ describe('launchProject', () => {
         const project = createProjectDetails({
             launch_with_console: true,
             open_windowed: true,
+            launch: {
+                arguments: [
+                    { option: '--verbose', value: '', enabled: true },
+                    { option: '--quiet', value: '', enabled: false },
+                    {
+                        option: '--custom',
+                        value: 'custom value',
+                        enabled: true,
+                    },
+                ],
+            },
         });
         project.release.console_path = 'C:\\installed\\Godot_console.exe';
         getProjectsSnapshot.mockResolvedValue({
@@ -1050,18 +1115,41 @@ describe('launchProject', () => {
             project.path,
             true,
             project.release.console_path,
+            ['--verbose', '--custom', 'custom value'],
         );
         expect(childProcessMocks.spawn).not.toHaveBeenCalled();
     });
-    it('preserves direct Windows launching when console is off', async () => {
+    it('passes unsuppressed global and project arguments to a direct editor launch', async () => {
         Object.defineProperty(process, 'platform', {
             configurable: true,
             value: 'win32',
         });
-        const project = createProjectDetails({ launch_with_console: false });
+        const project = createProjectDetails({
+            launch_with_console: false,
+            launch: {
+                skippedDefaultArguments: ['--quiet'],
+                arguments: [
+                    { option: '--verbose', value: '', enabled: true },
+                    { option: '--quiet', value: '', enabled: false },
+                    {
+                        option: '--custom',
+                        value: 'custom value',
+                        enabled: true,
+                    },
+                ],
+            },
+        });
         getProjectsSnapshot.mockResolvedValue({
             projects: [project],
             version: 'v1',
+        });
+        getUserPreferences.mockResolvedValue({
+            post_launch_action: 'none',
+            editor_launch_arguments: [
+                { option: '--disable-vsync', value: '', enabled: true },
+                { option: '-v', value: '', enabled: true },
+                { option: '--quiet', value: '', enabled: true },
+            ],
         });
         await launchProject(project);
         expect(
@@ -1069,10 +1157,39 @@ describe('launchProject', () => {
         ).not.toHaveBeenCalled();
         expect(childProcessMocks.spawn).toHaveBeenCalledWith(
             project.launch_path,
-            ['--path', project.path, '-e'],
+            [
+                '--path',
+                project.path,
+                '-e',
+                '--disable-vsync',
+                '--verbose',
+                '--custom',
+                'custom value',
+            ],
             expect.any(Object),
         );
     });
+    it('leaves project history alone when stored arguments would redirect the launch', async () => {
+        const project = createProjectDetails({
+            launch: {
+                arguments: [
+                    { option: '--path', value: 'elsewhere', enabled: true },
+                ],
+            },
+        });
+        getProjectsSnapshot.mockResolvedValue({
+            projects: [project],
+            version: 'v1',
+        });
+
+        await expect(launchProject(project)).rejects.toThrow(
+            'projects:editProject.launch.arguments.invalid',
+        );
+        expect(storeProjectsList).not.toHaveBeenCalled();
+        expect(writeProjectLauncherConfig).not.toHaveBeenCalled();
+        expect(childProcessMocks.spawn).not.toHaveBeenCalled();
+    });
+
     it('reports a Windows console dispatch failure without applying the post-launch action', async () => {
         Object.defineProperty(process, 'platform', {
             configurable: true,
@@ -1104,6 +1221,17 @@ describe('launchProject', () => {
         const project = createProjectDetails({
             launch_with_console: true,
             open_windowed: true,
+            launch: {
+                arguments: [
+                    { option: '--verbose', value: '', enabled: true },
+                    { option: '--quiet', value: '', enabled: false },
+                    {
+                        option: '--custom',
+                        value: 'custom value',
+                        enabled: true,
+                    },
+                ],
+            },
         });
         getProjectsSnapshot.mockResolvedValue({
             projects: [project],
@@ -1114,7 +1242,11 @@ describe('launchProject', () => {
         });
         expect(
             posixTerminalMocks.createPosixTerminalLaunchScript,
-        ).toHaveBeenCalledWith(project.launch_path, project.path, true, 'sh');
+        ).toHaveBeenCalledWith(project.launch_path, project.path, true, 'sh', [
+            '--verbose',
+            '--custom',
+            'custom value',
+        ]);
         expect(terminals.launchEditorScript).toHaveBeenCalledWith(
             project.path,
             '/tmp/godot-launch-test/launch.sh',

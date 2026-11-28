@@ -3,9 +3,15 @@ import type {
     CodeEditorIntegrationSettings,
     InstalledRelease,
     ProjectDetails,
+    ProjectLaunchArgument,
 } from '@shared/contracts';
 import type { TFunction } from 'i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+    projectLaunchArgumentError,
+    readProjectLaunchArguments,
+    readSkippedLaunchArguments,
+} from '../../../../../../main/src/projects/project-launch-arguments.util';
 import { useCodeEditorIntegrations } from '../../../../hooks/code-editor-integrations.hook';
 import type { ProjectSettingsSave } from '../../../../hooks/project-settings-save.types';
 import { useRelease } from '../../../../hooks/release.hook';
@@ -20,6 +26,21 @@ import {
     hasProjectRenameChanges,
     validateProjectRenameName,
 } from '../project-settings.model';
+
+export type ProjectLaunchArgumentRow = ProjectLaunchArgument & { id: string };
+
+/**
+ * Creates stable editor identities for a set of saved argument rows.
+ * @param arguments_ - Saved arguments for the selected project.
+ */
+export function createLaunchArgumentRows(
+    arguments_: unknown = [],
+): ProjectLaunchArgumentRow[] {
+    return readProjectLaunchArguments(arguments_).map((argument) => ({
+        ...argument,
+        id: crypto.randomUUID(),
+    }));
+}
 
 type ProjectSettingsFormOptions = {
     project: ProjectDetails | null;
@@ -66,6 +87,14 @@ export function useProjectSettingsForm({
     const [initialLaunchWithConsole, setInitialLaunchWithConsole] =
         useState(false);
     const [launchWithConsole, setLaunchWithConsole] = useState(false);
+    const [initialLaunchArguments, setInitialLaunchArguments] =
+        useState<unknown>([]);
+    const [launchArgumentRows, setLaunchArgumentRows] = useState<
+        ProjectLaunchArgumentRow[]
+    >([]);
+    const [initialSkippedDefaults, setInitialSkippedDefaults] =
+        useState<unknown>([]);
+    const [skippedDefaults, setSkippedDefaults] = useState<string[]>([]);
     const [godotProjectName, setGodotProjectName] = useState<string | null>(
         null,
     );
@@ -118,6 +147,14 @@ export function useProjectSettingsForm({
         setWindowed(Boolean(project.open_windowed));
         setInitialLaunchWithConsole(Boolean(project.launch_with_console));
         setLaunchWithConsole(Boolean(project.launch_with_console));
+        const launchArguments = project.launch?.arguments;
+        setInitialLaunchArguments(
+            launchArguments === undefined ? [] : launchArguments,
+        );
+        setLaunchArgumentRows(createLaunchArgumentRows(launchArguments));
+        const { skippedDefaultArguments: skipped = [] } = project.launch ?? {};
+        setInitialSkippedDefaults(skipped);
+        setSkippedDefaults(readSkippedLaunchArguments(skipped));
         setGodotProjectName(null);
         setRenameGodotProject(false);
         setNameError(undefined);
@@ -184,6 +221,15 @@ export function useProjectSettingsForm({
             setInitialWindowed(Boolean(saved.open_windowed));
             setLaunchWithConsole(Boolean(saved.launch_with_console));
             setInitialLaunchWithConsole(Boolean(saved.launch_with_console));
+            const launchArguments = saved.launch?.arguments;
+            setInitialLaunchArguments(
+                launchArguments === undefined ? [] : launchArguments,
+            );
+            setLaunchArgumentRows(createLaunchArgumentRows(launchArguments));
+            const { skippedDefaultArguments: skipped = [] } =
+                saved.launch ?? {};
+            setInitialSkippedDefaults(skipped);
+            setSkippedDefaults(readSkippedLaunchArguments(skipped));
             setCodeEditorId(saved.codeEditorId ?? null);
             setInitialCodeEditorId(saved.codeEditorId ?? null);
             setCodeEditorTouched(false);
@@ -283,6 +329,43 @@ export function useProjectSettingsForm({
         project && initialLaunchWithConsole !== launchWithConsole,
     );
 
+    const launchArguments = launchArgumentRows.map(
+        ({ option, value, enabled }) => ({
+            option,
+            value,
+            enabled,
+        }),
+    );
+    const launchArgumentsInvalid = launchArguments.some(
+        projectLaunchArgumentError,
+    );
+    const savedSkippedDefaults = readSkippedLaunchArguments(
+        initialSkippedDefaults,
+    );
+    const hasLaunchArgumentChanges =
+        JSON.stringify(launchArguments) !==
+            JSON.stringify(initialLaunchArguments) ||
+        JSON.stringify(savedSkippedDefaults) !==
+            JSON.stringify(initialSkippedDefaults) ||
+        skippedDefaults.length !== savedSkippedDefaults.length ||
+        skippedDefaults.some((name) => !savedSkippedDefaults.includes(name));
+
+    /** @param rows - The staged launch argument rows. */
+    const changeLaunchArgumentRows = (rows: ProjectLaunchArgumentRow[]) => {
+        setLaunchArgumentRows(rows);
+        setFormError(undefined);
+    };
+
+    /** @param saved - The project returned by the successful argument update. */
+    const acceptLaunchArguments = (saved: ProjectDetails) => {
+        const arguments_ = saved.launch?.arguments ?? [];
+        setInitialLaunchArguments(arguments_);
+        setLaunchArgumentRows(createLaunchArgumentRows(arguments_));
+        const { skippedDefaultArguments: skipped = [] } = saved.launch ?? {};
+        setInitialSkippedDefaults(skipped);
+        setSkippedDefaults(readSkippedLaunchArguments(skipped));
+    };
+
     /** @param value - The edited Launcher project name. */
     const changeName = (value: string) => {
         setName(value);
@@ -368,6 +451,14 @@ export function useProjectSettingsForm({
         windowed,
         initialLaunchWithConsole,
         launchWithConsole,
+        launchArgumentRows,
+        launchArguments,
+        launchArgumentsInvalid,
+        hasLaunchArgumentChanges,
+        skippedDefaults,
+        setSkippedDefaults,
+        changeLaunchArgumentRows,
+        acceptLaunchArguments,
         godotProjectName,
         loadingGodotName,
         renameGodotProject,

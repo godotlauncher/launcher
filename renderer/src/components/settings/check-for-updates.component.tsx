@@ -65,6 +65,7 @@ export const CheckForUpdates: React.FC = () => {
                 <div className="flex flex-col gap-[8px]">
                     <label className="flex min-h-8 items-center gap-2">
                         <input
+                            id="settings-automatic-updates"
                             data-testid="chkAutoCheckUpdatesCheckbox"
                             onChange={setAutoCheckUpdates}
                             type="checkbox"
@@ -75,6 +76,7 @@ export const CheckForUpdates: React.FC = () => {
                     </label>
                     <label className="flex items-start gap-2">
                         <input
+                            id="settings-beta-updates"
                             data-testid="chkReceiveBetaUpdates"
                             onChange={toggleBetaUpdates}
                             type="checkbox"
@@ -99,6 +101,7 @@ export const CheckForUpdates: React.FC = () => {
                     <div className="flex flex-col gap-3">
                         <div className="flex flex-row flex-wrap gap-2">
                             <button
+                                id="settings-check-for-updates"
                                 type="button"
                                 onClick={() => checkForAppUpdates()}
                                 className={

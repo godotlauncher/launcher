@@ -27,12 +27,15 @@ import { BehaviorSettingsPanel } from './settings/components/behavior-settings-p
 import { CodeEditorSettingsPanel } from './settings/components/code-editor-settings-panel.component';
 import { CommandLineSettingsPanel } from './settings/components/command-line-settings-panel.component';
 import { ConnectionsSettingsPanel } from './settings/components/connections-settings-panel.component';
+import { EditorLaunchSettingsPanel } from './settings/components/editor-launch-settings-panel.component';
 import { InstallsSettingsPanel } from './settings/components/installs-settings-panel.component';
 import { ProjectsSettingsPanel } from './settings/components/projects-settings-panel.component';
+import { SettingsSearch } from './settings/components/settings-search.component';
 import { SettingsTabs } from './settings/components/settings-tabs.component';
 import { TemplateStorageSettingsPanel } from './settings/components/template-storage-settings-panel.component';
 import { ToolsSettingsPanel } from './settings/components/tools-settings-panel.component';
 import { UpdatesSettingsPanel } from './settings/components/updates-settings-panel.component';
+import type { SettingsSearchResult } from './settings/settings-search.model';
 import { CodeEditorSettingsDrawer } from './sub-views/code-editor-settings-drawer.subview';
 import { GitToolSettingsDrawer } from './sub-views/git-tool-settings-drawer.subview';
 import { TerminalToolSettingsDrawer } from './sub-views/terminal-tool-settings-drawer.subview';
@@ -72,7 +75,49 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         },
         [onActiveTabChange],
     );
-    const { preferences, savePreferences, loadPreferences } = usePreferences();
+    const {
+        preferences,
+        savePreferences,
+        loadPreferences,
+        saveEditorLaunchArguments,
+        platform,
+    } = usePreferences();
+    const [searchTarget, setSearchTarget] = useState<SettingsSearchResult>();
+    const settingsContent = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const content = settingsContent.current;
+        if (!preferences || !content || searchTarget?.tab !== activeTab) return;
+
+        const focusTarget = () => {
+            const target = document.getElementById(searchTarget.id);
+            if (!target || !content.contains(target)) return false;
+            target.scrollIntoView({ block: 'center' });
+            target.focus({ preventScroll: true });
+            setSearchTarget(undefined);
+            return true;
+        };
+        if (focusTarget()) return;
+
+        const observer = new MutationObserver(() => {
+            if (focusTarget()) observer.disconnect();
+        });
+        observer.observe(content, { childList: true, subtree: true });
+        return () => observer.disconnect();
+    }, [activeTab, searchTarget, preferences]);
+
+    /** Cancels a pending result jump when the user returns to search. */
+    const cancelSearchJump = useCallback(() => {
+        setSearchTarget(undefined);
+    }, []);
+
+    /** Selects the page and focuses the search target after it becomes visible.
+     * @param result - The matching Settings page and anchor.
+     */
+    const selectSearchResult = (result: SettingsSearchResult) => {
+        setSearchTarget(result);
+        if (result.tab !== activeTab) setActiveTab(result.tab);
+    };
     const { theme, setTheme } = useTheme();
     const {
         listIntegrationSettings,
@@ -734,18 +779,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
     return (
         <div className="flex h-full min-h-0 w-full flex-col gap-[16px] p-1">
-            <h1
-                data-testid="settingsTitle"
-                className="shrink-0 pl-3 text-[20px] font-semibold"
-            >
-                {t('title')}
-            </h1>
+            <div className="flex shrink-0 items-center justify-between gap-4 px-3">
+                <h1
+                    data-testid="settingsTitle"
+                    className="text-[20px] font-semibold"
+                >
+                    {t('title')}
+                </h1>
+                <SettingsSearch
+                    platform={platform}
+                    onSelect={selectSearchResult}
+                    onActivate={cancelSearchJump}
+                />
+            </div>
 
             <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-base-100">
                 <SettingsTabs
                     activeTab={activeTab}
                     t={t}
-                    onActiveTabChange={setActiveTab}
+                    onActiveTabChange={(tab) => {
+                        setSearchTarget(undefined);
+                        setActiveTab(tab);
+                    }}
                 />
 
                 <div
@@ -755,13 +810,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
                     data-testid="settingsPanelContainer"
                 >
-                    <div className="min-h-0 flex-1 overflow-y-auto p-[24px]">
+                    <div
+                        ref={settingsContent}
+                        className="min-h-0 flex-1 overflow-y-auto p-[24px]"
+                    >
                         <ProjectsSettingsPanel
                             active={activeTab === 'projects'}
                         />
                         <InstallsSettingsPanel
                             active={activeTab === 'installs'}
                         />
+                        {preferences && (
+                            <EditorLaunchSettingsPanel
+                                active={activeTab === 'editorLaunch'}
+                                defaults={preferences.editor_launch_arguments}
+                                onSave={saveEditorLaunchArguments}
+                            />
+                        )}
                         <CommandLineSettingsPanel
                             active={activeTab === 'commandLine'}
                         />

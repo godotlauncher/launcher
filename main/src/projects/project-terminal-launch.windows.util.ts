@@ -18,17 +18,28 @@ async function isReadableFile(executable: string): Promise<boolean> {
 }
 
 /**
+ * Encodes one argument for parsing by the Windows executable.
+ * @param value - The literal argument to quote.
+ */
+function quoteWindowsArgument(value: string): string {
+    const quoted = value.replace(/(\\*)"/g, '$1$1\\"').replace(/\\+$/, '$&$&');
+    return `"${quoted}"`;
+}
+
+/**
  * Launches Godot in a new console with a private batch helper that waits for Return.
  * @param launchPath - Project-local Godot executable, preserving editor settings.
  * @param projectPath - Project directory to open in Godot.
  * @param windowed - Whether to request windowed mode.
  * @param consolePath - Optional registered console executable whose project-local copy is preferred.
+ * @param additionalArguments - Literal Godot arguments, in launch order.
  */
 export async function launchWindowsTerminal(
     launchPath: string,
     projectPath: string,
     windowed: boolean,
     consolePath?: string,
+    additionalArguments: readonly string[] = [],
 ): Promise<void> {
     const systemDirectory = process.env.SystemRoot;
     if (!systemDirectory || !path.win32.isAbsolute(systemDirectory))
@@ -58,6 +69,23 @@ export async function launchWindowsTerminal(
     if (!(await isReadableFile(executable)))
         throw new Error('Windows Godot executable is unavailable');
 
+    const extraArguments = additionalArguments
+        .map(quoteWindowsArgument)
+        .join(' ');
+    const projectArgument = projectPath.replace(/\\+$/, '$&$&');
+    if (
+        extraArguments &&
+        (!/\.exe$/i.test(executable) ||
+            executable.length +
+                projectArgument.length +
+                extraArguments.length +
+                20 >
+                8191)
+    )
+        throw new Error(
+            'Godot arguments exceed the Windows console launch limit',
+        );
+
     const directory = await mkdtemp(
         path.join(app.getPath('temp'), 'godot-launch-'),
     );
@@ -68,8 +96,19 @@ export async function launchWindowsTerminal(
         'set "ERRORLEVEL="',
         'pushd "%GODOT_LAUNCH_PROJECT%"',
         'if errorlevel 1 goto directory_failed',
-        `"%GODOT_LAUNCH_EXECUTABLE%" --path "%GODOT_LAUNCH_PROJECT_ARGUMENT%" -e${windowed ? ' -w' : ''}`,
-        'set "GODOT_LAUNCH_EXIT_CODE=%ERRORLEVEL%"',
+        // Delayed expansion inserts data after CMD has parsed shell metacharacters.
+        ...(extraArguments
+            ? [
+                  'setlocal EnableDelayedExpansion',
+                  '"!GODOT_LAUNCH_EXECUTABLE!" --path "!GODOT_LAUNCH_PROJECT_ARGUMENT!" -e' +
+                      (windowed ? ' -w' : '') +
+                      ' !GODOT_LAUNCH_EXTRA_ARGUMENTS!',
+                  'endlocal & set "GODOT_LAUNCH_EXIT_CODE=%ERRORLEVEL%"',
+              ]
+            : [
+                  `"%GODOT_LAUNCH_EXECUTABLE%" --path "%GODOT_LAUNCH_PROJECT_ARGUMENT%" -e${windowed ? ' -w' : ''}`,
+                  'set "GODOT_LAUNCH_EXIT_CODE=%ERRORLEVEL%"',
+              ]),
         'popd',
         'goto finished',
         ':directory_failed',
@@ -88,7 +127,8 @@ export async function launchWindowsTerminal(
         GODOT_LAUNCH_COMMAND_PROMPT: commandPrompt,
         GODOT_LAUNCH_EXECUTABLE: executable,
         GODOT_LAUNCH_PROJECT: projectPath,
-        GODOT_LAUNCH_PROJECT_ARGUMENT: projectPath.replace(/\\+$/, '$&$&'),
+        GODOT_LAUNCH_PROJECT_ARGUMENT: projectArgument,
+        GODOT_LAUNCH_EXTRA_ARGUMENTS: extraArguments,
     };
     for (const key of Object.keys(environment)) {
         if (Object.hasOwn(launchValues, key.toUpperCase()))

@@ -1,7 +1,7 @@
 import { _electron, expect, test } from './support/electron.fixture';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { UserPreferences } from '@shared/contracts';
+import type { ToolIntegrationSummary, UserPreferences } from '@shared/contracts';
 import {
     createFixtureHome,
     setAppLanguage,
@@ -80,6 +80,137 @@ test('Can set theme auto', async () => {
         window.localStorage.getItem('theme'),
     );
     expect(theme).toBe('auto');
+});
+
+test('finds settings and focuses the selected control', async ({}, testInfo) => {
+    await mainPage.setViewportSize({ width: 1024, height: 600 });
+    const search = mainPage.getByRole('combobox', { name: 'Search settings' });
+    const options = mainPage.getByRole('listbox', { name: 'Search settings' });
+
+    await expect(search).toHaveAttribute('aria-keyshortcuts', 'Control+K');
+    await mainPage.keyboard.press('Control+k');
+    await expect(search).toBeFocused();
+    await search.fill('remove project');
+    await options.getByRole('option', { name: /Ask for confirmation.*Behaviour/ }).click();
+    await expect(mainPage).toHaveURL(/\/settings\/behavior$/);
+    await expect(mainPage.getByTestId('chkConfirmProjectRemoveCheckbox')).toBeFocused();
+
+    await search.fill('tray');
+    await expect(options.getByRole('option', { name: /Window Close/ })).toBeVisible();
+    await mainPage.keyboard.press('Control+k');
+    expect(await search.evaluate((field: HTMLInputElement) => field.value.slice(field.selectionStart ?? 0, field.selectionEnd ?? 0))).toBe('tray');
+    await search.press('Escape');
+    await expect(options).toBeHidden();
+    await search.click();
+    await expect(options).toBeVisible();
+    await search.press('Escape');
+    await search.press('ArrowDown');
+    await search.press('Enter');
+    await expect(mainPage.getByRole('heading', { name: 'Window Close' })).toBeFocused();
+
+    await search.fill('godot flags');
+    await expect(options.getByRole('option', { name: /Default Godot arguments.*Editor Launch/ })).toBeVisible();
+    await mainPage.screenshot({ path: testInfo.outputPath('settings-search.png') });
+    await search.press('Enter');
+    await expect(mainPage).toHaveURL(/\/settings\/editorLaunch$/);
+    await expect(mainPage.getByRole('heading', { name: 'Default Godot arguments' })).toBeFocused();
+
+    await search.fill('THÉME');
+    await search.press('Enter');
+    await expect(mainPage).toHaveURL(/\/settings\/appearance$/);
+    await expect(mainPage.getByRole('heading', { name: 'Theme' })).toBeFocused();
+
+    await search.fill('official templates');
+    await options.getByRole('option', { name: /Official export templates/ }).click();
+    await expect(mainPage.getByRole('heading', { name: 'Official export templates' })).toBeFocused();
+
+    await search.fill('terminal');
+    await options.getByRole('option', { name: /Terminal settings/ }).click();
+    await expect(mainPage.getByRole('heading', { name: 'Terminal', exact: true })).toBeFocused();
+
+    await search.fill('editor symlinks');
+    await options.getByRole('option', { name: /Editor symlinks/ }).click();
+    await expect(mainPage.getByRole('heading', { name: /Editor symlinks/ })).toBeFocused();
+
+    await electronApp.evaluate(({ ipcMain }) => {
+        ipcMain.removeHandler('app.getPlatform');
+        ipcMain.handle('app.getPlatform', () => ({ success: true, data: 'darwin' }));
+    });
+    await mainPage.reload();
+    await expect(search).toHaveAttribute('aria-keyshortcuts', 'Meta+K');
+    await mainPage.keyboard.press('Meta+k');
+    await expect(search).toBeFocused();
+    await search.fill('editor symlinks');
+    await expect(mainPage.getByRole('status').filter({ hasText: 'No matching settings.' })).toBeAttached();
+    await expect(search).toHaveAttribute('aria-expanded', 'false');
+    await expect(options).toBeHidden();
+});
+
+test('keeps a new search focused when a previous result finishes loading', async () => {
+    await electronApp.evaluate(({ ipcMain }) => {
+        const tools = new Promise<ToolIntegrationSummary[]>((resolve) => {
+            ipcMain.once('settings-test:release-tools', () =>
+                resolve([
+                    {
+                        id: 'terminal',
+                        displayName: 'Terminal',
+                        status: 'available',
+                        executablePath: null,
+                        version: null,
+                    },
+                ]),
+            );
+        });
+        ipcMain.removeHandler('toolIntegration.listIntegrations');
+        ipcMain.handle('toolIntegration.listIntegrations', async () => ({
+            success: true,
+            data: await tools,
+        }));
+    });
+
+    const search = mainPage.getByRole('combobox', { name: 'Search settings' });
+    const options = mainPage.getByRole('listbox', { name: 'Search settings' });
+    const terminal = mainPage.getByRole('heading', {
+        name: 'Terminal',
+        exact: true,
+    });
+
+    await search.fill('terminal');
+    await options.getByRole('option', { name: /Terminal settings/ }).click();
+    await expect(mainPage).toHaveURL(/\/settings\/tools$/);
+    await expect(terminal).toBeHidden();
+
+    await mainPage.keyboard.press('Control+k');
+    await search.fill('tray');
+    await electronApp.evaluate(({ ipcMain }) => {
+        ipcMain.emit('settings-test:release-tools');
+    });
+
+    await expect(terminal).toBeVisible();
+    await expect(search).toBeFocused();
+    await expect(
+        options.getByRole('option', { name: /Window Close/ }),
+    ).toBeVisible();
+});
+
+test('uses search keywords from the selected language', async () => {
+    await setAppLanguage(mainPage, 'Français', false);
+    const search = mainPage.getByRole('combobox', {
+        name: 'Rechercher dans les paramètres',
+    });
+    await search.fill('flags');
+    await expect(
+        mainPage.getByRole('status').filter({
+            hasText: 'Aucun paramètre correspondant.',
+        }),
+    ).toBeAttached();
+
+    await search.fill('drapeaux');
+    await mainPage.getByRole('option', { name: /Arguments Godot par défaut/ }).click();
+    await expect(mainPage).toHaveURL(/\/settings\/editorLaunch$/);
+    await expect(
+        mainPage.getByRole('heading', { name: 'Arguments Godot par défaut' }),
+    ).toBeFocused();
 });
 
 test('Can open Extensions and return to Connections through Settings', async () => {

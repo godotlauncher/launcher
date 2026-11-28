@@ -20,6 +20,7 @@ import type {
     ProjectEditorSelection,
     ProjectEditorSelectionExpectation,
     ProjectGitIdentityResult,
+    ProjectLaunchArgument,
     ProjectPublicationRecoveryAction,
     RemoteProjectImportRequest,
     RenameProjectOptions,
@@ -69,6 +70,11 @@ import { ProjectGitService } from './project-git.service.js';
 import { ProjectImportService } from './project-import.service.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ProjectLaunchService } from './project-launch.service.js';
+import {
+    normaliseProjectLaunchArguments,
+    normaliseSkippedLaunchArguments,
+    resolveProjectLaunchArguments,
+} from './project-launch-arguments.util.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ProjectPublicationService } from './project-publication.service.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
@@ -634,6 +640,51 @@ export class ProjectsService {
     }
 
     /**
+     * Saves ordered Godot arguments in Launcher storage.
+     * @param path - Exact project path.
+     * @param arguments_ - Ordered argument rows.
+     * @param skippedDefaults - Default options disabled for this project.
+     */
+    async setProjectLaunchArguments(
+        path: string,
+        arguments_: ProjectLaunchArgument[],
+        skippedDefaults?: string[],
+    ) {
+        if (!Array.isArray(arguments_))
+            throw new Error(t('projects:editProject.launch.arguments.invalid'));
+        let argumentsToSave: ProjectLaunchArgument[];
+        let skippedToSave: string[] | undefined;
+        try {
+            argumentsToSave = normaliseProjectLaunchArguments(arguments_);
+            if (skippedDefaults !== undefined)
+                skippedToSave =
+                    normaliseSkippedLaunchArguments(skippedDefaults);
+        } catch {
+            throw new Error(t('projects:editProject.launch.arguments.invalid'));
+        }
+        const projects = await this.store.update((currentProjects) =>
+            currentProjects.map((project) =>
+                project.path === path
+                    ? {
+                          ...project,
+                          launch: {
+                              ...project.launch,
+                              arguments: argumentsToSave,
+                              ...(skippedToSave !== undefined
+                                  ? { skippedDefaultArguments: skippedToSave }
+                                  : {}),
+                          },
+                      }
+                    : project,
+            ),
+        );
+        const updated = projects.find((project) => project.path === path);
+        if (!updated) throw new Error('Project not found');
+        publishProjectUpdates(projects);
+        return updated;
+    }
+
+    /**
      * Clears only the current project's New flag after an atomic save.
      * @param project - Project whose currently displayed New status is being cleared.
      */
@@ -872,7 +923,7 @@ export class ProjectsService {
             const updatedProjects = await this.store.update((currentProjects) =>
                 currentProjects.map((candidate) =>
                     candidate.path === checkedProject.path
-                        ? checkedProject
+                        ? { ...checkedProject, launch: candidate.launch }
                         : candidate,
                 ),
             );
@@ -901,8 +952,23 @@ export class ProjectsService {
         }
 
         const prefs = await getUserPreferences();
-        const projects = await this.store.update((currentProjects) =>
-            currentProjects.map((candidate) =>
+        const projects = await this.store.update((currentProjects) => {
+            const launch = (
+                currentProjects.find(
+                    (candidate) => candidate.path === project.path,
+                ) ?? project
+            ).launch;
+            try {
+                resolveProjectLaunchArguments(
+                    prefs.editor_launch_arguments,
+                    launch,
+                );
+            } catch {
+                throw new Error(
+                    t('projects:editProject.launch.arguments.invalid'),
+                );
+            }
+            return currentProjects.map((candidate) =>
                 candidate.path === project.path
                     ? {
                           ...candidate,
@@ -912,8 +978,8 @@ export class ProjectsService {
                               : {}),
                       }
                     : candidate,
-            ),
-        );
+            );
+        });
         const launchedProject = projects.find(
             (candidate) => candidate.path === project.path,
         );
@@ -940,7 +1006,10 @@ export class ProjectsService {
             prefs,
             options,
         );
-        publishProjectUpdates(projects);
+        const latestProjects = await this.store.list().catch((error) => {
+            logger.warn('Failed to refresh projects after launch', error);
+        });
+        if (latestProjects) publishProjectUpdates(latestProjects);
         return result;
     }
 

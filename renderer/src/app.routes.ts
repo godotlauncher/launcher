@@ -6,20 +6,22 @@ export type View =
     | 'help'
     | 'extensions';
 
-export const settingsTabs = [
-    'projects',
-    'installs',
-    'commandLine',
-    'exportTemplates',
-    'appearance',
-    'behavior',
-    'codeEditors',
-    'tools',
-    'connections',
-    'updates',
+export const settingsTabGroups = [
+    {
+        id: 'projectsAndGodot',
+        tabs: ['projects', 'editorLaunch', 'installs', 'exportTemplates'],
+    },
+    {
+        id: 'toolsAndConnections',
+        tabs: ['codeEditors', 'tools', 'connections', 'commandLine'],
+    },
+    {
+        id: 'launcher',
+        tabs: ['appearance', 'behavior', 'updates'],
+    },
 ] as const;
 
-export type SettingsTab = (typeof settingsTabs)[number];
+export type SettingsTab = (typeof settingsTabGroups)[number]['tabs'][number];
 
 export const defaultSettingsTab: SettingsTab = 'projects';
 
@@ -73,5 +75,7 @@ export function getViewFromPathname(pathname: string): View {
 }
 
 export function isSettingsTab(value: string | undefined): value is SettingsTab {
-    return settingsTabs.some((tab) => tab === value);
+    return settingsTabGroups.some(({ tabs }) =>
+        tabs.some((tab) => tab === value),
+    );
 }

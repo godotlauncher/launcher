@@ -45,6 +45,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
 
     return (
         <SettingsSection
+            anchorId="settings-theme"
             title={t('appearance.theme.title')}
             description={t('appearance.theme.description')}
             titleTestId="themeHeader"

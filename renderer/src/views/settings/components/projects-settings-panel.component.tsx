@@ -24,6 +24,7 @@ export const ProjectsSettingsPanel: React.FC<ProjectsSettingsPanelProps> = ({
             <ProjectsLocation />
             <ContentDivider />
             <SettingsSection
+                anchorId="settings-project-tags"
                 title={t('tags.label')}
                 description={t('tags.manage.description')}
             >

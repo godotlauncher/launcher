@@ -1,8 +1,16 @@
+import type { ProjectLaunchArgument } from '@shared/contracts';
 import type { TFunction } from 'i18next';
 import { PanelTop, Terminal } from 'lucide-react';
+import { useState } from 'react';
 import { SettingsPanel } from '../../../../components/settings/settings-panel.component';
 import { Switch } from '../../../../components/ui/switch.component';
+import {
+    createLaunchArgumentRows,
+    type ProjectLaunchArgumentRow,
+} from '../hooks/project-settings-form.hook';
+import { InheritedLaunchArguments } from './inherited-launch-arguments.component';
 import { PendingChangesIndicator } from './pending-changes-indicator.component';
+import { ProjectLaunchArguments } from './project-launch-arguments.component';
 
 type ProjectSettingsLaunchSectionProps = {
     t: TFunction;
@@ -11,6 +19,12 @@ type ProjectSettingsLaunchSectionProps = {
     launchWithConsole: boolean;
     consoleChanged: boolean;
     disabled: boolean;
+    argumentRows: ProjectLaunchArgumentRow[];
+    defaultArguments?: ProjectLaunchArgument[];
+    skippedDefaults: string[];
+    onSkippedDefaultsChange: (options: string[]) => void;
+    argumentsChanged: boolean;
+    onArgumentRowsChange: (rows: ProjectLaunchArgumentRow[]) => void;
     onWindowedChange: (windowed: boolean) => void;
     onLaunchWithConsoleChange: (launchWithConsole: boolean) => void;
 };
@@ -28,9 +42,26 @@ export function ProjectSettingsLaunchSection({
     launchWithConsole,
     consoleChanged,
     disabled,
+    argumentRows,
+    defaultArguments,
+    skippedDefaults,
+    onSkippedDefaultsChange,
+    argumentsChanged,
+    onArgumentRowsChange,
     onWindowedChange,
     onLaunchWithConsoleChange,
 }: ProjectSettingsLaunchSectionProps) {
+    const [requestedFocus, setRequestedFocus] = useState<{ id: string }>();
+
+    /** Copies an inherited option into the editable project arguments.
+     * @param arguments_ - Default rows matching the option being overridden.
+     */
+    const override = (arguments_: ProjectLaunchArgument[]) => {
+        const rows = createLaunchArgumentRows(arguments_);
+        onArgumentRowsChange([...argumentRows, ...rows]);
+        setRequestedFocus({ id: rows[0].id });
+    };
+
     return (
         <section className="flex flex-col gap-[12px]">
             <div className="flex flex-col gap-[4px]">
@@ -91,6 +122,25 @@ export function ProjectSettingsLaunchSection({
                             }
                         />
                     }
+                />
+            </div>
+            <InheritedLaunchArguments
+                t={t}
+                defaults={defaultArguments}
+                rows={argumentRows}
+                skipped={skippedDefaults}
+                disabled={disabled}
+                onOverride={override}
+                onSkippedChange={onSkippedDefaultsChange}
+            />
+            <div className="mt-2 border-t border-base-content/10 pt-3">
+                <ProjectLaunchArguments
+                    t={t}
+                    rows={argumentRows}
+                    changed={argumentsChanged}
+                    disabled={disabled}
+                    onChange={onArgumentRowsChange}
+                    requestedFocus={requestedFocus}
                 />
             </div>
         </section>

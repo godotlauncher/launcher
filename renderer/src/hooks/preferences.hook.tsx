@@ -1,4 +1,8 @@
-import type { SetAutoStartResult, UserPreferences } from '@shared/contracts';
+import type {
+    ProjectLaunchArgument,
+    SetAutoStartResult,
+    UserPreferences,
+} from '@shared/contracts';
 import {
     createContext,
     type PropsWithChildren,
@@ -12,6 +16,7 @@ import { appBridge } from '../renderer.bridge.ts';
 interface AppPreferences {
     preferences: UserPreferences | null;
     savePreferences: (preferences: UserPreferences) => Promise<UserPreferences>;
+    saveEditorLaunchArguments: (rows: ProjectLaunchArgument[]) => Promise<void>;
     loadPreferences: () => Promise<UserPreferences>;
     updatePreferences: (
         preferences: Partial<UserPreferences>,
@@ -55,8 +60,26 @@ export const PreferencesProvider: React.FC<AppPreferencesProviderProps> = ({
         async (preferences: UserPreferences) => {
             const newPreferences =
                 await appBridge.setUserPreferences(preferences);
-            setPreferences({ ...newPreferences });
+            setPreferences((current) => ({
+                ...newPreferences,
+                editor_launch_arguments: current?.editor_launch_arguments,
+            }));
             return newPreferences;
+        },
+        [],
+    );
+
+    /** Updates the saved editor arguments without replacing other preferences.
+     * @param rows - Ordered Godot argument rows.
+     */
+    const saveEditorLaunchArguments = useCallback(
+        async (rows: ProjectLaunchArgument[]) => {
+            const saved = await appBridge.setEditorLaunchArguments(rows);
+            setPreferences((current) =>
+                current
+                    ? { ...current, editor_launch_arguments: saved }
+                    : current,
+            );
         },
         [],
     );
@@ -107,6 +130,7 @@ export const PreferencesProvider: React.FC<AppPreferencesProviderProps> = ({
                 platform,
                 preferences,
                 savePreferences,
+                saveEditorLaunchArguments,
                 loadPreferences,
                 updatePreferences,
                 setAutoStart,

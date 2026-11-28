@@ -3,24 +3,18 @@ import {
     appRoutePaths,
     getViewFromPathname,
     isSettingsTab,
-    settingsTabs,
+    settingsTabGroups,
 } from './app.routes';
 
 describe('settings routes', () => {
-    it('registers Command line beside Installs', () => {
-        expect(settingsTabs).toEqual([
-            'projects',
-            'installs',
-            'commandLine',
-            'exportTemplates',
-            'appearance',
-            'behavior',
-            'codeEditors',
-            'tools',
-            'connections',
-            'updates',
+    it('registers the grouped Settings pages without changing their routes', () => {
+        expect(settingsTabGroups.map(({ tabs }) => tabs)).toEqual([
+            ['projects', 'editorLaunch', 'installs', 'exportTemplates'],
+            ['codeEditors', 'tools', 'connections', 'commandLine'],
+            ['appearance', 'behavior', 'updates'],
         ]);
         expect(isSettingsTab('connections')).toBe(true);
+        expect(isSettingsTab('editorLaunch')).toBe(true);
         expect(isSettingsTab('commandLine')).toBe(true);
         expect(appRoutePaths.settingsTab('commandLine')).toBe(
             '/settings/commandLine',

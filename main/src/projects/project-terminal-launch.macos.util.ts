@@ -61,11 +61,13 @@ export async function resolveBundleExecutable(
  * @param bundlePath - Godot app bundle path.
  * @param projectPath - Project directory to open in Godot.
  * @param windowed - Whether to request windowed mode.
+ * @param additionalArguments - Literal Godot arguments, in launch order.
  */
 export async function createMacOSTerminalLaunchScript(
     bundlePath: string,
     projectPath: string,
     windowed: boolean,
+    additionalArguments: readonly string[] = [],
 ): Promise<string> {
     const executable = await resolveBundleExecutable(bundlePath);
     return createPosixTerminalLaunchScript(
@@ -73,5 +75,6 @@ export async function createMacOSTerminalLaunchScript(
         projectPath,
         windowed,
         'command',
+        additionalArguments,
     );
 }

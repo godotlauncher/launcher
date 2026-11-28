@@ -22,6 +22,7 @@ import type {
     ProjectEditorSelection,
     ProjectEditorSelectionExpectation,
     ProjectGitIdentityResult,
+    ProjectLaunchArgument,
     ProjectPublicationRecoveryAction,
     ReleaseSummary,
     RenameProjectOptions,
@@ -96,6 +97,11 @@ interface ProjectsContext {
     setProjectLaunchWithConsole: (
         project: ProjectDetails,
         launchWithConsole: boolean,
+    ) => Promise<ProjectDetails>;
+    setProjectLaunchArguments: (
+        path: string,
+        arguments_: ProjectLaunchArgument[],
+        skippedDefaults?: string[],
     ) => Promise<ProjectDetails>;
     setProjectPinned: (
         project: ProjectDetails,
@@ -558,6 +564,24 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
         return updatedProject;
     };
 
+    /**
+     * Saves the ordered arguments for a project.
+     * @param path - Project to update.
+     * @param arguments_ - Argument rows in launch order.
+     * @param skippedDefaults - Default options disabled for this project.
+     */
+    const setProjectLaunchArguments = async (
+        path: string,
+        arguments_: ProjectLaunchArgument[],
+        skippedDefaults?: string[],
+    ) => {
+        return projectsBridge.setProjectLaunchArguments(
+            path,
+            arguments_,
+            skippedDefaults,
+        );
+    };
+
     const setProjectPinned = async (
         project: ProjectDetails,
         pinned: boolean,
@@ -917,6 +941,7 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
                 queueProjectEditorRepairs,
                 setProjectWindowed,
                 setProjectLaunchWithConsole,
+                setProjectLaunchArguments,
                 setProjectPinned,
                 reorderPinnedProjects,
                 clearProjectNewStatus,

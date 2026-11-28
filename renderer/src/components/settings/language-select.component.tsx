@@ -98,6 +98,7 @@ export const LanguageSelector: React.FC = () => {
 
     return (
         <SettingsSection
+            anchorId="settings-language"
             title={t('general.language.label', 'Language')}
             description={t(
                 'general.language.description',

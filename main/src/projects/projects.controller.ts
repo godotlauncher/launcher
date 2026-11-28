@@ -16,6 +16,7 @@ import type {
     ProjectDetails,
     ProjectEditorSelection,
     ProjectEditorSelectionExpectation,
+    ProjectLaunchArgument,
     ProjectPublicationRecoveryAction,
     ProjectsBridge,
     RemoteProjectImportRequest,
@@ -404,6 +405,25 @@ export class ProjectsController implements ProjectsBridge {
         return this.projects.setProjectLaunchWithConsole(
             project,
             launchWithConsole,
+        );
+    }
+
+    /**
+     * Saves the project's ordered Godot arguments.
+     * @param path - Project to update.
+     * @param arguments_ - Ordered argument rows.
+     * @param skippedDefaults - Default options disabled for this project.
+     */
+    @ProjectsHandler('setProjectLaunchArguments')
+    setProjectLaunchArguments(
+        path: string,
+        arguments_: ProjectLaunchArgument[],
+        skippedDefaults?: string[],
+    ) {
+        return this.projects.setProjectLaunchArguments(
+            path,
+            arguments_,
+            skippedDefaults,
         );
     }
 

@@ -1,0 +1,187 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { _electron, expect, test } from './support/electron.fixture';
+import { SAMPLE_PROJECTS } from './support/e2e-fixture-data';
+import {
+    createFixtureHome,
+    setAppLanguage,
+} from './support/e2e-fixture-runtime';
+import { getMainWindow } from './splashscreen/getMainWindow';
+
+test('saves Godot defaults, project arguments and per-project inheritance', async ({}, testInfo) => {
+    test.setTimeout(60000);
+    const fixtureHome = await createFixtureHome();
+    const projectPath = path.join(fixtureHome, 'launch-arguments');
+    await fs.mkdir(projectPath);
+    await fs.writeFile(path.join(projectPath, 'project.godot'), 'config_version=5\n[application]\nconfig/name="Launch Arguments"\n');
+    const project = {
+        ...SAMPLE_PROJECTS[0],
+        name: 'Launch Arguments',
+        path: projectPath,
+        launch: { skippedDefaultArguments: 'invalid saved value' },
+    };
+    const projectsFile = path.join(fixtureHome, '.gd-launcher', 'projects.json');
+    const prefsFile = path.join(fixtureHome, '.gd-launcher', 'prefs.json');
+    await fs.writeFile(projectsFile, JSON.stringify([project]));
+    const fixturePrefs = JSON.parse(await fs.readFile(prefsFile, 'utf8'));
+    await fs.writeFile(prefsFile, JSON.stringify({ ...fixturePrefs, language: 'it' }));
+    const env = Object.fromEntries(
+        Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+    );
+    delete env.ELECTRON_RUN_AS_NODE;
+    const app = await _electron.launch({
+        args: ['.', '--user-data-dir=' + path.join(fixtureHome, 'electron-user-data')],
+        env: { ...env, GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: fixtureHome },
+    });
+    try {
+        const page = await getMainWindow(app);
+        await setAppLanguage(page, 'English');
+        await page.setViewportSize({ width: 1024, height: 600 });
+        await page.emulateMedia({ colorScheme: 'light' });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+        await page.getByTestId('btnSettings').click();
+        await page.getByRole('tab', { name: 'Editor Launch', exact: true }).click();
+        const settings = page.getByRole('tabpanel');
+        await expect(settings.getByRole('heading', { name: 'Editor Launch', exact: true })).toBeVisible();
+        await expect(settings.getByText(/In Project Settings > Launch, you can override or disable them/)).toBeVisible();
+        await settings.getByRole('button', { name: 'Add argument' }).click();
+        await settings.getByRole('combobox', { name: 'Option 1', exact: true }).fill('--quiet');
+        await settings.getByRole('button', { name: 'Add argument' }).click();
+        await settings.getByRole('combobox', { name: 'Option 2', exact: true }).fill('--language');
+        await settings.getByRole('textbox', { name: 'Value for option 2' }).fill('en');
+        const saveDefaults = settings.getByRole('button', { name: 'Save', exact: true });
+        await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('editor-launch-defaults.png') });
+        await saveDefaults.click();
+        await expect(saveDefaults).toBeDisabled();
+        await expect.poll(async () =>
+            JSON.parse(await fs.readFile(prefsFile, 'utf8')),
+        ).toMatchObject({
+            language: 'en',
+            editor_launch_arguments: [
+                { option: '--quiet', value: '', enabled: true },
+                { option: '--language', value: 'en', enabled: true },
+            ],
+        });
+        await page.getByTestId('btnProjects').click();
+        await page.getByTestId('btnProjectSettings').click();
+        const drawer = page.getByRole('dialog', { name: 'Launch Arguments Settings' });
+        await drawer.getByTestId('tabProjectSettings_launch').click();
+        const quiet = drawer.getByRole('switch', { name: 'Use default --quiet for this project' });
+        await expect(quiet).toBeChecked();
+        const update = drawer.getByRole('button', { name: 'Update', exact: true });
+        await expect(update).toBeEnabled();
+        await quiet.uncheck();
+        const add = drawer.getByRole('button', { name: 'Add argument' });
+        await add.click();
+        const first = drawer.getByRole('combobox', { name: 'Option 1', exact: true });
+        await expect(first).toBeFocused();
+        const row = first.locator('xpath=ancestor::li[1]');
+        const closedHeight = await row.evaluate((element) => element.offsetHeight);
+        await first.fill('--ren');
+        const renderingMethod = drawer.getByRole('option', { name: /--rendering-method/ });
+        await expect(renderingMethod).toBeVisible();
+        expect(await row.evaluate((element) => element.offsetHeight)).toBe(closedHeight);
+        await first.press('Escape');
+        await expect(renderingMethod).toBeHidden();
+        await first.click();
+        await expect(renderingMethod).toBeVisible();
+        await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('autocomplete-light.png') });
+        await first.press('ArrowDown');
+        await first.press('ArrowDown');
+        await first.press('Enter');
+        await expect(first).toHaveValue('--rendering-method');
+        await expect(update).toBeDisabled();
+        await drawer.getByRole('combobox', { name: 'Value for option 1', exact: true }).selectOption('gl_compatibility');
+        await expect(drawer.getByRole('button', { name: 'Godot command-line reference' })).toBeVisible();
+        await add.click();
+        const custom = drawer.getByRole('combobox', { name: 'Option 2', exact: true });
+        const customValue = drawer.getByRole('textbox', { name: 'Value for option 2' });
+        await custom.fill('--path=/wrong-project');
+        await expect(update).toBeDisabled();
+        await expect(drawer.getByText('Godot Launcher manages this option. Remove it to continue.')).toBeVisible();
+        await expect(custom).toHaveAccessibleDescription('Godot Launcher manages this option. Remove it to continue.');
+        await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('argument-row-error.png') });
+        await custom.fill('--fullscreen');
+        await expect(drawer.getByText('This option cannot be used for a project editor launch.')).toBeVisible();
+        await custom.fill('--position');
+        await customValue.fill('-100,200');
+        await expect(update).toBeEnabled();
+        await custom.fill('--custom-editor-flag');
+        await customValue.fill('--path');
+        await expect(update).toBeDisabled();
+        await customValue.fill('value with spaces');
+        await custom.fill('--verbose');
+        await expect(customValue).toHaveValue('value with spaces');
+        await expect(update).toBeDisabled();
+        await custom.fill('--custom-editor-flag');
+        await drawer.getByLabel('Enable argument 2').uncheck();
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+        await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('arguments-dark.png') });
+        await add.click();
+        await drawer.getByRole('combobox', { name: 'Option 3', exact: true }).fill('--verbose');
+        await expect(drawer.getByLabel('Value for option 3')).toHaveCount(0);
+        await drawer.getByRole('button', { name: 'Move argument 3 up' }).click();
+        await expect(drawer.getByRole('combobox', { name: 'Option 2', exact: true })).toBeFocused();
+        await add.click();
+        await drawer.getByRole('button', { name: 'Remove argument 4' }).click();
+        await expect(drawer.getByRole('combobox', { name: 'Option 3', exact: true })).toBeFocused();
+        await drawer.getByTestId('tabProjectSettings_project').click();
+        await drawer.getByTestId('tabProjectSettings_launch').click();
+        await expect(quiet).not.toBeChecked();
+        await expect(drawer.getByRole('textbox', { name: 'Value for option 3' })).toHaveValue('value with spaces');
+        await expect(drawer.getByLabel('Enable argument 3')).not.toBeChecked();
+        await drawer.getByRole('button', { name: 'Override --language' }).press('Enter');
+        await expect(drawer.getByRole('combobox', { name: 'Option 4', exact: true })).toBeFocused();
+        await drawer.getByRole('textbox', { name: 'Value for option 4' }).fill('mt');
+        await expect(drawer.getByText('Overridden by this project')).toBeVisible();
+        await update.click();
+        await expect(drawer).not.toBeVisible();
+        await expect.poll(async () => {
+            const [saved] = JSON.parse(await fs.readFile(projectsFile, 'utf8'));
+            return saved.launch;
+        }).toEqual({
+            arguments: [
+                { option: '--rendering-method', value: 'gl_compatibility', enabled: true },
+                { option: '--verbose', value: '', enabled: true },
+                { option: '--custom-editor-flag', value: 'value with spaces', enabled: false },
+                { option: '--language', value: 'mt', enabled: true },
+            ],
+            skippedDefaultArguments: ['--quiet'],
+        });
+        await page.getByTestId('btnProjectSettings').click();
+        await drawer.getByTestId('tabProjectSettings_launch').click();
+        await expect(quiet).not.toBeChecked();
+        await expect(drawer.getByText('Overridden by this project')).toBeVisible();
+        await quiet.check();
+        await drawer.getByRole('button', { name: 'Remove argument 4' }).click();
+        await expect(drawer.getByRole('switch', { name: 'Use default --language for this project' })).toBeChecked();
+        await update.click();
+        await expect(drawer).not.toBeVisible();
+        await expect.poll(async () => {
+            const [saved] = JSON.parse(await fs.readFile(projectsFile, 'utf8'));
+            return saved.launch;
+        }).toMatchObject({
+            skippedDefaultArguments: [],
+            arguments: [
+                { option: '--rendering-method' },
+                { option: '--verbose' },
+                { option: '--custom-editor-flag' },
+            ],
+        });
+        await page.getByTestId('btnProjectSettings').click();
+        await drawer.getByTestId('tabProjectSettings_launch').click();
+        await quiet.uncheck();
+        await drawer.getByRole('switch', { name: 'Use default --language for this project' }).uncheck();
+        await update.click();
+        await expect(drawer).toBeHidden();
+        await page.getByTestId('btnProjectSettings').click();
+        await drawer.getByTestId('tabProjectSettings_launch').click();
+        await quiet.check();
+        await quiet.uncheck();
+        await expect(update).toBeDisabled();
+    } finally {
+        await app.close();
+        await fs.rm(fixtureHome, { recursive: true, force: true });
+    }
+});

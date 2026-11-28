@@ -190,6 +190,7 @@ export function CredentialStorageView({
                 className="inline-flex flex-wrap items-center gap-2 font-semibold"
             >
                 <button
+                    id="settings-credential-storage"
                     type="button"
                     className="inline-flex items-center gap-2 text-left"
                     aria-expanded={expanded}
