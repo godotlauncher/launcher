@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     projectLaunchArgumentError,
     readProjectLaunchArguments,
+    readSkippedLaunchArguments,
 } from '../../../../../../main/src/projects/project-launch-arguments.util';
 import { useCodeEditorIntegrations } from '../../../../hooks/code-editor-integrations.hook';
 import type { ProjectSettingsSave } from '../../../../hooks/project-settings-save.types';
@@ -91,9 +92,8 @@ export function useProjectSettingsForm({
     const [launchArgumentRows, setLaunchArgumentRows] = useState<
         ProjectLaunchArgumentRow[]
     >([]);
-    const [initialSkippedDefaults, setInitialSkippedDefaults] = useState<
-        string[]
-    >([]);
+    const [initialSkippedDefaults, setInitialSkippedDefaults] =
+        useState<unknown>([]);
     const [skippedDefaults, setSkippedDefaults] = useState<string[]>([]);
     const [godotProjectName, setGodotProjectName] = useState<string | null>(
         null,
@@ -152,9 +152,9 @@ export function useProjectSettingsForm({
             launchArguments === undefined ? [] : launchArguments,
         );
         setLaunchArgumentRows(createLaunchArgumentRows(launchArguments));
-        const skipped = project.launch?.skippedDefaultArguments ?? [];
+        const { skippedDefaultArguments: skipped = [] } = project.launch ?? {};
         setInitialSkippedDefaults(skipped);
-        setSkippedDefaults(skipped);
+        setSkippedDefaults(readSkippedLaunchArguments(skipped));
         setGodotProjectName(null);
         setRenameGodotProject(false);
         setNameError(undefined);
@@ -226,9 +226,10 @@ export function useProjectSettingsForm({
                 launchArguments === undefined ? [] : launchArguments,
             );
             setLaunchArgumentRows(createLaunchArgumentRows(launchArguments));
-            const skipped = saved.launch?.skippedDefaultArguments ?? [];
+            const { skippedDefaultArguments: skipped = [] } =
+                saved.launch ?? {};
             setInitialSkippedDefaults(skipped);
-            setSkippedDefaults(skipped);
+            setSkippedDefaults(readSkippedLaunchArguments(skipped));
             setCodeEditorId(saved.codeEditorId ?? null);
             setInitialCodeEditorId(saved.codeEditorId ?? null);
             setCodeEditorTouched(false);
@@ -338,11 +339,16 @@ export function useProjectSettingsForm({
     const launchArgumentsInvalid = launchArguments.some(
         projectLaunchArgumentError,
     );
+    const savedSkippedDefaults = readSkippedLaunchArguments(
+        initialSkippedDefaults,
+    );
     const hasLaunchArgumentChanges =
         JSON.stringify(launchArguments) !==
             JSON.stringify(initialLaunchArguments) ||
-        skippedDefaults.length !== initialSkippedDefaults.length ||
-        skippedDefaults.some((name) => !initialSkippedDefaults.includes(name));
+        JSON.stringify(savedSkippedDefaults) !==
+            JSON.stringify(initialSkippedDefaults) ||
+        skippedDefaults.length !== savedSkippedDefaults.length ||
+        skippedDefaults.some((name) => !savedSkippedDefaults.includes(name));
 
     /** @param rows - The staged launch argument rows. */
     const changeLaunchArgumentRows = (rows: ProjectLaunchArgumentRow[]) => {
@@ -355,9 +361,9 @@ export function useProjectSettingsForm({
         const arguments_ = saved.launch?.arguments ?? [];
         setInitialLaunchArguments(arguments_);
         setLaunchArgumentRows(createLaunchArgumentRows(arguments_));
-        const skipped = saved.launch?.skippedDefaultArguments ?? [];
+        const { skippedDefaultArguments: skipped = [] } = saved.launch ?? {};
         setInitialSkippedDefaults(skipped);
-        setSkippedDefaults(skipped);
+        setSkippedDefaults(readSkippedLaunchArguments(skipped));
     };
 
     /** @param value - The edited Launcher project name. */

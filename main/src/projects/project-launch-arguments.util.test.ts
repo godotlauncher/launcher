@@ -2,9 +2,11 @@ import type { ProjectLaunchArgument } from '@shared/contracts';
 import { describe, expect, it } from 'vitest';
 import {
     normaliseProjectLaunchArguments,
+    normaliseSkippedLaunchArguments,
     projectLaunchArgumentError,
     projectLaunchOptionError,
     projectLaunchValueError,
+    readSkippedLaunchArguments,
     resolveProjectLaunchArguments,
 } from './project-launch-arguments.util.js';
 
@@ -58,6 +60,21 @@ describe('Godot launch arguments', () => {
         expect(normaliseProjectLaunchArguments(undefined)).toEqual([]);
     });
 
+    it('keeps valid skipped defaults when editing malformed stored data', () => {
+        const stored = ['-q', null, '--quiet', '--language', 'invalid'];
+        expect(readSkippedLaunchArguments(stored)).toEqual([
+            '--quiet',
+            '--language',
+        ]);
+        expect(readSkippedLaunchArguments('--quiet')).toEqual([]);
+        expect(() => normaliseSkippedLaunchArguments(stored)).toThrow();
+        expect(() =>
+            resolveProjectLaunchArguments([], {
+                skippedDefaultArguments: null as unknown as string[],
+            }),
+        ).toThrow();
+    });
+
     it('groups compatible rows saved by the original preview', () => {
         expect(
             normaliseProjectLaunchArguments([
@@ -108,6 +125,7 @@ describe('Godot launch arguments', () => {
         '--gdscript-docs',
         '--dump-extension-api',
         '--embedded',
+        '--wid',
         '--headless',
         '--test',
         '--test-rd-support',
@@ -186,6 +204,9 @@ describe('Godot launch arguments', () => {
         ).toBeUndefined();
         expect(
             projectLaunchArgumentError(draft('--display-driver', 'headless')),
+        ).toBe('unsupported');
+        expect(
+            projectLaunchArgumentError(draft('--display-driver', 'embedded')),
         ).toBe('unsupported');
     });
 

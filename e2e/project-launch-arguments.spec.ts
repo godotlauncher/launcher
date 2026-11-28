@@ -14,7 +14,12 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
     const projectPath = path.join(fixtureHome, 'launch-arguments');
     await fs.mkdir(projectPath);
     await fs.writeFile(path.join(projectPath, 'project.godot'), 'config_version=5\n[application]\nconfig/name="Launch Arguments"\n');
-    const project = { ...SAMPLE_PROJECTS[0], name: 'Launch Arguments', path: projectPath };
+    const project = {
+        ...SAMPLE_PROJECTS[0],
+        name: 'Launch Arguments',
+        path: projectPath,
+        launch: { skippedDefaultArguments: 'invalid saved value' },
+    };
     const projectsFile = path.join(fixtureHome, '.gd-launcher', 'projects.json');
     const prefsFile = path.join(fixtureHome, '.gd-launcher', 'prefs.json');
     await fs.writeFile(projectsFile, JSON.stringify([project]));
@@ -63,6 +68,8 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
         await drawer.getByTestId('tabProjectSettings_launch').click();
         const quiet = drawer.getByRole('switch', { name: 'Use default --quiet for this project' });
         await expect(quiet).toBeChecked();
+        const update = drawer.getByRole('button', { name: 'Update', exact: true });
+        await expect(update).toBeEnabled();
         await quiet.uncheck();
         const add = drawer.getByRole('button', { name: 'Add argument' });
         await add.click();
@@ -83,7 +90,6 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
         await first.press('ArrowDown');
         await first.press('Enter');
         await expect(first).toHaveValue('--rendering-method');
-        const update = drawer.getByRole('button', { name: 'Update', exact: true });
         await expect(update).toBeDisabled();
         await drawer.getByRole('combobox', { name: 'Value for option 1', exact: true }).selectOption('gl_compatibility');
         await expect(drawer.getByRole('button', { name: 'Godot command-line reference' })).toBeVisible();
@@ -163,6 +169,17 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
                 { option: '--custom-editor-flag' },
             ],
         });
+        await page.getByTestId('btnProjectSettings').click();
+        await drawer.getByTestId('tabProjectSettings_launch').click();
+        await quiet.uncheck();
+        await drawer.getByRole('switch', { name: 'Use default --language for this project' }).uncheck();
+        await update.click();
+        await expect(drawer).toBeHidden();
+        await page.getByTestId('btnProjectSettings').click();
+        await drawer.getByTestId('tabProjectSettings_launch').click();
+        await quiet.check();
+        await quiet.uncheck();
+        await expect(update).toBeDisabled();
     } finally {
         await app.close();
         await fs.rm(fixtureHome, { recursive: true, force: true });

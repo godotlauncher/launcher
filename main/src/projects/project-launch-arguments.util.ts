@@ -29,6 +29,7 @@ const unsupportedOptions = new Set([
     '--remote-fs',
     '--remote-fs-password',
     '--embedded',
+    '--wid',
     '--headless',
     '--test',
     '--test-rd-support',
@@ -215,7 +216,10 @@ export function projectLaunchValueError(
         (option?.value !== 'position' && isLaunchControl(value))
     )
         return 'valueFormat';
-    if (name === '--display-driver' && value === 'headless')
+    if (
+        name === '--display-driver' &&
+        (value === 'headless' || value === 'embedded')
+    )
         return 'unsupported';
     if (option?.value === 'none') return value ? 'valueNotAccepted' : undefined;
     if (!value) return option && argument.enabled ? 'valueRequired' : undefined;
@@ -255,16 +259,32 @@ export function normaliseProjectLaunchArguments(
     });
 }
 
+/** Checks whether a saved skip entry is an option name.
+ * @param name - An entry read from project storage or the settings bridge.
+ */
+function isSkippedLaunchOption(name: unknown): name is string {
+    return typeof name === 'string' && optionName.test(name);
+}
+
+/** Reads valid skipped defaults so the project drawer can repair malformed data.
+ * @param input - Skip list read from project storage.
+ */
+export function readSkippedLaunchArguments(input: unknown): string[] {
+    if (!Array.isArray(input)) return [];
+    return [
+        ...new Set(
+            input.filter(isSkippedLaunchOption).map(getGodotLaunchOptionName),
+        ),
+    ];
+}
+
 /** Validates and de-duplicates skipped default names.
  * @param input - Skip list from project storage or the settings bridge.
  */
 export function normaliseSkippedLaunchArguments(input: unknown): string[] {
-    if (
-        !Array.isArray(input) ||
-        input.some((name) => typeof name !== 'string' || !optionName.test(name))
-    )
+    if (!Array.isArray(input) || !input.every(isSkippedLaunchOption))
         throw new Error('Invalid skipped Godot launch arguments');
-    return [...new Set(input.map(getGodotLaunchOptionName))];
+    return readSkippedLaunchArguments(input);
 }
 
 /** Keeps applicable defaults in order, followed by the enabled project rows.
@@ -278,8 +298,9 @@ export function resolveProjectLaunchArguments(
     const projectArguments = normaliseProjectLaunchArguments(
         launch?.arguments,
     ).filter(({ enabled }) => enabled);
+    const { skippedDefaultArguments = [] } = launch ?? {};
     const excluded = new Set(
-        normaliseSkippedLaunchArguments(launch?.skippedDefaultArguments ?? []),
+        normaliseSkippedLaunchArguments(skippedDefaultArguments),
     );
     for (const { option } of projectArguments) {
         excluded.add(getGodotLaunchOptionName(option));
