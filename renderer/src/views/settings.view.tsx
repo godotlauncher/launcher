@@ -106,6 +106,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         return () => observer.disconnect();
     }, [activeTab, searchTarget, preferences]);
 
+    /** Cancels a pending result jump when the user returns to search. */
+    const cancelSearchJump = useCallback(() => {
+        setSearchTarget(undefined);
+    }, []);
+
     /** Selects the page and focuses the search target after it becomes visible.
      * @param result - The matching Settings page and anchor.
      */
@@ -784,6 +789,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <SettingsSearch
                     platform={platform}
                     onSelect={selectSearchResult}
+                    onActivate={cancelSearchJump}
                 />
             </div>
 

@@ -1,6 +1,13 @@
 import clsx from 'clsx';
 import { Search } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import {
+    type KeyboardEvent,
+    useCallback,
+    useEffect,
+    useId,
+    useRef,
+    useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     type SettingsSearchResult,
@@ -10,12 +17,17 @@ import {
 type SettingsSearchProps = {
     platform: string;
     onSelect: (result: SettingsSearchResult) => void;
+    onActivate: () => void;
 };
 
 /** Shows local Settings matches and supports pointer and keyboard selection.
- * @param props - Platform filter and result navigation.
+ * @param props - Platform filter, search activation and result navigation.
  */
-export function SettingsSearch({ platform, onSelect }: SettingsSearchProps) {
+export function SettingsSearch({
+    platform,
+    onSelect,
+    onActivate,
+}: SettingsSearchProps) {
     const { t, i18n } = useTranslation([
         'settings',
         'projects',
@@ -36,6 +48,12 @@ export function SettingsSearch({ platform, onSelect }: SettingsSearchProps) {
         ? results[Math.min(activeIndex, results.length - 1)]
         : undefined;
     const selectedId = selected?.id;
+
+    /** Opens search and cancels any pending jump to a previous result. */
+    const activateSearch = useCallback(() => {
+        onActivate();
+        setOpen(true);
+    }, [onActivate]);
 
     useEffect(() => {
         if (selectedId)
@@ -76,12 +94,12 @@ export function SettingsSearch({ platform, onSelect }: SettingsSearchProps) {
             event.preventDefault();
             input.current?.focus({ preventScroll: true });
             input.current?.select();
-            setOpen(true);
+            activateSearch();
         };
 
         window.addEventListener('keydown', focusSearch);
         return () => window.removeEventListener('keydown', focusSearch);
-    }, [platform]);
+    }, [activateSearch, platform]);
 
     /** Opens a match and clears the search field.
      * @param result - The setting the user chose.
@@ -110,7 +128,7 @@ export function SettingsSearch({ platform, onSelect }: SettingsSearchProps) {
             (event.key === 'ArrowDown' || event.key === 'ArrowUp')
         ) {
             event.preventDefault();
-            setOpen(true);
+            activateSearch();
             const step = event.key === 'ArrowDown' ? 1 : -1;
             setActiveIndex(
                 expanded
@@ -154,13 +172,13 @@ export function SettingsSearch({ platform, onSelect }: SettingsSearchProps) {
                 autoComplete="off"
                 spellCheck={false}
                 value={query}
-                onFocus={() => setOpen(true)}
-                onClick={() => setOpen(true)}
+                onFocus={activateSearch}
+                onClick={activateSearch}
                 onBlur={() => setOpen(false)}
                 onChange={(event) => {
                     setQuery(event.currentTarget.value);
                     setActiveIndex(0);
-                    setOpen(true);
+                    activateSearch();
                 }}
                 onKeyDown={navigate}
             />

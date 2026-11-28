@@ -101,6 +101,7 @@ interface ProjectsContext {
     setProjectLaunchArguments: (
         path: string,
         arguments_: ProjectLaunchArgument[],
+        skippedDefaults?: string[],
     ) => Promise<ProjectDetails>;
     setProjectPinned: (
         project: ProjectDetails,

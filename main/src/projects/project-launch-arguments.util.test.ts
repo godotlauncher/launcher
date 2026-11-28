@@ -109,6 +109,9 @@ describe('Godot launch arguments', () => {
         '--dump-extension-api',
         '--embedded',
         '--headless',
+        '--test',
+        '--test-rd-support',
+        '--test-rd-creation',
         '--remote-fs',
         '/another/project.godot',
     ])('rejects the unsupported editor launch option %s', (option) => {

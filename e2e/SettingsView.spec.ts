@@ -1,7 +1,7 @@
 import { _electron, expect, test } from './support/electron.fixture';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { UserPreferences } from '@shared/contracts';
+import type { ToolIntegrationSummary, UserPreferences } from '@shared/contracts';
 import {
     createFixtureHome,
     setAppLanguage,
@@ -144,6 +144,53 @@ test('finds settings and focuses the selected control', async ({}, testInfo) => 
     await expect(mainPage.getByRole('status').filter({ hasText: 'No matching settings.' })).toBeAttached();
     await expect(search).toHaveAttribute('aria-expanded', 'false');
     await expect(options).toBeHidden();
+});
+
+test('keeps a new search focused when a previous result finishes loading', async () => {
+    await electronApp.evaluate(({ ipcMain }) => {
+        const tools = new Promise<ToolIntegrationSummary[]>((resolve) => {
+            ipcMain.once('settings-test:release-tools', () =>
+                resolve([
+                    {
+                        id: 'terminal',
+                        displayName: 'Terminal',
+                        status: 'available',
+                        executablePath: null,
+                        version: null,
+                    },
+                ]),
+            );
+        });
+        ipcMain.removeHandler('toolIntegration.listIntegrations');
+        ipcMain.handle('toolIntegration.listIntegrations', async () => ({
+            success: true,
+            data: await tools,
+        }));
+    });
+
+    const search = mainPage.getByRole('combobox', { name: 'Search settings' });
+    const options = mainPage.getByRole('listbox', { name: 'Search settings' });
+    const terminal = mainPage.getByRole('heading', {
+        name: 'Terminal',
+        exact: true,
+    });
+
+    await search.fill('terminal');
+    await options.getByRole('option', { name: /Terminal settings/ }).click();
+    await expect(mainPage).toHaveURL(/\/settings\/tools$/);
+    await expect(terminal).toBeHidden();
+
+    await mainPage.keyboard.press('Control+k');
+    await search.fill('tray');
+    await electronApp.evaluate(({ ipcMain }) => {
+        ipcMain.emit('settings-test:release-tools');
+    });
+
+    await expect(terminal).toBeVisible();
+    await expect(search).toBeFocused();
+    await expect(
+        options.getByRole('option', { name: /Window Close/ }),
+    ).toBeVisible();
 });
 
 test('uses search keywords from the selected language', async () => {
