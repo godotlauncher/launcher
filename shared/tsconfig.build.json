@@ -1,0 +1,17 @@
+{
+    "compilerOptions": {
+        "composite": true,
+        "strict": true,
+        "target": "ES2020",
+        "module": "NodeNext",
+        "types": [],
+        "paths": {
+            "@shared/contracts": ["./src/contracts/index.d.ts"]
+        },
+        "rootDir": "./src",
+        "outDir": "../dist-electron/shared",
+        "tsBuildInfoFile": "../dist-electron/shared/.tsbuildinfo",
+        "skipLibCheck": true
+    },
+    "include": ["src/launch/**/*.ts", "src/contracts/**/*.d.ts"]
+}

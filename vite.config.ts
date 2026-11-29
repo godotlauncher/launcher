@@ -5,10 +5,6 @@ import { defineConfig } from 'vite';
 
 import packageJson from './package.json' with { type: 'json' };
 
-const contractsRoot = fileURLToPath(
-    new URL('./shared/src/contracts', import.meta.url),
-);
-
 // https://vitejs.dev/config/
 export default defineConfig({
     plugins: [tailwindcss(), react()],
@@ -17,6 +13,21 @@ export default defineConfig({
     build: {
         outDir: '../dist-react',
         emptyOutDir: true,
+        rolldownOptions: {
+            output: {
+                strictExecutionOrder: true,
+                codeSplitting: {
+                    groups: [
+                        {
+                            name: 'renderer',
+                            test: /[\\/](?:node_modules|renderer[\\/]src)[\\/]/,
+                            minSize: 150_000,
+                            maxSize: 1_000_000,
+                        },
+                    ],
+                },
+            },
+        },
     },
     server: {
         port: 5123,
@@ -28,8 +39,14 @@ export default defineConfig({
     resolve: {
         alias: [
             {
+                find: '#launch',
+                replacement: fileURLToPath(new URL('./shared/src/launch', import.meta.url)),
+            },
+            {
                 find: '@shared/contracts',
-                replacement: `${contractsRoot}/index.d.ts`,
+                replacement: fileURLToPath(
+                    new URL('./shared/src/contracts/index.d.ts', import.meta.url),
+                ),
             },
         ],
     },

@@ -1,5 +1,6 @@
 import type {
     CodeEditorId,
+    EditorLaunchVariable,
     GitIdentity,
     InitializeProjectGitResult,
     InstalledRelease,
@@ -17,6 +18,8 @@ export type ProjectSettingsTab =
     | 'sourceControl'
     | 'codeEditor'
     | 'launch'
+    | 'launchArguments'
+    | 'environment'
     | 'exportTemplates';
 
 /** Project state and update operations accepted by the drawer. */
@@ -51,6 +54,13 @@ export type ProjectSettingsDrawerProps = {
         skippedDefaults: string[],
     ) => Promise<ProjectDetails>;
     defaultLaunchArguments?: ProjectLaunchArgument[];
+    onSetProjectLaunchEnvironment: (
+        path: string,
+        variables: EditorLaunchVariable[],
+        skippedDefaults: string[],
+    ) => Promise<ProjectDetails>;
+    defaultLaunchEnvironment?: EditorLaunchVariable[];
+    platform: string;
     onInitializeProjectGit: (
         project: ProjectDetails,
     ) => Promise<InitializeProjectGitResult>;

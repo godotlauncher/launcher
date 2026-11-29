@@ -519,6 +519,22 @@
                 "label": "Editur f'tieqa",
                 "help": "Niedi Godot b'--windowed."
             },
+            "environment": {
+                "enabled": "Attiva l-varjabbli {{position}}",
+                "suggestions": "Suġġerimenti għall-varjabbli tal-ambjent",
+                "dotnetRoot": "Il-mogħdija għall-installazzjoni ta’ .NET li juża l-editur Godot .NET.",
+                "reference": "Referenza għall-varjabbli tal-ambjent ta’ .NET",
+                "title": "Varjabbli tal-ambjent",
+                "help": "Għal settings lokali. Il-valuri jinħażnu bħala test sempliċi.",
+                "add": "Żid varjabbli",
+                "inherited": "Varjabbli li jintirtu",
+                "name": "Isem",
+                "value": "Valur",
+                "remove": "Neħħi l-varjabbli {{position}}",
+                "invalidName": "Daħħal isem uniku li jibda b’ittra jew b’sottolinjar. Wara tista’ tuża wkoll in-numri.",
+                "invalidValue": "Daħħal valur fuq linja waħda li ma jaqbiżx il-limitu tal-pjattaforma.",
+                "invalid": "Iċċekkja l-varjabbli ta’ Godot u s-settings tal-ftuħ tal-proġett."
+            },
             "arguments": {
                 "title": "Argumenti addizzjonali ta’ Godot",
                 "defaultsTitle": "Argumenti predefiniti ta’ Godot",
@@ -552,7 +568,7 @@
                 "valueSize": "Daħħal wisa’ u għoli, bħal 1440x900.",
                 "reserved": "Godot Launcher jieħu ħsieb din l-għażla. Neħħiha biex tkompli.",
                 "unsupported": "Din l-għażla ma tistax tintuża meta tiftaħ l-editur ta’ proġett.",
-                "invalid": "Iċċekkja l-argumenti fis-Settings tal-Proġett > Tnedija.",
+                "invalid": "Iċċekkja l-argumenti fis-Settings tal-Proġett > Argumenti tal-ftuħ.",
                 "options": {
                     "alwaysOnTop": "Żomm l-editur fuq it-twieqi l-oħra.",
                     "audioDriver": "Agħżel is-sistema tal-awdjo għal din is-sessjoni.",

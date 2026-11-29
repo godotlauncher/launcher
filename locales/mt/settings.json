@@ -6,7 +6,8 @@
         "keywords": {
             "projectLocationPath": "fowlder direttorju mogħdija predefinita",
             "settings-project-tags": "tikketta organizza proġetti",
-            "settings-default-godot-arguments": "għażliet parametri flags linja tal-kmand",
+            "settings-default-godot-arguments": "għażliet parametri flags linja tal-kmand Tnedija tal-editur",
+            "settings-editor-launch-environment": "env dotnet dotnet_root",
             "editorInstallLocationPath": "fowlder direttorju downloads mogħdija",
             "settings-release-cache": "aġġorna ibni mill-ġdid naddaf verżjonijiet",
             "settings-template-storage-official": "post direttorju mogħdija",
@@ -38,7 +39,8 @@
     },
     "tabs": {
         "projects": "Proġetti",
-        "editorLaunch": "Tnedija tal-editur",
+        "editorLaunch": "Argumenti tal-ftuħ",
+        "editorEnvironment": "Varjabbli tal-ambjent",
         "installs": "Installazzjonijiet tal-editur",
         "commandLine": "Linja tal-kmand",
         "appearance": "Dehra",
@@ -49,8 +51,12 @@
         "updates": "Aġġornamenti",
         "exportTemplates": "Mudelli ta’ esportazzjoni"
     },
+    "editorEnvironment": {
+        "description": "Issettja l-varjabbli tal-ambjent għall-ftuħ tal-editur Godot. Fis-Settings tal-Proġett > Varjabbli tal-ambjent tista’ tibdilhom jew taqbiżhom.",
+        "defaultsTitle": "Varjabbli tal-ambjent awtomatiċi"
+    },
     "editorLaunch": {
-        "description": "Issettja l-argumenti predefiniti ta’ Godot għall-proġetti kollha. Fis-Settings tal-Proġett > Tnedija tista’ tibdilhom jew tiddiżattivahom għal proġett partikolari."
+        "description": "Issettja l-argumenti predefiniti ta’ Godot għall-proġetti kollha. Fis-Settings tal-Proġett > Argumenti tal-ftuħ tista’ tibdilhom jew tiddiżattivahom għal proġett partikolari."
     },
     "appearance": {
         "theme": {

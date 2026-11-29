@@ -415,6 +415,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         setProjectWindowed,
         setProjectLaunchWithConsole,
         setProjectLaunchArguments,
+        setProjectLaunchEnvironment,
         setProjectPinned,
         reorderPinnedProjects,
         clearProjectNewStatus,
@@ -1446,6 +1447,11 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                 onSetProjectWindowed={setProjectWindowed}
                 onSetProjectLaunchWithConsole={setProjectLaunchWithConsole}
                 onSetProjectLaunchArguments={setProjectLaunchArguments}
+                onSetProjectLaunchEnvironment={setProjectLaunchEnvironment}
+                defaultLaunchEnvironment={
+                    preferences?.editor_launch_environment
+                }
+                platform={platform}
                 defaultLaunchArguments={preferences?.editor_launch_arguments}
                 onInitializeProjectGit={initializeProjectGit}
                 getProjectGitIdentity={getProjectGitIdentity}

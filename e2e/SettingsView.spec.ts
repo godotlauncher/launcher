@@ -109,11 +109,18 @@ test('finds settings and focuses the selected control', async ({}, testInfo) => 
     await expect(mainPage.getByRole('heading', { name: 'Window Close' })).toBeFocused();
 
     await search.fill('godot flags');
-    await expect(options.getByRole('option', { name: /Default Godot arguments.*Editor Launch/ })).toBeVisible();
+    await expect(options.getByRole('option', { name: /Default Godot arguments.*Launch Arguments/ })).toBeVisible();
     await mainPage.screenshot({ path: testInfo.outputPath('settings-search.png') });
     await search.press('Enter');
     await expect(mainPage).toHaveURL(/\/settings\/editorLaunch$/);
     await expect(mainPage.getByRole('heading', { name: 'Default Godot arguments' })).toBeFocused();
+
+    await search.fill('dotnet_root');
+    await expect(options.getByRole('option', { name: /Default environment variables.*Environment Variables/ })).toBeVisible();
+    await search.press('Enter');
+    await expect(mainPage).toHaveURL(/\/settings\/editorEnvironment$/);
+    await expect(mainPage.getByRole('heading', { name: 'Environment Variables', exact: true })).toBeFocused();
+    await expect(mainPage.getByRole('heading', { name: 'Default Godot arguments' })).toBeHidden();
 
     await search.fill('THÉME');
     await search.press('Enter');

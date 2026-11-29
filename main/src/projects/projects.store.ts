@@ -122,8 +122,8 @@ export class ProjectsStore extends JsonFileStore<StoredProjectDetails[]> {
                     return Array.isArray(parsed)
                         ? (parsed as StoredProjectDetails[])
                         : [];
-                } catch (error) {
-                    logger.error('Failed to read stored project list', error);
+                } catch {
+                    logger.error('Failed to read stored project list');
                     return [];
                 }
             },

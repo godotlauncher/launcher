@@ -17,6 +17,12 @@
         "godot custom builds"
     ],
     "type": "module",
+    "imports": {
+        "#launch/*": {
+            "types": "./shared/src/launch/*.ts",
+            "default": "./dist-electron/shared/launch/*.js"
+        }
+    },
     "main": "dist-electron/main.js",
     "author": {
         "name": "Mario Debono - godotlauncher.org",
@@ -50,7 +56,7 @@
         "dev:react": "vite",
         "build": "tsc && vite build",
         "transpile:electron": "run-s clean:electron transpile:electron:compile",
-        "transpile:electron:compile": "tsc --project main/tsconfig.build.json && tsc-alias -p main/tsconfig.build.json",
+        "transpile:electron:compile": "tsc --build main/tsconfig.build.json && tsc-alias -p main/tsconfig.build.json",
         "lint": "biome check",
         "lint:fix": "biome check --write",
         "lint:report": "biome check --reporter=summary --diagnostic-level=error",

@@ -6,7 +6,8 @@
         "keywords": {
             "projectLocationPath": "папка каталог путь по умолчанию",
             "settings-project-tags": "метка ярлык упорядочить проекты",
-            "settings-default-godot-arguments": "флаги параметры опции командная строка",
+            "settings-default-godot-arguments": "флаги параметры опции командная строка Запуск редактора",
+            "settings-editor-launch-environment": "env dotnet dotnet_root",
             "editorInstallLocationPath": "папка каталог загрузки путь",
             "settings-release-cache": "обновить перестроить очистить версии",
             "settings-template-storage-official": "расположение каталог путь",
@@ -38,7 +39,8 @@
     },
     "tabs": {
         "projects": "Проекты",
-        "editorLaunch": "Запуск редактора",
+        "editorLaunch": "Аргументы запуска",
+        "editorEnvironment": "Переменные окружения",
         "installs": "Установки редактора",
         "commandLine": "Командная строка",
         "appearance": "Внешний вид",
@@ -49,8 +51,12 @@
         "updates": "Обновления",
         "exportTemplates": "Шаблоны экспорта"
     },
+    "editorEnvironment": {
+        "description": "Задайте переменные для запуска редактора Godot. Их можно переопределить или пропустить в разделе Настройки проекта > Переменные окружения.",
+        "defaultsTitle": "Переменные окружения по умолчанию"
+    },
     "editorLaunch": {
-        "description": "Задайте аргументы Godot по умолчанию для всех проектов. В разделе Настройки проекта > Запуск их можно переопределить или отключить для отдельного проекта."
+        "description": "Задайте аргументы Godot по умолчанию для всех проектов. В разделе Настройки проекта > Аргументы запуска их можно переопределить или отключить для отдельного проекта."
     },
     "appearance": {
         "theme": {

@@ -16,6 +16,7 @@ import type {
     CreateProjectPublicationOptions,
     CreateProjectResult,
     CreateProjectSource,
+    EditorLaunchVariable,
     FolderProjectScanResult,
     GitIdentity,
     GitRepositoryInspection,
@@ -213,6 +214,11 @@ export type ProjectsBridge = {
         path: string,
         arguments_: ProjectLaunchArgument[],
         skippedDefaults?: string[],
+    ): Promise<ProjectDetails>;
+    setProjectLaunchEnvironment(
+        path: string,
+        variables: EditorLaunchVariable[],
+        skippedDefaults: string[],
     ): Promise<ProjectDetails>;
 
     /** Clears New on the current project and returns its transient Undo identity.

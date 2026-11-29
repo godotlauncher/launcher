@@ -6,7 +6,8 @@
         "keywords": {
             "projectLocationPath": "フォルダー ディレクトリ 既定 パス",
             "settings-project-tags": "ラベル プロジェクト 整理",
-            "settings-default-godot-arguments": "フラグ オプション パラメーター コマンドライン",
+            "settings-default-godot-arguments": "フラグ オプション パラメーター コマンドライン エディターの起動",
+            "settings-editor-launch-environment": "env dotnet dotnet_root",
             "editorInstallLocationPath": "フォルダー ディレクトリ ダウンロード パス",
             "settings-release-cache": "更新 再構築 消去 バージョン",
             "settings-template-storage-official": "保存先 場所 ディレクトリ パス",
@@ -38,7 +39,8 @@
     },
     "tabs": {
         "projects": "プロジェクト",
-        "editorLaunch": "エディターの起動",
+        "editorLaunch": "起動引数",
+        "editorEnvironment": "環境変数",
         "installs": "エディターのインストール",
         "commandLine": "コマンドライン",
         "appearance": "外観",
@@ -49,8 +51,12 @@
         "updates": "アップデート",
         "exportTemplates": "エクスポートテンプレート"
     },
+    "editorEnvironment": {
+        "description": "Godot エディターの起動時に使う環境変数を設定します。プロジェクト設定 > 環境変数で、上書きしたり適用をスキップしたりできます。",
+        "defaultsTitle": "既定の環境変数"
+    },
     "editorLaunch": {
-        "description": "すべてのプロジェクトで使う Godot の既定の引数を設定します。プロジェクト設定 > 起動で、プロジェクトごとに上書きや無効化ができます。"
+        "description": "すべてのプロジェクトで使う Godot の既定の引数を設定します。プロジェクト設定 > 起動引数で、プロジェクトごとに上書きや無効化ができます。"
     },
     "appearance": {
         "theme": {

@@ -9,12 +9,12 @@
         "module": "NodeNext",
         "paths": {
             "@shared/contracts": ["../shared/src/contracts/index.d.ts"]
-            // Add runtime @shared paths when needed.
         },
         "rootDir": "./src",
         "outDir": "../dist-electron",
         "skipLibCheck": true
     },
+    "references": [{ "path": "../shared/tsconfig.build.json" }],
     "include": [
         "src/**/*.ts",
         "src/**/*.cts",

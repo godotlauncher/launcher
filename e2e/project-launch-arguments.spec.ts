@@ -18,13 +18,21 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
         ...SAMPLE_PROJECTS[0],
         name: 'Launch Arguments',
         path: projectPath,
-        launch: { skippedDefaultArguments: 'invalid saved value' },
+        launch: {
+            skippedDefaultArguments: 'invalid saved value',
+            environment: { variables: null, skippedDefaults: [] },
+        },
     };
     const projectsFile = path.join(fixtureHome, '.gd-launcher', 'projects.json');
     const prefsFile = path.join(fixtureHome, '.gd-launcher', 'prefs.json');
     await fs.writeFile(projectsFile, JSON.stringify([project]));
     const fixturePrefs = JSON.parse(await fs.readFile(prefsFile, 'utf8'));
-    await fs.writeFile(prefsFile, JSON.stringify({ ...fixturePrefs, language: 'it' }));
+    await fs.writeFile(prefsFile, JSON.stringify({
+        ...fixturePrefs,
+        language: 'it',
+        editor_launch_arguments: null,
+        editor_launch_environment: null,
+    }));
     const env = Object.fromEntries(
         Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
     );
@@ -40,19 +48,29 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
         await page.emulateMedia({ colorScheme: 'light' });
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
         await page.getByTestId('btnSettings').click();
-        await page.getByRole('tab', { name: 'Editor Launch', exact: true }).click();
+        const argumentsTab = page.getByRole('tab', { name: 'Launch Arguments', exact: true });
+        const environmentTab = page.getByRole('tab', { name: 'Environment Variables', exact: true });
+        await argumentsTab.click();
         const settings = page.getByRole('tabpanel');
-        await expect(settings.getByRole('heading', { name: 'Editor Launch', exact: true })).toBeVisible();
-        await expect(settings.getByText(/In Project Settings > Launch, you can override or disable them/)).toBeVisible();
+        const save = settings.getByRole('button', { name: 'Save', exact: true });
+        await expect(settings.getByRole('heading', { name: 'Launch Arguments', exact: true })).toBeVisible();
+        await expect(settings.getByText(/In Project Settings > Launch Arguments, you can override or disable them/)).toBeVisible();
+        await expect(save).toBeDisabled();
+        await settings.getByRole('button', { name: 'Remove argument 1' }).click();
+        await expect(save).toBeEnabled();
+        await save.click();
+        await expect.poll(async () =>
+            JSON.parse(await fs.readFile(prefsFile, 'utf8')).editor_launch_arguments,
+        ).toEqual([]);
         await settings.getByRole('button', { name: 'Add argument' }).click();
+        await expect(save).toBeDisabled();
         await settings.getByRole('combobox', { name: 'Option 1', exact: true }).fill('--quiet');
         await settings.getByRole('button', { name: 'Add argument' }).click();
         await settings.getByRole('combobox', { name: 'Option 2', exact: true }).fill('--language');
         await settings.getByRole('textbox', { name: 'Value for option 2' }).fill('en');
-        const saveDefaults = settings.getByRole('button', { name: 'Save', exact: true });
         await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('editor-launch-defaults.png') });
-        await saveDefaults.click();
-        await expect(saveDefaults).toBeDisabled();
+        await save.click();
+        await expect(save).toBeDisabled();
         await expect.poll(async () =>
             JSON.parse(await fs.readFile(prefsFile, 'utf8')),
         ).toMatchObject({
@@ -62,14 +80,87 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
                 { option: '--language', value: 'en', enabled: true },
             ],
         });
+        const languageValue = settings.getByRole('textbox', { name: 'Value for option 2' });
+        await languageValue.fill('fr');
+        await expect(save).toBeEnabled();
+        await languageValue.fill('en');
+        await expect(save).toBeDisabled();
+        await expect(settings.getByRole('button', { name: 'Add variable' })).toBeHidden();
+        await environmentTab.click();
+        await expect(settings.getByRole('heading', { name: 'Environment Variables', exact: true })).toBeVisible();
+        await expect(settings.getByRole('button', { name: 'Add argument' })).toBeHidden();
+        await expect(save).toBeDisabled();
+        await settings.getByRole('button', { name: 'Remove variable 1' }).click();
+        await expect(save).toBeEnabled();
+        await save.click();
+        await expect.poll(async () =>
+            JSON.parse(await fs.readFile(prefsFile, 'utf8')).editor_launch_environment,
+        ).toEqual([]);
+        const addVariable = settings.getByRole('button', { name: 'Add variable' });
+        await addVariable.click();
+        await expect(save).toBeDisabled();
+        const variableNames = settings.getByRole('combobox', { name: 'Name', exact: true });
+        await expect(variableNames.first()).toBeFocused();
+        await variableNames.first().fill('EDITOR_DEMO');
+        await settings.getByRole('textbox', { name: 'Value', exact: true }).first().fill('default = $value');
+        await argumentsTab.click();
+        await environmentTab.click();
+        await expect(variableNames.first()).toHaveValue('EDITOR_DEMO');
+        await addVariable.click();
+        await variableNames.last().fill('EDITOR_SKIP');
+        await addVariable.click();
+        await variableNames.last().fill('dotnet_root_x');
+        await expect(settings.getByRole('option', { name: /DOTNET_ROOT_X64/ })).toBeVisible();
+        await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('environment-autocomplete-light.png') });
+        await variableNames.last().press('ArrowDown');
+        await variableNames.last().press('Enter');
+        await expect(variableNames.last()).toHaveValue('DOTNET_ROOT_X64');
+        await settings.getByRole('switch', { name: 'Enable variable 3' }).uncheck();
+        await save.click();
+        await expect(save).toBeDisabled();
+        await expect.poll(async () =>
+            JSON.parse(await fs.readFile(prefsFile, 'utf8')),
+        ).toMatchObject({
+            editor_launch_arguments: [{ option: '--quiet' }, { option: '--language' }],
+            editor_launch_environment: [
+                { name: 'EDITOR_DEMO', value: 'default = $value' },
+                { name: 'EDITOR_SKIP', value: '' },
+                { name: 'DOTNET_ROOT_X64', value: '', enabled: false },
+            ],
+        });
+        const defaultValue = settings.getByRole('textbox', { name: 'Value', exact: true }).first();
+        await defaultValue.fill('edited');
+        await expect(save).toBeEnabled();
+        await defaultValue.fill('default = $value');
+        await expect(save).toBeDisabled();
         await page.getByTestId('btnProjects').click();
         await page.getByTestId('btnProjectSettings').click();
         const drawer = page.getByRole('dialog', { name: 'Launch Arguments Settings' });
         await drawer.getByTestId('tabProjectSettings_launch').click();
+        const projectArguments = drawer.getByTestId('tabProjectSettings_launchArguments');
+        const projectEnvironment = drawer.getByTestId('tabProjectSettings_environment');
+        await expect(drawer.getByRole('checkbox', { name: 'Windowed editor' })).toBeVisible();
+        await expect(drawer.getByRole('button', { name: 'Add argument' })).toBeHidden();
+        await expect(drawer.getByRole('button', { name: 'Add variable' })).toBeHidden();
+        const update = drawer.getByRole('button', { name: 'Update', exact: true });
+        await projectEnvironment.click();
+        await expect(update).toBeDisabled();
+        await drawer.getByRole('button', { name: 'Remove variable 1' }).click();
+        await expect(update).toBeEnabled();
+        await update.click();
+        await expect(drawer).toBeHidden();
+        await expect.poll(async () => {
+            const [saved] = JSON.parse(await fs.readFile(projectsFile, 'utf8'));
+            return saved.launch;
+        }).toMatchObject({
+            skippedDefaultArguments: [],
+            environment: { variables: [], skippedDefaults: [] },
+        });
+        await page.getByTestId('btnProjectSettings').click();
+        await projectArguments.click();
         const quiet = drawer.getByRole('switch', { name: 'Use default --quiet for this project' });
         await expect(quiet).toBeChecked();
-        const update = drawer.getByRole('button', { name: 'Update', exact: true });
-        await expect(update).toBeEnabled();
+        await expect(update).toBeDisabled();
         await quiet.uncheck();
         const add = drawer.getByRole('button', { name: 'Add argument' });
         await add.click();
@@ -127,7 +218,7 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
         await drawer.getByRole('button', { name: 'Remove argument 4' }).click();
         await expect(drawer.getByRole('combobox', { name: 'Option 3', exact: true })).toBeFocused();
         await drawer.getByTestId('tabProjectSettings_project').click();
-        await drawer.getByTestId('tabProjectSettings_launch').click();
+        await projectArguments.click();
         await expect(quiet).not.toBeChecked();
         await expect(drawer.getByRole('textbox', { name: 'Value for option 3' })).toHaveValue('value with spaces');
         await expect(drawer.getByLabel('Enable argument 3')).not.toBeChecked();
@@ -135,6 +226,24 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
         await expect(drawer.getByRole('combobox', { name: 'Option 4', exact: true })).toBeFocused();
         await drawer.getByRole('textbox', { name: 'Value for option 4' }).fill('mt');
         await expect(drawer.getByText('Overridden by this project')).toBeVisible();
+        await projectEnvironment.click();
+        await expect(drawer.getByRole('button', { name: 'Add argument' })).toBeHidden();
+        await expect(projectArguments.getByRole('img', { name: 'Unsaved changes' })).toBeVisible();
+        await drawer.getByRole('button', { name: 'Override EDITOR_DEMO' }).click();
+        await expect(drawer.getByRole('textbox', { name: 'Value', exact: true })).toBeFocused();
+        await drawer.getByRole('textbox', { name: 'Value', exact: true }).fill(' café = & % ! $ ');
+        await drawer.getByRole('switch', { name: 'Enable variable 1' }).uncheck();
+        await expect(drawer.getByRole('switch', { name: 'Use default EDITOR_DEMO for this project' })).toBeChecked();
+        await drawer.getByRole('switch', { name: 'Enable variable 1' }).check();
+        await expect(drawer.getByRole('switch', { name: 'Use default EDITOR_DEMO for this project' })).not.toBeChecked();
+        await drawer.getByRole('switch', { name: 'Use default EDITOR_SKIP for this project' }).uncheck();
+        await expect(drawer.getByText('DOTNET_ROOT_X64')).toHaveCount(0);
+        await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('environment-drawer-dark.png') });
+        await projectArguments.click();
+        await expect(drawer.getByRole('textbox', { name: 'Value for option 4' })).toHaveValue('mt');
+        await expect(projectEnvironment.getByRole('img', { name: 'Unsaved changes' })).toBeVisible();
+        await projectEnvironment.click();
+        await expect(drawer.getByRole('textbox', { name: 'Value', exact: true })).toHaveValue(' café = & % ! $ ');
         await update.click();
         await expect(drawer).not.toBeVisible();
         await expect.poll(async () => {
@@ -148,9 +257,17 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
                 { option: '--language', value: 'mt', enabled: true },
             ],
             skippedDefaultArguments: ['--quiet'],
+            environment: {
+                variables: [{ name: 'EDITOR_DEMO', value: ' café = & % ! $ ' }],
+                skippedDefaults: ['EDITOR_SKIP'],
+            },
         });
         await page.getByTestId('btnProjectSettings').click();
-        await drawer.getByTestId('tabProjectSettings_launch').click();
+        await projectEnvironment.click();
+        await expect(drawer.getByText('Overridden by this project')).toBeVisible();
+        await expect(drawer.getByRole('textbox', { name: 'Value', exact: true })).toHaveValue(' café = & % ! $ ');
+        await expect(drawer.getByRole('switch', { name: 'Use default EDITOR_SKIP for this project' })).not.toBeChecked();
+        await projectArguments.click();
         await expect(quiet).not.toBeChecked();
         await expect(drawer.getByText('Overridden by this project')).toBeVisible();
         await quiet.check();
@@ -170,13 +287,13 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
             ],
         });
         await page.getByTestId('btnProjectSettings').click();
-        await drawer.getByTestId('tabProjectSettings_launch').click();
+        await projectArguments.click();
         await quiet.uncheck();
         await drawer.getByRole('switch', { name: 'Use default --language for this project' }).uncheck();
         await update.click();
         await expect(drawer).toBeHidden();
         await page.getByTestId('btnProjectSettings').click();
-        await drawer.getByTestId('tabProjectSettings_launch').click();
+        await projectArguments.click();
         await quiet.check();
         await quiet.uncheck();
         await expect(update).toBeDisabled();

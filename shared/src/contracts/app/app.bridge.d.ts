@@ -2,7 +2,10 @@ import type {
     LinuxCredentialStorageStatus,
     UserPreferences,
 } from '../preferences/index.js';
-import type { ProjectLaunchArgument } from '../projects/index.js';
+import type {
+    EditorLaunchVariable,
+    ProjectLaunchArgument,
+} from '../projects/index.js';
 import type {
     AvailableReleasesResult,
     CreateCustomEngineManifestResult,
@@ -49,6 +52,9 @@ export type AppBridge = {
     setEditorLaunchArguments(
         rows: ProjectLaunchArgument[],
     ): Promise<ProjectLaunchArgument[]>;
+    setEditorLaunchEnvironment(
+        rows: EditorLaunchVariable[],
+    ): Promise<EditorLaunchVariable[]>;
     setAutoStart(
         autoStart: boolean,
         hidden: boolean,

@@ -6,7 +6,8 @@
         "keywords": {
             "projectLocationPath": "pasta diretório caminho predefinido",
             "settings-project-tags": "etiqueta organizar projetos",
-            "settings-default-godot-arguments": "opções parâmetros flags linha de comandos",
+            "settings-default-godot-arguments": "opções parâmetros flags linha de comandos Arranque do editor",
+            "settings-editor-launch-environment": "env dotnet dotnet_root",
             "editorInstallLocationPath": "pasta diretório transferências caminho",
             "settings-release-cache": "atualizar reconstruir limpar versões",
             "settings-template-storage-official": "localização diretório caminhos",
@@ -38,7 +39,8 @@
     },
     "tabs": {
         "projects": "Projetos",
-        "editorLaunch": "Arranque do editor",
+        "editorLaunch": "Argumentos de arranque",
+        "editorEnvironment": "Variáveis de ambiente",
         "installs": "Instalações do editor",
         "commandLine": "Linha de comandos",
         "appearance": "Aparência",
@@ -49,8 +51,12 @@
         "updates": "Atualizações",
         "exportTemplates": "Modelos de exportação"
     },
+    "editorEnvironment": {
+        "description": "Defina as variáveis usadas ao iniciar o editor Godot. Pode substituí-las ou ignorá-las em Definições do projeto > Variáveis de ambiente.",
+        "defaultsTitle": "Variáveis de ambiente predefinidas"
+    },
     "editorLaunch": {
-        "description": "Defina os argumentos predefinidos do Godot para todos os projetos. Pode substituí-los ou desativá-los para um projeto em Definições do projeto > Arranque."
+        "description": "Defina os argumentos predefinidos do Godot para todos os projetos. Pode substituí-los ou desativá-los para um projeto em Definições do projeto > Argumentos de arranque."
     },
     "appearance": {
         "theme": {

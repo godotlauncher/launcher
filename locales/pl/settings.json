@@ -6,7 +6,8 @@
         "keywords": {
             "projectLocationPath": "folder katalog domyślna ścieżka",
             "settings-project-tags": "etykieta porządkuj projekty",
-            "settings-default-godot-arguments": "flagi opcje parametry wiersz poleceń",
+            "settings-default-godot-arguments": "flagi opcje parametry wiersz poleceń Uruchamianie edytora",
+            "settings-editor-launch-environment": "env dotnet dotnet_root",
             "editorInstallLocationPath": "folder katalog pobieranie ścieżka",
             "settings-release-cache": "odśwież odbuduj wyczyść wersje",
             "settings-template-storage-official": "lokalizacja katalog ścieżka",
@@ -38,7 +39,8 @@
     },
     "tabs": {
         "projects": "Projekty",
-        "editorLaunch": "Uruchamianie edytora",
+        "editorLaunch": "Argumenty uruchamiania",
+        "editorEnvironment": "Zmienne środowiskowe",
         "installs": "Instalacje edytora",
         "commandLine": "Wiersz poleceń",
         "appearance": "Wygląd",
@@ -49,8 +51,12 @@
         "updates": "Aktualizacje",
         "exportTemplates": "Szablony eksportu"
     },
+    "editorEnvironment": {
+        "description": "Ustaw zmienne środowiskowe używane przy uruchamianiu edytora Godot. Możesz je zmienić lub pominąć w sekcji Ustawienia projektu > Zmienne środowiskowe.",
+        "defaultsTitle": "Domyślne zmienne środowiskowe"
+    },
     "editorLaunch": {
-        "description": "Ustaw domyślne argumenty Godot dla wszystkich projektów. Możesz je zastąpić lub wyłączyć dla danego projektu w sekcji Ustawienia projektu > Uruchamianie."
+        "description": "Ustaw domyślne argumenty Godot dla wszystkich projektów. Możesz je zastąpić lub wyłączyć dla danego projektu w sekcji Ustawienia projektu > Argumenty uruchamiania."
     },
     "appearance": {
         "theme": {

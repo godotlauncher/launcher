@@ -519,6 +519,22 @@
                 "label": "Éditeur en fenêtre",
                 "help": "Lancer Godot avec --windowed."
             },
+            "environment": {
+                "enabled": "Activer la variable {{position}}",
+                "suggestions": "Suggestions de variables d’environnement",
+                "dotnetRoot": "Chemin de l’installation .NET utilisée par l’éditeur Godot .NET.",
+                "reference": "Référence des variables d’environnement .NET",
+                "title": "Variables d’environnement",
+                "help": "Pour les réglages locaux. Les valeurs sont enregistrées en clair.",
+                "add": "Ajouter une variable",
+                "inherited": "Variables héritées",
+                "name": "Nom",
+                "value": "Valeur",
+                "remove": "Supprimer la variable {{position}}",
+                "invalidName": "Saisissez un nom unique commençant par une lettre ou un trait de soulignement. Les chiffres sont ensuite autorisés.",
+                "invalidValue": "Saisissez une valeur sur une seule ligne qui respecte la limite de la plateforme.",
+                "invalid": "Vérifiez les variables dans les paramètres Godot et les réglages de lancement du projet."
+            },
             "arguments": {
                 "title": "Arguments Godot supplémentaires",
                 "defaultsTitle": "Arguments Godot par défaut",
@@ -552,7 +568,7 @@
                 "valueSize": "Saisissez une largeur et une hauteur, par exemple 1440x900.",
                 "reserved": "Godot Launcher gère cette option. Supprimez-la pour continuer.",
                 "unsupported": "Cette option est indisponible pour le lancement de l’éditeur d’un projet.",
-                "invalid": "Vérifiez les arguments dans Paramètres du projet > Lancement.",
+                "invalid": "Vérifiez les arguments dans Paramètres du projet > Arguments de lancement.",
                 "options": {
                     "alwaysOnTop": "Maintenir l’éditeur au-dessus des autres fenêtres.",
                     "audioDriver": "Choisir le système audio pour cette session.",

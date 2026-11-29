@@ -11,6 +11,7 @@ import type {
     CreateProjectPublicationOptions,
     CreateProjectResult,
     CreateProjectSource,
+    EditorLaunchVariable,
     GitIdentity,
     InstalledRelease,
     LaunchProjectOptions,
@@ -31,6 +32,14 @@ import type {
 } from '@shared/contracts';
 import { app } from 'electron';
 import logger from 'electron-log';
+import {
+    validateEditorEnvironment,
+    validateSkippedEnvironment,
+} from '#launch/editor-launch-environment.util';
+import {
+    normaliseProjectLaunchArguments,
+    normaliseSkippedLaunchArguments,
+} from '#launch/project-launch-arguments.util';
 import {
     checkAndUpdateProjectHealth,
     checkAndUpdateProjects,
@@ -59,6 +68,7 @@ import {
 } from '../utils/godotProject.utils.js';
 import { writeProjectLauncherConfig } from '../utils/projectLauncherConfig.utils.js';
 import { ipcSendToMainWindowSync } from '../utils.js';
+import { resolveEditorEnvironment } from './editor-launch-environment.util.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ProjectCreationService } from './project-creation.service.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
@@ -70,11 +80,7 @@ import { ProjectGitService } from './project-git.service.js';
 import { ProjectImportService } from './project-import.service.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ProjectLaunchService } from './project-launch.service.js';
-import {
-    normaliseProjectLaunchArguments,
-    normaliseSkippedLaunchArguments,
-    resolveProjectLaunchArguments,
-} from './project-launch-arguments.util.js';
+import { resolveProjectLaunchArguments } from './project-launch-arguments.util.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ProjectPublicationService } from './project-publication.service.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
@@ -684,6 +690,36 @@ export class ProjectsService {
         return updated;
     }
 
+    /** Saves the Godot environment for a single project.
+     * @param path - Exact project path.
+     * @param variables - Project environment variables.
+     * @param skippedDefaults - Names of global variables to skip.
+     */
+    async setProjectLaunchEnvironment(
+        path: string,
+        variables: EditorLaunchVariable[],
+        skippedDefaults: string[],
+    ) {
+        const environment = {
+            variables: validateEditorEnvironment(variables, process.platform),
+            skippedDefaults: validateSkippedEnvironment(
+                skippedDefaults,
+                process.platform,
+            ),
+        };
+        const projects = await this.store.update((current) =>
+            current.map((project) =>
+                project.path === path
+                    ? { ...project, launch: { ...project.launch, environment } }
+                    : project,
+            ),
+        );
+        const updated = projects.find((project) => project.path === path);
+        if (!updated) throw new Error('Project not found');
+        publishProjectUpdates(projects);
+        return updated;
+    }
+
     /**
      * Clears only the current project's New flag after an atomic save.
      * @param project - Project whose currently displayed New status is being cleared.
@@ -966,6 +1002,17 @@ export class ProjectsService {
             } catch {
                 throw new Error(
                     t('projects:editProject.launch.arguments.invalid'),
+                );
+            }
+            try {
+                resolveEditorEnvironment(
+                    prefs.editor_launch_environment,
+                    launch?.environment,
+                    process.platform,
+                );
+            } catch {
+                throw new Error(
+                    t('projects:editProject.launch.environment.invalid'),
                 );
             }
             return currentProjects.map((candidate) =>

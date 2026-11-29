@@ -80,7 +80,8 @@ export function VerticalTabMenu<Tab extends string>({
                     buttons.current.get(next)?.focus();
                 }}
                 className={clsx(
-                    'flex shrink-0 items-center gap-3 rounded-md px-3 py-2 text-left text-base hover:bg-base-content/5',
+                    'flex shrink-0 items-center gap-3 rounded-md px-3 text-left text-base hover:bg-base-content/5',
+                    groups ? 'py-1.5' : 'py-2',
                     activeTab === item.value &&
                         'bg-primary/10 text-primary font-semibold',
                 )}

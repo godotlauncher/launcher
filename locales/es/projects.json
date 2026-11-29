@@ -519,6 +519,22 @@
                 "label": "Editor en ventana",
                 "help": "Iniciar Godot con --windowed."
             },
+            "environment": {
+                "enabled": "Activar variable {{position}}",
+                "suggestions": "Sugerencias de variables de entorno",
+                "dotnetRoot": "Ruta de la instalación de .NET que usa el editor Godot .NET.",
+                "reference": "Referencia de variables de entorno de .NET",
+                "title": "Variables de entorno",
+                "help": "Para ajustes locales. Los valores se guardan en texto plano.",
+                "add": "Añadir variable",
+                "inherited": "Variables heredadas",
+                "name": "Nombre",
+                "value": "Valor",
+                "remove": "Quitar variable {{position}}",
+                "invalidName": "Introduce un nombre único que empiece con una letra o un guion bajo. Después puedes usar números.",
+                "invalidValue": "Introduce un valor de una sola línea que respete el límite de la plataforma.",
+                "invalid": "Revisa las variables en Ajustes > Variables de entorno y Ajustes del proyecto > Variables de entorno."
+            },
             "arguments": {
                 "title": "Argumentos adicionales de Godot",
                 "defaultsTitle": "Argumentos predeterminados de Godot",
@@ -552,7 +568,7 @@
                 "valueSize": "Introduce el ancho y el alto, por ejemplo, 1440x900.",
                 "reserved": "Godot Launcher gestiona esta opción. Quítala para continuar.",
                 "unsupported": "Esta opción no está disponible al iniciar el editor de un proyecto.",
-                "invalid": "Revisa los argumentos en Ajustes del proyecto > Inicio.",
+                "invalid": "Revisa los argumentos en Ajustes del proyecto > Argumentos de inicio.",
                 "options": {
                     "alwaysOnTop": "Mantener el editor por encima de otras ventanas.",
                     "audioDriver": "Seleccionar el sistema de audio para esta sesión.",

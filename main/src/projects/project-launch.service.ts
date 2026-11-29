@@ -19,6 +19,10 @@ import { TrayAvailabilityService } from '../services/tray-availability.service.j
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { TerminalService } from '../tool-integration/integrations/terminal/terminal.service.js';
 import { getExternalProcessEnvironment } from '../utils/child-process-environment.util.js';
+import {
+    applyEditorEnvironment,
+    resolveEditorEnvironment,
+} from './editor-launch-environment.util.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ProjectEditorService } from './project-editor.service.js';
 import { resolveProjectLaunchArguments } from './project-launch-arguments.util.js';
@@ -59,6 +63,7 @@ export class ProjectLaunchService {
             UserPreferences,
             | 'auto_open_code_editor'
             | 'editor_launch_arguments'
+            | 'editor_launch_environment'
             | 'post_launch_action'
         >,
         options: LaunchProjectOptions = {},
@@ -73,6 +78,18 @@ export class ProjectLaunchService {
             );
         } catch {
             throw new Error(t('projects:editProject.launch.arguments.invalid'));
+        }
+        let environment: ReturnType<typeof resolveEditorEnvironment>;
+        try {
+            environment = resolveEditorEnvironment(
+                prefs.editor_launch_environment,
+                project.launch?.environment,
+                process.platform,
+            );
+        } catch {
+            throw new Error(
+                t('projects:editProject.launch.environment.invalid'),
+            );
         }
         const godotArguments = ['--path', project.path, '-e'];
         if (project.open_windowed) godotArguments.push('-w');
@@ -103,6 +120,7 @@ export class ProjectLaunchService {
                 project.path,
                 Boolean(project.open_windowed),
                 argumentsToPass,
+                environment,
             );
             try {
                 await openMacOSTerminalLaunchScript(terminalScriptPath);
@@ -128,6 +146,7 @@ export class ProjectLaunchService {
                     Boolean(project.open_windowed),
                     project.release.console_path,
                     argumentsToPass,
+                    environment,
                 );
             } catch (error) {
                 logger.warn('Windows terminal launch failed', error);
@@ -143,6 +162,7 @@ export class ProjectLaunchService {
                 Boolean(project.open_windowed),
                 'sh',
                 argumentsToPass,
+                environment,
             );
             try {
                 const result = await this.terminals.launchEditorScript(
@@ -164,14 +184,25 @@ export class ProjectLaunchService {
                 throw error;
             }
         } else if (process.platform === 'darwin') {
-            editor = spawn('open', [command, '--args', ...godotArguments], {
-                env: getExternalProcessEnvironment(),
-                detached: true,
-                stdio: 'ignore',
-            });
+            const environmentArguments = environment.flatMap(
+                ({ name, value }) => ['--env', `${name}=${value}`],
+            );
+            editor = spawn(
+                'open',
+                [...environmentArguments, command, '--args', ...godotArguments],
+                {
+                    env: getExternalProcessEnvironment(),
+                    detached: true,
+                    stdio: 'ignore',
+                },
+            );
         } else {
             editor = spawn(command, godotArguments, {
-                env: getExternalProcessEnvironment(),
+                env: applyEditorEnvironment(
+                    getExternalProcessEnvironment(),
+                    environment,
+                    process.platform,
+                ),
                 detached: true,
                 stdio: 'ignore',
             });

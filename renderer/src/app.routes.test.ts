@@ -9,12 +9,22 @@ import {
 describe('settings routes', () => {
     it('registers the grouped Settings pages without changing their routes', () => {
         expect(settingsTabGroups.map(({ tabs }) => tabs)).toEqual([
-            ['projects', 'editorLaunch', 'installs', 'exportTemplates'],
+            [
+                'projects',
+                'editorLaunch',
+                'editorEnvironment',
+                'installs',
+                'exportTemplates',
+            ],
             ['codeEditors', 'tools', 'connections', 'commandLine'],
             ['appearance', 'behavior', 'updates'],
         ]);
         expect(isSettingsTab('connections')).toBe(true);
         expect(isSettingsTab('editorLaunch')).toBe(true);
+        expect(isSettingsTab('editorEnvironment')).toBe(true);
+        expect(appRoutePaths.settingsTab('editorEnvironment')).toBe(
+            '/settings/editorEnvironment',
+        );
         expect(isSettingsTab('commandLine')).toBe(true);
         expect(appRoutePaths.settingsTab('commandLine')).toBe(
             '/settings/commandLine',

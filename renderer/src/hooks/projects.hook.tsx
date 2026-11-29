@@ -11,6 +11,7 @@ import type {
     CreateProjectPublicationOptions,
     CreateProjectResult,
     CreateProjectSource,
+    EditorLaunchVariable,
     GitIdentity,
     GitRepositoryInspection,
     InitializeProjectGitResult,
@@ -97,6 +98,11 @@ interface ProjectsContext {
     setProjectLaunchWithConsole: (
         project: ProjectDetails,
         launchWithConsole: boolean,
+    ) => Promise<ProjectDetails>;
+    setProjectLaunchEnvironment: (
+        path: string,
+        rows: EditorLaunchVariable[],
+        skippedDefaults: string[],
     ) => Promise<ProjectDetails>;
     setProjectLaunchArguments: (
         path: string,
@@ -582,6 +588,18 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
         );
     };
 
+    /** Saves environment variables through the project bridge.
+     * @param path - Exact project path.
+     * @param rows - Project environment variables.
+     * @param skippedDefaults - Names of defaults to skip.
+     */
+    const setProjectLaunchEnvironment = (
+        path: string,
+        rows: EditorLaunchVariable[],
+        skippedDefaults: string[],
+    ) =>
+        projectsBridge.setProjectLaunchEnvironment(path, rows, skippedDefaults);
+
     const setProjectPinned = async (
         project: ProjectDetails,
         pinned: boolean,
@@ -942,6 +960,7 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
                 setProjectWindowed,
                 setProjectLaunchWithConsole,
                 setProjectLaunchArguments,
+                setProjectLaunchEnvironment,
                 setProjectPinned,
                 reorderPinnedProjects,
                 clearProjectNewStatus,

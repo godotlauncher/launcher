@@ -519,6 +519,22 @@
                 "label": "視窗編輯器",
                 "help": "使用 --windowed 啟動 Godot。"
             },
+            "environment": {
+                "enabled": "啟用變數 {{position}}",
+                "suggestions": "環境變數建議",
+                "dotnetRoot": "Godot .NET 編輯器所使用的 .NET 安裝路徑。",
+                "reference": ".NET 環境變數參考",
+                "title": "環境變數",
+                "help": "用於本機設定。值會以純文字儲存。",
+                "add": "新增變數",
+                "inherited": "繼承的變數",
+                "name": "名稱",
+                "value": "值",
+                "remove": "移除變數 {{position}}",
+                "invalidName": "請輸入以英文字母或底線開頭的唯一名稱。後續字元可包含數字。",
+                "invalidValue": "請輸入符合平台限制的單行值。",
+                "invalid": "請檢查 環境變數和專案啟動設定。"
+            },
             "arguments": {
                 "title": "額外的 Godot 參數",
                 "defaultsTitle": "預設 Godot 參數",
@@ -552,7 +568,7 @@
                 "valueSize": "請輸入寬度與高度，例如 1440x900。",
                 "reserved": "此選項由 Godot Launcher 管理。請移除後再繼續。",
                 "unsupported": "啟動專案編輯器時無法使用此選項。",
-                "invalid": "請在專案設定 > 啟動中檢查參數。",
+                "invalid": "請在專案設定 > 啟動參數中檢查參數。",
                 "options": {
                     "alwaysOnTop": "要求將編輯器視窗保持在其他視窗上方。",
                     "audioDriver": "選擇本次工作階段的音訊後端。",

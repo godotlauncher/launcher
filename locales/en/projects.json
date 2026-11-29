@@ -519,6 +519,22 @@
                 "label": "Windowed editor",
                 "help": "Launch Godot with --windowed."
             },
+            "environment": {
+                "enabled": "Enable variable {{position}}",
+                "suggestions": "Environment variable suggestions",
+                "dotnetRoot": "Path to the .NET installation used by the Godot .NET editor.",
+                "reference": ".NET environment variable reference",
+                "title": "Environment variables",
+                "help": "Use these for local settings. Values are stored as plain text.",
+                "add": "Add variable",
+                "inherited": "Inherited variables",
+                "name": "Name",
+                "value": "Value",
+                "remove": "Remove variable {{position}}",
+                "invalidName": "Enter a unique name using letters, numbers or underscores. Begin with a letter or underscore.",
+                "invalidValue": "Enter a single-line value within the platform limit.",
+                "invalid": "Check the variables in Settings > Environment Variables and Project Settings > Environment Variables."
+            },
             "arguments": {
                 "title": "Additional Godot arguments",
                 "defaultsTitle": "Default Godot arguments",
@@ -552,7 +568,7 @@
                 "valueSize": "Enter a width and height, such as 1440x900.",
                 "reserved": "Godot Launcher manages this option. Remove it to continue.",
                 "unsupported": "This option cannot be used for a project editor launch.",
-                "invalid": "Check the arguments in Project Settings > Launch.",
+                "invalid": "Check the arguments in Project Settings > Launch Arguments.",
                 "options": {
                     "alwaysOnTop": "Ask Godot to keep the editor above other windows.",
                     "audioDriver": "Select the audio backend Godot uses for this session.",

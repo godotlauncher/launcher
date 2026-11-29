@@ -519,6 +519,22 @@
                 "label": "Editor in finestra",
                 "help": "Avvia Godot con --windowed."
             },
+            "environment": {
+                "enabled": "Abilita variabile {{position}}",
+                "suggestions": "Suggerimenti per le variabili d’ambiente",
+                "dotnetRoot": "Percorso dell’installazione di .NET usata dall’editor Godot .NET.",
+                "reference": "Riferimento alle variabili d’ambiente .NET",
+                "title": "Variabili d’ambiente",
+                "help": "Per le impostazioni locali. I valori sono salvati in chiaro.",
+                "add": "Aggiungi variabile",
+                "inherited": "Variabili ereditate",
+                "name": "Nome",
+                "value": "Valore",
+                "remove": "Rimuovi variabile {{position}}",
+                "invalidName": "Inserisci un nome univoco che inizi con una lettera o un trattino basso. Puoi aggiungere numeri dopo.",
+                "invalidValue": "Inserisci un valore su una sola riga entro il limite della piattaforma.",
+                "invalid": "Controlla le variabili nelle impostazioni di Godot e nelle impostazioni di avvio del progetto."
+            },
             "arguments": {
                 "title": "Argomenti aggiuntivi di Godot",
                 "defaultsTitle": "Argomenti predefiniti di Godot",
@@ -552,7 +568,7 @@
                 "valueSize": "Inserisci larghezza e altezza, ad esempio 1440x900.",
                 "reserved": "Godot Launcher gestisce questa opzione. Rimuovila per continuare.",
                 "unsupported": "Questa opzione non è disponibile per l’avvio dell’editor di un progetto.",
-                "invalid": "Controlla gli argomenti in Impostazioni del progetto > Avvio.",
+                "invalid": "Controlla gli argomenti in Impostazioni del progetto > Argomenti di avvio.",
                 "options": {
                     "alwaysOnTop": "Mantieni l’editor sopra le altre finestre.",
                     "audioDriver": "Seleziona il backend audio per questa sessione.",

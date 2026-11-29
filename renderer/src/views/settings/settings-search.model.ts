@@ -27,6 +27,11 @@ const settings: readonly Setting[] = [
         relatedLabel: 'tabs.editorLaunch',
     },
     {
+        tab: 'editorEnvironment',
+        id: 'settings-editor-launch-environment',
+        label: 'editorEnvironment.defaultsTitle',
+    },
+    {
         tab: 'installs',
         id: 'editorInstallLocationPath',
         label: 'behavior.editorsLocation.title',
