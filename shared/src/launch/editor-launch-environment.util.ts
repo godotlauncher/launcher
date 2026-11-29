@@ -1,5 +1,8 @@
 import type { EditorLaunchVariable } from '@shared/contracts';
 
+// Linux allows 32 pages per entry, including the terminating NUL.
+const linuxEnvironmentEntryLimit = 32 * 4096;
+
 /** Compares environment names according to the target OS.
  * @param name - Environment variable name.
  * @param platform - OS that will launch Godot.
@@ -70,7 +73,10 @@ export function isEditorEnvironmentValue(
     return (
         !value.includes('\0') &&
         !/[\r\n]/.test(value) &&
-        (platform !== 'win32' || name.length + value.length + 1 <= 8191)
+        (platform !== 'win32' || name.length + value.length + 1 <= 8191) &&
+        (platform !== 'linux' ||
+            name.length + new TextEncoder().encode(value).length + 2 <=
+                linuxEnvironmentEntryLimit)
     );
 }
 

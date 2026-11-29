@@ -111,6 +111,20 @@ describe('Godot editor environment', () => {
         ).toHaveLength(2);
     });
 
+    it('counts UTF-8 bytes when validating Linux environment entries', () => {
+        const value = `${'é'.repeat(65_534)}a`;
+
+        expect(
+            validateEditorEnvironment([{ name: 'A', value }], 'linux'),
+        ).toEqual([{ name: 'A', value }]);
+        expect(() =>
+            validateEditorEnvironment(
+                [{ name: 'A', value: `${value}a` }],
+                'linux',
+            ),
+        ).toThrow('Invalid Godot editor environment');
+    });
+
     it.each([
         [{ name: 'BAD=NAME', value: 'value' }],
         [{ name: '-u', value: 'value' }],
