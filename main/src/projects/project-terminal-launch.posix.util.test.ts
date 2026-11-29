@@ -64,10 +64,10 @@ describe('POSIX terminal launch script', () => {
         );
     });
 
-    it('keeps literal values and arguments inside their own quoted tokens', async () => {
+    it('preserves literal environment values and quotes paths containing equals signs', async () => {
         await createPosixTerminalLaunchScript(
-            '/editor',
-            '/project',
+            '/project=demo/editor',
+            '/project=demo',
             false,
             'sh',
             ['--log-file', 'output & logs'],
@@ -87,24 +87,7 @@ describe('POSIX terminal launch script', () => {
         expect(options).toMatchObject({ mode: 0o600, flag: 'wx' });
         expect(contents).not.toContain('$HOME');
         expect(contents).toContain(
-            "'/editor' --path '/project' -e '--log-file' 'output & logs'\n",
-        );
-    });
-
-    it('keeps an editor path containing an equals sign distinct from env assignments', async () => {
-        await createPosixTerminalLaunchScript(
-            '/project=demo/editor',
-            '/project=demo',
-            false,
-            'sh',
-            [],
-            [{ name: 'EMPTY', value: '' }],
-        );
-        const [, contents] = files.writeFile.mock.calls[1];
-        expect(contents).toContain('ELECTRON_RUN_AS_NODE=1');
-        expect(contents).toContain('project-terminal-launch-helper.js');
-        expect(contents).toContain(
-            "'/project=demo/editor' --path '/project=demo' -e\n",
+            "'/project=demo/editor' --path '/project=demo' -e '--log-file' 'output & logs'\n",
         );
     });
 
