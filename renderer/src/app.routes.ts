@@ -9,7 +9,13 @@ export type View =
 export const settingsTabGroups = [
     {
         id: 'projectsAndGodot',
-        tabs: ['projects', 'editorLaunch', 'installs', 'exportTemplates'],
+        tabs: [
+            'projects',
+            'editorLaunch',
+            'editorEnvironment',
+            'installs',
+            'exportTemplates',
+        ],
     },
     {
         id: 'toolsAndConnections',

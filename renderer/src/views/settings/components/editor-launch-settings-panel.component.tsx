@@ -36,6 +36,8 @@ export function EditorLaunchSettingsPanel({
         value,
         enabled,
     }));
+    const changed =
+        JSON.stringify(arguments_) !== JSON.stringify(defaults ?? []);
     const invalid = arguments_.some(projectLaunchArgumentError);
 
     /** Persists the draft and reads the normalised arguments from preferences. */
@@ -63,7 +65,7 @@ export function EditorLaunchSettingsPanel({
                     t={t}
                     title={t('editProject.launch.arguments.defaultsTitle')}
                     rows={rows}
-                    changed={draft !== undefined}
+                    changed={changed}
                     disabled={saving}
                     onChange={setDraft}
                 />
@@ -72,7 +74,7 @@ export function EditorLaunchSettingsPanel({
                     <button
                         type="button"
                         className="btn btn-primary"
-                        disabled={!draft || invalid || saving}
+                        disabled={!changed || invalid || saving}
                         onClick={() => void save()}
                     >
                         {t('settings:codeEditors.actions.save')}

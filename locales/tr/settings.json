@@ -6,7 +6,8 @@
         "keywords": {
             "projectLocationPath": "klasör dizin varsayılan yol",
             "settings-project-tags": "etiket projeleri düzenle",
-            "settings-default-godot-arguments": "seçenek parametre bayrak komut satırı",
+            "settings-default-godot-arguments": "seçenek parametre bayrak komut satırı Düzenleyiciyi başlatma",
+            "settings-editor-launch-environment": "env dotnet dotnet_root",
             "editorInstallLocationPath": "klasör dizin indirilenler yol",
             "settings-release-cache": "yenile yeniden oluştur temizle sürümler",
             "settings-template-storage-official": "konum dizin yol",
@@ -38,7 +39,8 @@
     },
     "tabs": {
         "projects": "Projeler",
-        "editorLaunch": "Düzenleyiciyi başlatma",
+        "editorLaunch": "Başlatma argümanları",
+        "editorEnvironment": "Ortam değişkenleri",
         "installs": "Düzenleyici kurulumları",
         "commandLine": "Komut satırı",
         "appearance": "Görünüm",
@@ -49,8 +51,12 @@
         "updates": "Güncellemeler",
         "exportTemplates": "Dışa Aktarma Şablonları"
     },
+    "editorEnvironment": {
+        "description": "Godot düzenleyicisi başlatılırken kullanılacak değişkenleri ayarlayın. Bunları Proje Ayarları > Ortam değişkenleri bölümünden değiştirebilir veya atlayabilirsiniz.",
+        "defaultsTitle": "Varsayılan ortam değişkenleri"
+    },
     "editorLaunch": {
-        "description": "Tüm projeler için varsayılan Godot argümanlarını ayarlayın. Proje Ayarları > Başlatma bölümünden bu argümanları bir proje için değiştirebilir veya devre dışı bırakabilirsiniz."
+        "description": "Tüm projeler için varsayılan Godot argümanlarını ayarlayın. Proje Ayarları > Başlatma argümanları bölümünden bu argümanları bir proje için değiştirebilir veya devre dışı bırakabilirsiniz."
     },
     "appearance": {
         "theme": {

@@ -10,6 +10,7 @@ import type {
     AppOpenDialogProperty,
     CheckForUpdatesOptions,
     CustomEngineManifest,
+    EditorLaunchVariable,
     LinuxCredentialStorageStatus,
     ProjectLaunchArgument,
     UserPreferences,
@@ -41,6 +42,7 @@ import {
 import {
     getUserPreferences,
     setEditorLaunchArguments,
+    setEditorLaunchEnvironment,
     setUserPreferences,
 } from './commands/userPreferences.js';
 import { getCurrentAppConfig } from './config/index.js';
@@ -116,6 +118,14 @@ export class AppController implements AppBridge {
     @AppHandler('setEditorLaunchArguments')
     setEditorLaunchArguments(rows: ProjectLaunchArgument[]) {
         return setEditorLaunchArguments(rows);
+    }
+
+    /** Saves the default Godot editor environment.
+     * @param rows - Default environment variables.
+     */
+    @AppHandler('setEditorLaunchEnvironment')
+    setEditorLaunchEnvironment(rows: EditorLaunchVariable[]) {
+        return setEditorLaunchEnvironment(rows);
     }
 
     @AppHandler('setAutoStart')

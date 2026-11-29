@@ -10,6 +10,7 @@ import type {
     CreateProjectParentRepositoryConsent,
     CreateProjectPublicationOptions,
     CreateProjectSource,
+    EditorLaunchVariable,
     GitIdentity,
     InstalledRelease,
     LaunchProjectOptions,
@@ -405,6 +406,24 @@ export class ProjectsController implements ProjectsBridge {
         return this.projects.setProjectLaunchWithConsole(
             project,
             launchWithConsole,
+        );
+    }
+
+    /** Saves the environment settings for a project.
+     * @param path - Exact project path.
+     * @param variables - Project variables.
+     * @param skippedDefaults - Names of global variables to skip.
+     */
+    @ProjectsHandler('setProjectLaunchEnvironment')
+    setProjectLaunchEnvironment(
+        path: string,
+        variables: EditorLaunchVariable[],
+        skippedDefaults: string[],
+    ) {
+        return this.projects.setProjectLaunchEnvironment(
+            path,
+            variables,
+            skippedDefaults,
         );
     }
 

@@ -4,9 +4,15 @@ import type {
     InstalledRelease,
     ProjectDetails,
     ProjectLaunchArgument,
+    ProjectLaunchEnvironment,
 } from '@shared/contracts';
 import type { TFunction } from 'i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+    editorEnvironmentKey,
+    hasInvalidEditorEnvironment,
+    isEditorEnvironmentName,
+} from '../../../../../../main/src/projects/editor-launch-environment.util';
 import {
     projectLaunchArgumentError,
     readProjectLaunchArguments,
@@ -20,6 +26,10 @@ import {
     type CreateProjectEditorSelection,
     getCreateProjectReleaseKey,
 } from '../../create-project/create-project.model';
+import {
+    createEditorEnvironmentRows,
+    type EditorEnvironmentDraft,
+} from '../components/editor-launch-environment.component';
 import {
     canRenameGodotProject,
     hasProjectCodeEditorChanges,
@@ -44,6 +54,7 @@ export function createLaunchArgumentRows(
 
 type ProjectSettingsFormOptions = {
     project: ProjectDetails | null;
+    platform: string;
     open: boolean;
     installedReleases: InstalledRelease[];
     getProjectGodotName: (project: ProjectDetails) => Promise<string | null>;
@@ -60,6 +71,7 @@ type ProjectSettingsFormOptions = {
  */
 export function useProjectSettingsForm({
     project,
+    platform,
     open,
     installedReleases,
     getProjectGodotName,
@@ -95,6 +107,10 @@ export function useProjectSettingsForm({
     const [initialSkippedDefaults, setInitialSkippedDefaults] =
         useState<unknown>([]);
     const [skippedDefaults, setSkippedDefaults] = useState<string[]>([]);
+    const [savedEnvironment, setSavedEnvironment] =
+        useState<ProjectLaunchEnvironment>();
+    const [environmentDraft, setEnvironmentDraft] =
+        useState<EditorEnvironmentDraft>();
     const [godotProjectName, setGodotProjectName] = useState<string | null>(
         null,
     );
@@ -155,6 +171,8 @@ export function useProjectSettingsForm({
         const { skippedDefaultArguments: skipped = [] } = project.launch ?? {};
         setInitialSkippedDefaults(skipped);
         setSkippedDefaults(readSkippedLaunchArguments(skipped));
+        setSavedEnvironment(project.launch?.environment);
+        setEnvironmentDraft(undefined);
         setGodotProjectName(null);
         setRenameGodotProject(false);
         setNameError(undefined);
@@ -230,6 +248,8 @@ export function useProjectSettingsForm({
                 saved.launch ?? {};
             setInitialSkippedDefaults(skipped);
             setSkippedDefaults(readSkippedLaunchArguments(skipped));
+            setSavedEnvironment(saved.launch?.environment);
+            setEnvironmentDraft(undefined);
             setCodeEditorId(saved.codeEditorId ?? null);
             setInitialCodeEditorId(saved.codeEditorId ?? null);
             setCodeEditorTouched(false);
@@ -336,6 +356,57 @@ export function useProjectSettingsForm({
             enabled,
         }),
     );
+    const savedEnvironmentDraft = useMemo<EditorEnvironmentDraft>(
+        () => ({
+            rows: createEditorEnvironmentRows(savedEnvironment?.variables),
+            skippedDefaults: Array.isArray(savedEnvironment?.skippedDefaults)
+                ? [
+                      ...new Set(
+                          savedEnvironment.skippedDefaults
+                              .filter((name) =>
+                                  isEditorEnvironmentName(name, platform),
+                              )
+                              .map((name) =>
+                                  editorEnvironmentKey(name, platform),
+                              ),
+                      ),
+                  ]
+                : [],
+        }),
+        [savedEnvironment, platform],
+    );
+    const environment = environmentDraft ?? savedEnvironmentDraft;
+    const environmentVariables = environment.rows.map(
+        ({ name, value, enabled }) => ({
+            name,
+            value,
+            ...(enabled === false ? { enabled } : {}),
+        }),
+    );
+    const environmentInvalid = hasInvalidEditorEnvironment(
+        environmentVariables,
+        platform,
+    );
+    const environmentChanged =
+        JSON.stringify(environmentVariables) !==
+            JSON.stringify(savedEnvironment?.variables ?? []) ||
+        environment.skippedDefaults.length !==
+            savedEnvironmentDraft.skippedDefaults.length ||
+        environment.skippedDefaults.some(
+            (name) => !savedEnvironmentDraft.skippedDefaults.includes(name),
+        ) ||
+        (savedEnvironment !== undefined &&
+            JSON.stringify(savedEnvironmentDraft.skippedDefaults) !==
+                JSON.stringify(savedEnvironment?.skippedDefaults));
+
+    /** Accepts the environment returned by the project update.
+     * @param saved - Updated project from the bridge.
+     */
+    function acceptEnvironment(saved: ProjectDetails) {
+        setSavedEnvironment(saved.launch?.environment);
+        setEnvironmentDraft(undefined);
+    }
+
     const launchArgumentsInvalid = launchArguments.some(
         projectLaunchArgumentError,
     );
@@ -451,6 +522,12 @@ export function useProjectSettingsForm({
         windowed,
         initialLaunchWithConsole,
         launchWithConsole,
+        environment,
+        environmentVariables,
+        environmentInvalid,
+        environmentChanged,
+        setEnvironmentDraft,
+        acceptEnvironment,
         launchArgumentRows,
         launchArguments,
         launchArgumentsInvalid,

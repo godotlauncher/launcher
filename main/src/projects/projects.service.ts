@@ -11,6 +11,7 @@ import type {
     CreateProjectPublicationOptions,
     CreateProjectResult,
     CreateProjectSource,
+    EditorLaunchVariable,
     GitIdentity,
     InstalledRelease,
     LaunchProjectOptions,
@@ -59,6 +60,11 @@ import {
 } from '../utils/godotProject.utils.js';
 import { writeProjectLauncherConfig } from '../utils/projectLauncherConfig.utils.js';
 import { ipcSendToMainWindowSync } from '../utils.js';
+import {
+    resolveEditorEnvironment,
+    validateEditorEnvironment,
+    validateSkippedEnvironment,
+} from './editor-launch-environment.util.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ProjectCreationService } from './project-creation.service.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
@@ -684,6 +690,36 @@ export class ProjectsService {
         return updated;
     }
 
+    /** Saves the Godot environment for a single project.
+     * @param path - Exact project path.
+     * @param variables - Project environment variables.
+     * @param skippedDefaults - Names of global variables to skip.
+     */
+    async setProjectLaunchEnvironment(
+        path: string,
+        variables: EditorLaunchVariable[],
+        skippedDefaults: string[],
+    ) {
+        const environment = {
+            variables: validateEditorEnvironment(variables, process.platform),
+            skippedDefaults: validateSkippedEnvironment(
+                skippedDefaults,
+                process.platform,
+            ),
+        };
+        const projects = await this.store.update((current) =>
+            current.map((project) =>
+                project.path === path
+                    ? { ...project, launch: { ...project.launch, environment } }
+                    : project,
+            ),
+        );
+        const updated = projects.find((project) => project.path === path);
+        if (!updated) throw new Error('Project not found');
+        publishProjectUpdates(projects);
+        return updated;
+    }
+
     /**
      * Clears only the current project's New flag after an atomic save.
      * @param project - Project whose currently displayed New status is being cleared.
@@ -966,6 +1002,17 @@ export class ProjectsService {
             } catch {
                 throw new Error(
                     t('projects:editProject.launch.arguments.invalid'),
+                );
+            }
+            try {
+                resolveEditorEnvironment(
+                    prefs.editor_launch_environment,
+                    launch?.environment,
+                    process.platform,
+                );
+            } catch {
+                throw new Error(
+                    t('projects:editProject.launch.environment.invalid'),
                 );
             }
             return currentProjects.map((candidate) =>

@@ -519,6 +519,22 @@
                 "label": "Editor em janela",
                 "help": "Inicie o Godot com --windowed."
             },
+            "environment": {
+                "enabled": "Ativar variável {{position}}",
+                "suggestions": "Sugestões de variáveis de ambiente",
+                "dotnetRoot": "Caminho para a instalação do .NET usada pelo editor Godot .NET.",
+                "reference": "Referência de variáveis de ambiente do .NET",
+                "title": "Variáveis de ambiente",
+                "help": "Para definições locais. Os valores são guardados em texto simples.",
+                "add": "Adicionar variável",
+                "inherited": "Variáveis herdadas",
+                "name": "Nome",
+                "value": "Valor",
+                "remove": "Remover variável {{position}}",
+                "invalidName": "Introduza um nome único que comece por uma letra ou um sublinhado. Depois pode usar algarismos.",
+                "invalidValue": "Introduza um valor de uma só linha dentro do limite da plataforma.",
+                "invalid": "Verifique as variáveis de ambiente do Godot e as definições de arranque do projeto."
+            },
             "arguments": {
                 "title": "Argumentos adicionais do Godot",
                 "defaultsTitle": "Argumentos predefinidos do Godot",
@@ -552,7 +568,7 @@
                 "valueSize": "Introduza a largura e a altura, como 1440x900.",
                 "reserved": "O Godot Launcher gere esta opção. Remova-a para continuar.",
                 "unsupported": "Esta opção não está disponível ao abrir o editor de um projeto.",
-                "invalid": "Verifique os argumentos em Definições do projeto > Arranque.",
+                "invalid": "Verifique os argumentos em Definições do projeto > Argumentos de arranque.",
                 "options": {
                     "alwaysOnTop": "Manter o editor acima das outras janelas.",
                     "audioDriver": "Selecionar o sistema de áudio para esta sessão.",

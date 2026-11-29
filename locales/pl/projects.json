@@ -519,6 +519,22 @@
                 "label": "Edytor w oknie",
                 "help": "Uruchom Godot z --windowed."
             },
+            "environment": {
+                "enabled": "Włącz zmienną {{position}}",
+                "suggestions": "Podpowiedzi zmiennych środowiskowych",
+                "dotnetRoot": "Ścieżka do instalacji .NET używanej przez edytor Godot .NET.",
+                "reference": "Dokumentacja zmiennych środowiskowych .NET",
+                "title": "Zmienne środowiskowe",
+                "help": "Do ustawień lokalnych. Wartości są zapisywane jako zwykły tekst.",
+                "add": "Dodaj zmienną",
+                "inherited": "Odziedziczone zmienne",
+                "name": "Nazwa",
+                "value": "Wartość",
+                "remove": "Usuń zmienną {{position}}",
+                "invalidName": "Wpisz unikatową nazwę zaczynającą się od litery lub podkreślenia. Dalej możesz użyć cyfr.",
+                "invalidValue": "Wpisz wartość w jednym wierszu, w granicach limitu platformy.",
+                "invalid": "Sprawdź zmienne środowiskowe Godot i ustawienia uruchamiania projektu."
+            },
             "arguments": {
                 "title": "Dodatkowe argumenty Godot",
                 "defaultsTitle": "Domyślne argumenty Godot",
@@ -552,7 +568,7 @@
                 "valueSize": "Wpisz szerokość i wysokość, np. 1440x900.",
                 "reserved": "Tą opcją zarządza Godot Launcher. Usuń ją, aby kontynuować.",
                 "unsupported": "Ta opcja jest niedostępna przy uruchamianiu edytora projektu.",
-                "invalid": "Sprawdź argumenty w sekcji Ustawienia projektu > Uruchamianie.",
+                "invalid": "Sprawdź argumenty w sekcji Ustawienia projektu > Argumenty uruchamiania.",
                 "options": {
                     "alwaysOnTop": "Utrzymuj edytor nad innymi oknami.",
                     "audioDriver": "Wybierz system dźwięku dla tej sesji.",

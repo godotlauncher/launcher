@@ -250,6 +250,17 @@ export type ProjectLaunchArgument = {
     enabled: boolean;
 };
 
+export type EditorLaunchVariable = {
+    name: string;
+    value: string;
+    enabled?: boolean;
+};
+
+export type ProjectLaunchEnvironment = {
+    variables: EditorLaunchVariable[];
+    skippedDefaults: string[];
+};
+
 export type ProjectDetails = {
     name: string;
     version: string;
@@ -270,6 +281,7 @@ export type ProjectDetails = {
     launch?: {
         arguments?: ProjectLaunchArgument[];
         skippedDefaultArguments?: string[];
+        environment?: ProjectLaunchEnvironment;
     };
     release: InstalledRelease;
     launch_path: string;

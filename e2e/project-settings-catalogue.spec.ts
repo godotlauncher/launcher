@@ -540,11 +540,20 @@ test('supports keyboard navigation in both settings menus', async () => {
     const projectTab = drawer.getByRole('tab', { name: 'Project', exact: true });
     const sourceControl = drawer.getByRole('tab', { name: 'Source Control', exact: true });
     const exportTemplates = drawer.getByRole('tab', { name: 'Export Templates', exact: true });
+    const launch = drawer.getByRole('tab', { name: 'Launch', exact: true });
+    const launchArguments = drawer.getByRole('tab', { name: 'Launch Arguments', exact: true });
+    const environmentVariables = drawer.getByRole('tab', { name: 'Environment Variables', exact: true });
     await projectTab.focus();
     await projectTab.press('ArrowDown');
     await expect(sourceControl).toBeFocused();
     await expect(sourceControl).toHaveAttribute('aria-selected', 'true');
-    await sourceControl.press('End');
+    await launch.click();
+    await launch.press('ArrowDown');
+    await expect(launchArguments).toBeFocused();
+    await launchArguments.press('ArrowDown');
+    await expect(environmentVariables).toBeFocused();
+    await expect(environmentVariables).toHaveAttribute('aria-selected', 'true');
+    await environmentVariables.press('End');
     await expect(exportTemplates).toBeFocused();
     await expect(exportTemplates).toHaveAttribute('aria-selected', 'true');
     await exportTemplates.press('ArrowDown');
@@ -562,7 +571,7 @@ test('supports keyboard navigation in both settings menus', async () => {
     await page.setViewportSize({ width: 1024, height: 600 });
     const settingsMenu = page.getByRole('tablist', { name: 'Settings', exact: true });
     await expect(settingsMenu.getByRole('group', { name: 'Projects & Godot' }).getByRole('tab')).toHaveText([
-        'Projects', 'Editor Launch', 'Editor Installs', 'Export Templates',
+        'Projects', 'Launch Arguments', 'Environment Variables', 'Editor Installs', 'Export Templates',
     ]);
     await expect(settingsMenu.getByRole('group', { name: 'Tools & Connections' }).getByRole('tab')).toHaveText([
         'Code Editors', 'Tools', 'Connections', 'Command Line',
@@ -572,6 +581,7 @@ test('supports keyboard navigation in both settings menus', async () => {
     ]);
     const projectsTab = page.getByTestId('tabProjects');
     const editorLaunchTab = page.getByTestId('tabEditorLaunch');
+    const editorEnvironmentTab = page.getByTestId('tabEditorEnvironment');
     const exportTemplatesTab = page.getByTestId('tabExportTemplates');
     const codeEditorsTab = page.getByTestId('tabCodeEditors');
     const updatesTab = page.getByTestId('tabUpdates');
@@ -580,6 +590,9 @@ test('supports keyboard navigation in both settings menus', async () => {
     await expect(editorLaunchTab).toBeFocused();
     await expect(editorLaunchTab).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'settings-tab-editorLaunch');
+    await editorLaunchTab.press('ArrowDown');
+    await expect(editorEnvironmentTab).toBeFocused();
+    await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'settings-tab-editorEnvironment');
     await exportTemplatesTab.click();
     await exportTemplatesTab.press('ArrowDown');
     await expect(codeEditorsTab).toBeFocused();

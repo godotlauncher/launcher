@@ -1,4 +1,5 @@
 import type {
+    EditorLaunchVariable,
     ProjectLaunchArgument,
     SetAutoStartResult,
     UserPreferences,
@@ -16,6 +17,9 @@ import { appBridge } from '../renderer.bridge.ts';
 interface AppPreferences {
     preferences: UserPreferences | null;
     savePreferences: (preferences: UserPreferences) => Promise<UserPreferences>;
+    saveEditorLaunchEnvironment: (
+        rows: EditorLaunchVariable[],
+    ) => Promise<void>;
     saveEditorLaunchArguments: (rows: ProjectLaunchArgument[]) => Promise<void>;
     loadPreferences: () => Promise<UserPreferences>;
     updatePreferences: (
@@ -63,6 +67,7 @@ export const PreferencesProvider: React.FC<AppPreferencesProviderProps> = ({
             setPreferences((current) => ({
                 ...newPreferences,
                 editor_launch_arguments: current?.editor_launch_arguments,
+                editor_launch_environment: current?.editor_launch_environment,
             }));
             return newPreferences;
         },
@@ -78,6 +83,21 @@ export const PreferencesProvider: React.FC<AppPreferencesProviderProps> = ({
             setPreferences((current) =>
                 current
                     ? { ...current, editor_launch_arguments: saved }
+                    : current,
+            );
+        },
+        [],
+    );
+
+    /** Updates the saved Godot environment without replacing other preferences.
+     * @param rows - Default environment variables.
+     */
+    const saveEditorLaunchEnvironment = useCallback(
+        async (rows: EditorLaunchVariable[]) => {
+            const saved = await appBridge.setEditorLaunchEnvironment(rows);
+            setPreferences((current) =>
+                current
+                    ? { ...current, editor_launch_environment: saved }
                     : current,
             );
         },
@@ -131,6 +151,7 @@ export const PreferencesProvider: React.FC<AppPreferencesProviderProps> = ({
                 preferences,
                 savePreferences,
                 saveEditorLaunchArguments,
+                saveEditorLaunchEnvironment,
                 loadPreferences,
                 updatePreferences,
                 setAutoStart,

@@ -6,7 +6,8 @@
         "keywords": {
             "projectLocationPath": "folder directory default path",
             "settings-project-tags": "label organise projects",
-            "settings-default-godot-arguments": "flags options command line",
+            "settings-default-godot-arguments": "flags options command line Editor Launch",
+            "settings-editor-launch-environment": "env dotnet dotnet_root",
             "editorInstallLocationPath": "folder directory download path",
             "settings-release-cache": "refresh rebuild clear versions",
             "settings-template-storage-official": "location directory paths",
@@ -38,7 +39,8 @@
     },
     "tabs": {
         "projects": "Projects",
-        "editorLaunch": "Editor Launch",
+        "editorLaunch": "Launch Arguments",
+        "editorEnvironment": "Environment Variables",
         "installs": "Editor Installs",
         "commandLine": "Command Line",
         "exportTemplates": "Export Templates",
@@ -49,8 +51,12 @@
         "connections": "Connections",
         "updates": "Updates"
     },
+    "editorEnvironment": {
+        "description": "Set environment variables for all Godot editor launches. In Project Settings > Environment Variables, you can override or skip them for a project.",
+        "defaultsTitle": "Default environment variables"
+    },
     "editorLaunch": {
-        "description": "Set the default Godot arguments for all projects. In Project Settings > Launch, you can override or disable them for a project."
+        "description": "Set the default Godot arguments for all projects. In Project Settings > Launch Arguments, you can override or disable them for a project."
     },
     "appearance": {
         "theme": {

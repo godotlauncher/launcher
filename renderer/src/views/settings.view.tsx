@@ -27,6 +27,7 @@ import { BehaviorSettingsPanel } from './settings/components/behavior-settings-p
 import { CodeEditorSettingsPanel } from './settings/components/code-editor-settings-panel.component';
 import { CommandLineSettingsPanel } from './settings/components/command-line-settings-panel.component';
 import { ConnectionsSettingsPanel } from './settings/components/connections-settings-panel.component';
+import { EditorEnvironmentSettingsPanel } from './settings/components/editor-environment-settings-panel.component';
 import { EditorLaunchSettingsPanel } from './settings/components/editor-launch-settings-panel.component';
 import { InstallsSettingsPanel } from './settings/components/installs-settings-panel.component';
 import { ProjectsSettingsPanel } from './settings/components/projects-settings-panel.component';
@@ -80,6 +81,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         savePreferences,
         loadPreferences,
         saveEditorLaunchArguments,
+        saveEditorLaunchEnvironment,
         platform,
     } = usePreferences();
     const [searchTarget, setSearchTarget] = useState<SettingsSearchResult>();
@@ -821,11 +823,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             active={activeTab === 'installs'}
                         />
                         {preferences && (
-                            <EditorLaunchSettingsPanel
-                                active={activeTab === 'editorLaunch'}
-                                defaults={preferences.editor_launch_arguments}
-                                onSave={saveEditorLaunchArguments}
-                            />
+                            <>
+                                <EditorLaunchSettingsPanel
+                                    active={activeTab === 'editorLaunch'}
+                                    defaults={
+                                        preferences.editor_launch_arguments
+                                    }
+                                    onSave={saveEditorLaunchArguments}
+                                />
+                                <EditorEnvironmentSettingsPanel
+                                    active={activeTab === 'editorEnvironment'}
+                                    defaults={
+                                        preferences.editor_launch_environment
+                                    }
+                                    onSave={saveEditorLaunchEnvironment}
+                                    platform={platform}
+                                />
+                            </>
                         )}
                         <CommandLineSettingsPanel
                             active={activeTab === 'commandLine'}

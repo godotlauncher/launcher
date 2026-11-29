@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import {
+    applyEditorEnvironment,
+    resolveEditorEnvironment,
+    validateEditorEnvironment,
+} from './editor-launch-environment.util.js';
+
+describe('Godot editor environment', () => {
+    it('retains disabled rows while applying only enabled variables', () => {
+        const defaults = [
+            { name: 'DEMO', value: 'global' },
+            { name: 'OTHER', value: 'keep', enabled: false },
+        ];
+        const variables = [
+            { name: 'DEMO', value: 'project', enabled: false },
+            { name: 'CUSTOM', value: '' },
+        ];
+        expect(validateEditorEnvironment(variables, 'linux')).toEqual(
+            variables,
+        );
+        expect(
+            resolveEditorEnvironment(
+                defaults,
+                { variables, skippedDefaults: [] },
+                'linux',
+            ),
+        ).toEqual([
+            { name: 'DEMO', value: 'global' },
+            { name: 'CUSTOM', value: '' },
+        ]);
+    });
+    it('keeps host values for skipped defaults and uses project values last', () => {
+        const host = { PATH: '/host/path', DEMO: 'host', EMPTY: 'old' };
+        const literal = "  spaces ' % ! $ = 日本語  ";
+        const values = resolveEditorEnvironment(
+            [
+                { name: 'DEMO', value: 'default' },
+                { name: 'EMPTY', value: 'default' },
+            ],
+            {
+                variables: [
+                    { name: 'EMPTY', value: '' },
+                    { name: 'LITERAL', value: literal },
+                ],
+                skippedDefaults: ['DEMO'],
+            },
+            'linux',
+        );
+        expect(applyEditorEnvironment(host, values, 'linux')).toEqual({
+            PATH: '/host/path',
+            DEMO: 'host',
+            EMPTY: '',
+            LITERAL: literal,
+        });
+        expect(host.EMPTY).toBe('old');
+    });
+
+    it('matches inherited, default and project names without case on Windows', () => {
+        const values = resolveEditorEnvironment(
+            [
+                { name: 'Sample', value: 'global' },
+                { name: 'SKIP', value: 'global' },
+            ],
+            {
+                variables: [{ name: 'sample', value: 'project' }],
+                skippedDefaults: ['skip'],
+            },
+            'win32',
+        );
+        expect(
+            applyEditorEnvironment(
+                { SAMPLE: 'old', Skip: 'host' },
+                values,
+                'win32',
+            ),
+        ).toEqual({
+            sample: 'project',
+            Skip: 'host',
+        });
+        expect(() =>
+            validateEditorEnvironment(
+                [...values, { name: 'SAMPLE', value: '' }],
+                'win32',
+            ),
+        ).toThrow();
+        expect(
+            validateEditorEnvironment(
+                [...values, { name: 'SAMPLE', value: '' }],
+                'linux',
+            ),
+        ).toHaveLength(2);
+    });
+
+    it.each([
+        [{ name: 'BAD=NAME', value: 'value' }],
+        [{ name: '-u', value: 'value' }],
+        [{ name: 'godot_launch_executable', value: 'value' }],
+        [{ name: 'SystemRoot', value: 'value' }],
+        [{ name: 'VALID', value: 'contains\u0000null' }],
+        [{ name: 'VALID', value: 'multiline\nvalue' }],
+        [{ name: 'VALID', value: 'a'.repeat(8191) }],
+        [{ name: 'VALID' }],
+    ])('rejects invalid Windows entries %j', (entry) => {
+        expect(() => validateEditorEnvironment([entry], 'win32')).toThrow();
+    });
+});

@@ -1,7 +1,11 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import type { ProjectLaunchArgument, UserPreferences } from '@shared/contracts';
+import type {
+    EditorLaunchVariable,
+    ProjectLaunchArgument,
+    UserPreferences,
+} from '@shared/contracts';
 import { dialog } from 'electron';
 import logger from 'electron-log';
 import { startAutoUpdateChecks, stopAutoUpdateChecks } from '../autoUpdater.js';
@@ -116,12 +120,9 @@ function resolvePrefsPath(pathOverride?: string): string {
     return prefsPathCache;
 }
 
-async function showPreferencesParseError(
-    raw: string,
-    error: unknown,
-): Promise<void> {
-    logger.debug('Could not parse user preferences, using defaults', error);
-    logger.debug('Corrupted preferences data:', raw);
+/** Reports malformed preferences without including stored values in logs. */
+async function showPreferencesParseError(): Promise<void> {
+    logger.debug('Could not parse user preferences, using defaults');
     try {
         await dialog.showMessageBox(getMainWindow(), {
             type: 'error',
@@ -147,8 +148,8 @@ function ensurePrefsStore(
         logLabel: 'user preferences',
         pathProvider: () => resolvedPath,
         defaultValue: async () => ({}) as StoredUserPreferences,
-        onParseError: async (error, raw) => {
-            await showPreferencesParseError(raw, error);
+        onParseError: async () => {
+            await showPreferencesParseError();
             return {} as StoredUserPreferences;
         },
     });
@@ -236,8 +237,25 @@ export async function writePrefsToDisk(
         if (current.editor_launch_arguments === undefined)
             delete next.editor_launch_arguments;
         else next.editor_launch_arguments = current.editor_launch_arguments;
+        if (current.editor_launch_environment === undefined)
+            delete next.editor_launch_environment;
+        else next.editor_launch_environment = current.editor_launch_environment;
         return next;
     });
+}
+
+/** Updates only the global editor environment in the current file.
+ * @param prefsPath - Preferences file.
+ * @param variables - Validated default environment variables.
+ */
+export async function updateEditorLaunchEnvironmentOnDisk(
+    prefsPath: string,
+    variables: EditorLaunchVariable[],
+): Promise<void> {
+    await ensurePrefsStore(prefsPath).update((current) => ({
+        ...current,
+        editor_launch_environment: variables,
+    }));
 }
 
 /** Updates only the global launch arguments in the current file.

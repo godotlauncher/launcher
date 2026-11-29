@@ -6,7 +6,8 @@
         "keywords": {
             "projectLocationPath": "dossier répertoire chemin par défaut",
             "settings-project-tags": "étiquette organiser projets",
-            "settings-default-godot-arguments": "options paramètres drapeaux ligne de commande",
+            "settings-default-godot-arguments": "options paramètres drapeaux ligne de commande Lancement de l’éditeur",
+            "settings-editor-launch-environment": "env dotnet dotnet_root",
             "editorInstallLocationPath": "dossier répertoire téléchargement chemin",
             "settings-release-cache": "actualiser reconstruire vider versions",
             "settings-template-storage-official": "emplacement répertoire chemin",
@@ -38,7 +39,8 @@
     },
     "tabs": {
         "projects": "Projets",
-        "editorLaunch": "Lancement de l’éditeur",
+        "editorLaunch": "Arguments de lancement",
+        "editorEnvironment": "Variables d’environnement",
         "installs": "Installations de l’éditeur",
         "commandLine": "Ligne de commande",
         "appearance": "Apparence",
@@ -49,8 +51,12 @@
         "updates": "Mises à jour",
         "exportTemplates": "Modèles d’exportation"
     },
+    "editorEnvironment": {
+        "description": "Définissez les variables utilisées au lancement de l’éditeur Godot. Vous pouvez les remplacer ou les ignorer dans Paramètres du projet > Variables d’environnement.",
+        "defaultsTitle": "Variables d’environnement par défaut"
+    },
     "editorLaunch": {
-        "description": "Définissez les arguments Godot par défaut pour tous les projets. Vous pouvez les remplacer ou les désactiver pour un projet dans Paramètres du projet > Lancement."
+        "description": "Définissez les arguments Godot par défaut pour tous les projets. Vous pouvez les remplacer ou les désactiver pour un projet dans Paramètres du projet > Arguments de lancement."
     },
     "appearance": {
         "theme": {

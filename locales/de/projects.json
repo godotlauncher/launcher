@@ -519,6 +519,22 @@
                 "label": "Editor im Fenster",
                 "help": "Godot mit --windowed starten."
             },
+            "environment": {
+                "enabled": "Variable {{position}} aktivieren",
+                "suggestions": "Vorschläge für Umgebungsvariablen",
+                "dotnetRoot": "Pfad zur .NET-Installation für den Godot-.NET-Editor.",
+                "reference": "Referenz für .NET-Umgebungsvariablen",
+                "title": "Umgebungsvariablen",
+                "help": "Für lokale Einstellungen. Werte werden im Klartext gespeichert.",
+                "add": "Variable hinzufügen",
+                "inherited": "Geerbte Variablen",
+                "name": "Name",
+                "value": "Wert",
+                "remove": "Variable {{position}} entfernen",
+                "invalidName": "Gib einen eindeutigen Namen ein. Beginne mit einem Buchstaben oder Unterstrich. Zahlen sind danach erlaubt.",
+                "invalidValue": "Gib einen einzeiligen Wert innerhalb der Plattformgrenze ein.",
+                "invalid": "Prüfe die Variablen unter Einstellungen > Umgebungsvariablen und Projekteinstellungen > Umgebungsvariablen."
+            },
             "arguments": {
                 "title": "Zusätzliche Godot-Argumente",
                 "defaultsTitle": "Standardargumente für Godot",
@@ -552,7 +568,7 @@
                 "valueSize": "Gib Breite und Höhe ein, z. B. 1440x900.",
                 "reserved": "Godot Launcher verwaltet diese Option. Entferne sie, um fortzufahren.",
                 "unsupported": "Diese Option ist für den Start des Projekteditors nicht verfügbar.",
-                "invalid": "Prüfe die Argumente unter Projekteinstellungen > Start.",
+                "invalid": "Prüfe die Argumente unter Projekteinstellungen > Startargumente.",
                 "options": {
                     "alwaysOnTop": "Editor über anderen Fenstern halten.",
                     "audioDriver": "Audio-Backend für diese Sitzung auswählen.",

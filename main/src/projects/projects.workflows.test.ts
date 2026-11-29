@@ -919,6 +919,10 @@ describe('launchProject', () => {
             launch_with_console: true,
             open_windowed: true,
             launch: {
+                environment: {
+                    variables: [{ name: 'DEMO', value: 'literal = &' }],
+                    skippedDefaults: [],
+                },
                 arguments: [
                     { option: '--verbose', value: '', enabled: true },
                     { option: '--quiet', value: '', enabled: false },
@@ -945,11 +949,13 @@ describe('launchProject', () => {
 
         expect(
             macTerminalMocks.createMacOSTerminalLaunchScript,
-        ).toHaveBeenCalledWith(project.launch_path, project.path, true, [
-            '--verbose',
-            '--custom',
-            'custom value',
-        ]);
+        ).toHaveBeenCalledWith(
+            project.launch_path,
+            project.path,
+            true,
+            ['--verbose', '--custom', 'custom value'],
+            [{ name: 'DEMO', value: 'literal = &' }],
+        );
         expect(
             macTerminalMocks.openMacOSTerminalLaunchScript,
         ).toHaveBeenCalledWith('/tmp/godot-launch-test/launch.command');
@@ -1091,6 +1097,10 @@ describe('launchProject', () => {
             launch_with_console: true,
             open_windowed: true,
             launch: {
+                environment: {
+                    variables: [{ name: 'DEMO', value: 'literal = &' }],
+                    skippedDefaults: [],
+                },
                 arguments: [
                     { option: '--verbose', value: '', enabled: true },
                     { option: '--quiet', value: '', enabled: false },
@@ -1116,6 +1126,7 @@ describe('launchProject', () => {
             true,
             project.release.console_path,
             ['--verbose', '--custom', 'custom value'],
+            [{ name: 'DEMO', value: 'literal = &' }],
         );
         expect(childProcessMocks.spawn).not.toHaveBeenCalled();
     });
@@ -1222,6 +1233,10 @@ describe('launchProject', () => {
             launch_with_console: true,
             open_windowed: true,
             launch: {
+                environment: {
+                    variables: [{ name: 'DEMO', value: 'literal = &' }],
+                    skippedDefaults: [],
+                },
                 arguments: [
                     { option: '--verbose', value: '', enabled: true },
                     { option: '--quiet', value: '', enabled: false },
@@ -1242,11 +1257,14 @@ describe('launchProject', () => {
         });
         expect(
             posixTerminalMocks.createPosixTerminalLaunchScript,
-        ).toHaveBeenCalledWith(project.launch_path, project.path, true, 'sh', [
-            '--verbose',
-            '--custom',
-            'custom value',
-        ]);
+        ).toHaveBeenCalledWith(
+            project.launch_path,
+            project.path,
+            true,
+            'sh',
+            ['--verbose', '--custom', 'custom value'],
+            [{ name: 'DEMO', value: 'literal = &' }],
+        );
         expect(terminals.launchEditorScript).toHaveBeenCalledWith(
             project.path,
             '/tmp/godot-launch-test/launch.sh',

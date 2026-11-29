@@ -64,6 +64,50 @@ describe('POSIX terminal launch script', () => {
         );
     });
 
+    it('keeps literal values and arguments inside their own quoted tokens', async () => {
+        await createPosixTerminalLaunchScript(
+            '/editor',
+            '/project',
+            false,
+            'sh',
+            ['--log-file', 'output & logs'],
+            [
+                { name: 'TEXT', value: " £ $HOME ' & " },
+                { name: 'EMPTY', value: '' },
+            ],
+        );
+        const [settingsPath, data, options] = files.writeFile.mock.calls[0];
+        const [, contents] = files.writeFile.mock.calls[1];
+        expect(contents).toContain('ELECTRON_RUN_AS_NODE=1');
+        expect(contents).toContain('project-terminal-launch-helper.js');
+        expect(settingsPath).toBe(
+            path.join('/tmp', 'godot-launch-test', 'environment.json'),
+        );
+        expect(JSON.parse(data)).toEqual({ TEXT: " £ $HOME ' & ", EMPTY: '' });
+        expect(options).toMatchObject({ mode: 0o600, flag: 'wx' });
+        expect(contents).not.toContain('$HOME');
+        expect(contents).toContain(
+            "'/editor' --path '/project' -e '--log-file' 'output & logs'\n",
+        );
+    });
+
+    it('keeps an editor path containing an equals sign distinct from env assignments', async () => {
+        await createPosixTerminalLaunchScript(
+            '/project=demo/editor',
+            '/project=demo',
+            false,
+            'sh',
+            [],
+            [{ name: 'EMPTY', value: '' }],
+        );
+        const [, contents] = files.writeFile.mock.calls[1];
+        expect(contents).toContain('ELECTRON_RUN_AS_NODE=1');
+        expect(contents).toContain('project-terminal-launch-helper.js');
+        expect(contents).toContain(
+            "'/project=demo/editor' --path '/project=demo' -e\n",
+        );
+    });
+
     it('rejects an unavailable editor before allocating a helper', async () => {
         files.access.mockRejectedValue(new Error('Missing editor'));
         await expect(

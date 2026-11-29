@@ -6,7 +6,8 @@
         "keywords": {
             "projectLocationPath": "cartella directory percorso predefinito",
             "settings-project-tags": "etichetta organizzare progetti",
-            "settings-default-godot-arguments": "parametri opzioni flag riga di comando",
+            "settings-default-godot-arguments": "parametri opzioni flag riga di comando Avvio dell’editor",
+            "settings-editor-launch-environment": "env dotnet dotnet_root",
             "editorInstallLocationPath": "cartella directory download percorso",
             "settings-release-cache": "aggiorna ricostruisci svuota versioni",
             "settings-template-storage-official": "posizione directory percorsi",
@@ -38,7 +39,8 @@
     },
     "tabs": {
         "projects": "Progetti",
-        "editorLaunch": "Avvio dell’editor",
+        "editorLaunch": "Argomenti di avvio",
+        "editorEnvironment": "Variabili d’ambiente",
         "installs": "Installazioni dell’editor",
         "commandLine": "Riga di comando",
         "appearance": "Aspetto",
@@ -49,8 +51,12 @@
         "updates": "Aggiornamenti",
         "exportTemplates": "Template di esportazione"
     },
+    "editorEnvironment": {
+        "description": "Imposta le variabili usate all’avvio dell’editor Godot. Puoi sostituirle o ignorarle in Impostazioni del progetto > Variabili d’ambiente.",
+        "defaultsTitle": "Variabili d’ambiente predefinite"
+    },
     "editorLaunch": {
-        "description": "Imposta gli argomenti predefiniti di Godot per tutti i progetti. In Impostazioni del progetto > Avvio puoi sostituirli o disabilitarli per un singolo progetto."
+        "description": "Imposta gli argomenti predefiniti di Godot per tutti i progetti. In Impostazioni del progetto > Argomenti di avvio puoi sostituirli o disabilitarli per un singolo progetto."
     },
     "appearance": {
         "theme": {

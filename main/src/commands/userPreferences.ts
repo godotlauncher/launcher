@@ -1,5 +1,10 @@
-import type { ProjectLaunchArgument, UserPreferences } from '@shared/contracts';
+import type {
+    EditorLaunchVariable,
+    ProjectLaunchArgument,
+    UserPreferences,
+} from '@shared/contracts';
 import { isLinuxCredentialStoragePreference } from '../linux-credential-storage.utils.js';
+import { validateEditorEnvironment } from '../projects/editor-launch-environment.util.js';
 import { normaliseProjectLaunchArguments } from '../projects/project-launch-arguments.util.js';
 import { getDefaultDirs } from '../utils/platform.utils.js';
 import {
@@ -7,6 +12,7 @@ import {
     readPrefsSnapshotFromDisk,
     type StoredUserPreferences,
     updateEditorLaunchArgumentsOnDisk,
+    updateEditorLaunchEnvironmentOnDisk,
     writePrefsToDisk,
 } from '../utils/prefs.utils.js';
 import { isProjectGroupOrder } from '../utils/project-group-order.util.js';
@@ -141,4 +147,18 @@ export async function setEditorLaunchArguments(
         arguments_,
     );
     return arguments_;
+}
+
+/** Saves the editor environment without replacing other preferences.
+ * @param rows - Default environment variables.
+ */
+export async function setEditorLaunchEnvironment(
+    rows: EditorLaunchVariable[],
+): Promise<EditorLaunchVariable[]> {
+    const variables = validateEditorEnvironment(rows, process.platform);
+    await updateEditorLaunchEnvironmentOnDisk(
+        getDefaultDirs().prefsPath,
+        variables,
+    );
+    return variables;
 }

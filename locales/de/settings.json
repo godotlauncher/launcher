@@ -6,7 +6,8 @@
         "keywords": {
             "projectLocationPath": "Ordner Verzeichnis Standardpfad",
             "settings-project-tags": "Schlagwort Etikett Projekte organisieren",
-            "settings-default-godot-arguments": "Parameter Optionen Aufruf Kommandozeile",
+            "settings-default-godot-arguments": "Parameter Optionen Aufruf Kommandozeile Editorstart",
+            "settings-editor-launch-environment": "env dotnet dotnet_root",
             "editorInstallLocationPath": "Ordner Verzeichnis Downloadpfad",
             "settings-release-cache": "neu laden zurücksetzen leeren Versionen",
             "settings-template-storage-official": "Speicherort Verzeichnis Pfad",
@@ -38,7 +39,8 @@
     },
     "tabs": {
         "projects": "Projekte",
-        "editorLaunch": "Editorstart",
+        "editorLaunch": "Startargumente",
+        "editorEnvironment": "Umgebungsvariablen",
         "installs": "Editor-Installationen",
         "commandLine": "Befehlszeile",
         "appearance": "Erscheinungsbild",
@@ -49,8 +51,12 @@
         "updates": "Aktualisierungen",
         "exportTemplates": "Exportvorlagen"
     },
+    "editorEnvironment": {
+        "description": "Lege Umgebungsvariablen für alle Godot-Editorstarts fest. In den Projekteinstellungen unter Umgebungsvariablen kannst du sie überschreiben oder auslassen.",
+        "defaultsTitle": "Standard-Umgebungsvariablen"
+    },
     "editorLaunch": {
-        "description": "Legen Sie die Standardargumente für Godot für alle Projekte fest. Unter Projekteinstellungen > Starten können Sie sie für ein Projekt überschreiben oder deaktivieren."
+        "description": "Legen Sie die Standardargumente für Godot für alle Projekte fest. Unter Projekteinstellungen > Startargumente können Sie sie für ein Projekt überschreiben oder deaktivieren."
     },
     "appearance": {
         "theme": {

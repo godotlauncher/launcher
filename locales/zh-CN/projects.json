@@ -519,6 +519,22 @@
                 "label": "窗口编辑器",
                 "help": "使用 --windowed 启动 Godot。"
             },
+            "environment": {
+                "enabled": "启用变量 {{position}}",
+                "suggestions": "环境变量建议",
+                "dotnetRoot": "Godot .NET 编辑器使用的 .NET 安装路径。",
+                "reference": ".NET 环境变量参考",
+                "title": "环境变量",
+                "help": "用于本地设置。值以明文保存。",
+                "add": "添加变量",
+                "inherited": "继承的变量",
+                "name": "名称",
+                "value": "值",
+                "remove": "移除变量 {{position}}",
+                "invalidName": "请输入以英文字母或下划线开头的唯一名称。后续字符可包含数字。",
+                "invalidValue": "请输入平台限制以内的单行值。",
+                "invalid": "请检查 环境变量和项目启动设置。"
+            },
             "arguments": {
                 "title": "额外的 Godot 参数",
                 "defaultsTitle": "默认 Godot 参数",
@@ -552,7 +568,7 @@
                 "valueSize": "请输入宽度和高度，例如 1440x900。",
                 "reserved": "此选项由 Godot Launcher 管理。请将其移除后继续。",
                 "unsupported": "启动项目编辑器时无法使用此选项。",
-                "invalid": "请在项目设置 > 启动中检查参数。",
+                "invalid": "请在项目设置 > 启动参数中检查参数。",
                 "options": {
                     "alwaysOnTop": "请求将编辑器窗口置于其他窗口之上。",
                     "audioDriver": "选择本次会话的音频后端。",

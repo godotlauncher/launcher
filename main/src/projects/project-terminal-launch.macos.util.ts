@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import path from 'node:path';
+import type { EditorLaunchVariable } from '@shared/contracts';
 import { createPosixTerminalLaunchScript } from './project-terminal-launch.posix.util.js';
 
 /**
@@ -62,12 +63,14 @@ export async function resolveBundleExecutable(
  * @param projectPath - Project directory to open in Godot.
  * @param windowed - Whether to request windowed mode.
  * @param additionalArguments - Literal Godot arguments, in launch order.
+ * @param environment - Validated overrides for the Godot process.
  */
 export async function createMacOSTerminalLaunchScript(
     bundlePath: string,
     projectPath: string,
     windowed: boolean,
     additionalArguments: readonly string[] = [],
+    environment: readonly EditorLaunchVariable[] = [],
 ): Promise<string> {
     const executable = await resolveBundleExecutable(bundlePath);
     return createPosixTerminalLaunchScript(
@@ -76,5 +79,6 @@ export async function createMacOSTerminalLaunchScript(
         windowed,
         'command',
         additionalArguments,
+        environment,
     );
 }

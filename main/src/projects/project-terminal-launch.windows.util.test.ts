@@ -51,7 +51,7 @@ describe('Windows terminal launch', () => {
             '/e:on',
             '/v:off',
             '/c',
-            'start "" "%GODOT_LAUNCH_COMMAND_PROMPT%" /d /e:on /v:off /c launch.bat',
+            'start "" "%GODOT_LAUNCH_COMMAND_PROMPT%" /d /e:on /v:off /c .\\launch.bat',
         ]);
         expect(options).toMatchObject({
             cwd: directory,
@@ -97,6 +97,28 @@ describe('Windows terminal launch', () => {
         const script = mocks.writeFile.mock.calls[0][1];
         expect(script).toContain(' !GODOT_LAUNCH_EXTRA_ARGUMENTS!');
         expect(script).not.toContain(literal);
+    });
+
+    it('passes editor variables as data in the dispatcher environment', async () => {
+        const value = 'café & % ! ^ | =';
+        vi.stubEnv('LAUNCH_TEST', 'old');
+        await launchWindowsTerminal(
+            engine,
+            project,
+            false,
+            undefined,
+            [],
+            [
+                { name: 'launch_test', value },
+                { name: 'LAUNCH_EMPTY', value: '' },
+            ],
+        );
+        const environment = mocks.spawn.mock.calls[0][2].env;
+        expect(environment.launch_test).toBe(value);
+        expect(Object.keys(environment)).not.toContain('LAUNCH_TEST');
+        expect(environment.LAUNCH_EMPTY).toBe('');
+        expect(mocks.writeFile.mock.calls[0][1]).not.toContain(value);
+        expect(process.env.LAUNCH_TEST).toBe('old');
     });
 
     it('uses the registered console basename beside the project editor', async () => {

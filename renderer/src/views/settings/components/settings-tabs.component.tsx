@@ -8,6 +8,7 @@ import {
     Plug,
     RefreshCw,
     SlidersHorizontal,
+    SquareCode,
     Terminal,
     Wrench,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ const settingsTabTestIds: Record<SettingsTab, string> = {
     projects: 'tabProjects',
     installs: 'tabInstalls',
     editorLaunch: 'tabEditorLaunch',
+    editorEnvironment: 'tabEditorEnvironment',
     commandLine: 'tabCommandLine',
     exportTemplates: 'tabExportTemplates',
     appearance: 'tabAppearance',
@@ -35,6 +37,7 @@ const settingsTabIcons = {
     projects: Folder,
     installs: Download,
     editorLaunch: Play,
+    editorEnvironment: SquareCode,
     commandLine: Terminal,
     exportTemplates: FolderArchive,
     appearance: Palette,

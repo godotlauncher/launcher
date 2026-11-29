@@ -5,7 +5,9 @@ import {
     FileOutput,
     GitBranch,
     Pin,
+    Play,
     Settings,
+    SquareCode,
     Terminal,
 } from 'lucide-react';
 import type React from 'react';
@@ -19,9 +21,11 @@ import { useAlerts } from '../../hooks/alerts.hook';
 import { useProjects } from '../../hooks/projects.hook';
 import { useTemplateJobs } from '../export-templates/hooks/template-jobs.hook';
 import { getCreateProjectReleaseKey } from './create-project/create-project.model';
+import { EditorLaunchEnvironment } from './project-settings-drawer/components/editor-launch-environment.component';
 import { PendingChangesIndicator } from './project-settings-drawer/components/pending-changes-indicator.component';
 import { ProjectCodeEditorSection } from './project-settings-drawer/components/project-code-editor-section.component';
 import { ProjectExportTemplatesSection } from './project-settings-drawer/components/project-export-templates-section.component';
+import { ProjectSettingsLaunchArgumentsSection } from './project-settings-drawer/components/project-settings-launch-arguments-section.component';
 import { ProjectSettingsLaunchSection } from './project-settings-drawer/components/project-settings-launch-section.component';
 import { ProjectSettingsProjectSection } from './project-settings-drawer/components/project-settings-project-section.component';
 import { ProjectSettingsSourceControlSection } from './project-settings-drawer/components/project-settings-source-control-section.component';
@@ -43,6 +47,8 @@ const tabs: ProjectSettingsTab[] = [
     'sourceControl',
     'codeEditor',
     'launch',
+    'launchArguments',
+    'environment',
     'exportTemplates',
 ];
 
@@ -51,7 +57,15 @@ const tabIcons = {
     sourceControl: GitBranch,
     codeEditor: Code,
     launch: Terminal,
+    launchArguments: Play,
+    environment: SquareCode,
     exportTemplates: FileOutput,
+};
+
+const tabLabels: Partial<Record<ProjectSettingsTab, string>> = {
+    launchArguments: 'settings:tabs.editorLaunch',
+    environment: 'settings:tabs.editorEnvironment',
+    exportTemplates: 'common:app.navigation.exportTemplates',
 };
 
 /**
@@ -76,6 +90,9 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
         onSetProjectLaunchWithConsole,
         onSetProjectLaunchArguments,
         defaultLaunchArguments,
+        defaultLaunchEnvironment,
+        onSetProjectLaunchEnvironment,
+        platform,
         onInitializeProjectGit,
         getProjectGitIdentity,
         onSetProjectGitIdentity,
@@ -87,6 +104,7 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
         'installs',
         'createProject',
         'exportTemplates',
+        'settings',
     ]);
     const { addAlert, addCustomConfirm } = useAlerts();
     const { settingsSaves, queueProjectEditorRepairs, clearSettingsSave } =
@@ -112,6 +130,7 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
     const savingInBackground = save?.status === 'pending';
     const form = useProjectSettingsForm({
         project,
+        platform,
         open,
         installedReleases,
         getProjectGodotName,
@@ -259,8 +278,10 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
             setActiveTab('project');
             return;
         }
-        if (form.launchArgumentsInvalid) {
-            setActiveTab('launch');
+        if (form.launchArgumentsInvalid || form.environmentInvalid) {
+            setActiveTab(
+                form.launchArgumentsInvalid ? 'launchArguments' : 'environment',
+            );
             return;
         }
         submitting.current = true;
@@ -376,6 +397,14 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                 );
                 form.acceptLaunchArguments(current);
             }
+            if (form.environmentChanged) {
+                current = await onSetProjectLaunchEnvironment(
+                    current.path,
+                    form.environmentVariables,
+                    form.environment.skippedDefaults,
+                );
+                form.acceptEnvironment(current);
+            }
             if (tags.changed) await tags.submit();
             clearSettingsSave(project.path);
             if (gitDirty) setActiveTab('sourceControl');
@@ -420,6 +449,7 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
         form.hasWindowedChanges ||
         form.hasLaunchWithConsoleChanges ||
         form.hasLaunchArgumentChanges ||
+        form.environmentChanged ||
         templatesDirty ||
         tags.changed;
     const pendingTabs: Record<ProjectSettingsTab, boolean> = {
@@ -427,10 +457,9 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
             form.hasRenameChanges || form.hasReleaseChanges || tags.changed,
         sourceControl: gitDirty,
         codeEditor: form.hasCodeEditorChanges,
-        launch:
-            form.hasWindowedChanges ||
-            form.hasLaunchWithConsoleChanges ||
-            form.hasLaunchArgumentChanges,
+        launch: form.hasWindowedChanges || form.hasLaunchWithConsoleChanges,
+        launchArguments: form.hasLaunchArgumentChanges,
+        environment: form.environmentChanged,
         exportTemplates: templatesDirty,
     };
     const title = project
@@ -441,6 +470,7 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
         !changed ||
         !form.name.trim() ||
         form.launchArgumentsInvalid ||
+        form.environmentInvalid ||
         isSubmitting ||
         templateBusy ||
         form.loadingGodotName;
@@ -505,10 +535,7 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                         }}
                         items={tabs.map((tab) => ({
                             value: tab,
-                            label:
-                                tab === 'exportTemplates'
-                                    ? t('common:app.navigation.exportTemplates')
-                                    : t(`editProject.tabs.${tab}`),
+                            label: t(tabLabels[tab] ?? `editProject.tabs.${tab}`),
                             icon: tabIcons[tab],
                             testId: `tabProjectSettings_${tab}`,
                             trailing: pendingTabs[tab] ? (
@@ -710,22 +737,35 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                                         form.hasLaunchWithConsoleChanges
                                     }
                                     disabled={isSubmitting}
-                                    argumentRows={form.launchArgumentRows}
-                                    defaultArguments={defaultLaunchArguments}
-                                    skippedDefaults={form.skippedDefaults}
-                                    onSkippedDefaultsChange={
-                                        form.setSkippedDefaults
-                                    }
-                                    argumentsChanged={
-                                        form.hasLaunchArgumentChanges
-                                    }
-                                    onArgumentRowsChange={
-                                        form.changeLaunchArgumentRows
-                                    }
                                     onWindowedChange={form.changeWindowed}
                                     onLaunchWithConsoleChange={
                                         form.changeLaunchWithConsole
                                     }
+                                />
+                            )}
+                            {activeTab === 'launchArguments' && (
+                                <ProjectSettingsLaunchArgumentsSection
+                                    t={t}
+                                    rows={form.launchArgumentRows}
+                                    defaults={defaultLaunchArguments}
+                                    skippedDefaults={form.skippedDefaults}
+                                    onSkippedDefaultsChange={
+                                        form.setSkippedDefaults
+                                    }
+                                    onChange={form.changeLaunchArgumentRows}
+                                    changed={form.hasLaunchArgumentChanges}
+                                    disabled={isSubmitting}
+                                />
+                            )}
+                            {activeTab === 'environment' && (
+                                <EditorLaunchEnvironment
+                                    t={t}
+                                    changed={form.environmentChanged}
+                                    draft={form.environment}
+                                    onChange={form.setEnvironmentDraft}
+                                    platform={platform}
+                                    disabled={isSubmitting}
+                                    defaults={defaultLaunchEnvironment}
                                 />
                             )}
                         </fieldset>

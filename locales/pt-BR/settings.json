@@ -6,7 +6,8 @@
         "keywords": {
             "projectLocationPath": "pasta diretório caminho padrão",
             "settings-project-tags": "etiqueta organizar projetos",
-            "settings-default-godot-arguments": "opções parâmetros flags linha de comando",
+            "settings-default-godot-arguments": "opções parâmetros flags linha de comando Inicialização do editor",
+            "settings-editor-launch-environment": "env dotnet dotnet_root",
             "editorInstallLocationPath": "pasta diretório downloads caminho",
             "settings-release-cache": "atualizar reconstruir limpar versões",
             "settings-template-storage-official": "localização diretório caminhos",
@@ -38,7 +39,8 @@
     },
     "tabs": {
         "projects": "Projetos",
-        "editorLaunch": "Inicialização do editor",
+        "editorLaunch": "Argumentos de inicialização",
+        "editorEnvironment": "Variáveis de ambiente",
         "installs": "Instalações do editor",
         "commandLine": "Linha de comando",
         "appearance": "Aparência",
@@ -49,8 +51,12 @@
         "updates": "Atualizações",
         "exportTemplates": "Modelos de exportação"
     },
+    "editorEnvironment": {
+        "description": "Defina as variáveis usadas ao iniciar o editor Godot. Você pode substituí-las ou ignorá-las em Configurações do projeto > Variáveis de ambiente.",
+        "defaultsTitle": "Variáveis de ambiente padrão"
+    },
     "editorLaunch": {
-        "description": "Defina os argumentos padrão do Godot para todos os projetos. Você pode substituí-los ou desativá-los para um projeto em Configurações do projeto > Inicialização."
+        "description": "Defina os argumentos padrão do Godot para todos os projetos. Você pode substituí-los ou desativá-los para um projeto em Configurações do projeto > Argumentos de inicialização."
     },
     "appearance": {
         "theme": {

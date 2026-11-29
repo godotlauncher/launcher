@@ -519,6 +519,22 @@
                 "label": "Pencereli düzenleyici",
                 "help": "Godot'u --windowed ile başlatın."
             },
+            "environment": {
+                "enabled": "{{position}} numaralı değişkeni etkinleştir",
+                "suggestions": "Ortam değişkeni önerileri",
+                "dotnetRoot": "Godot .NET editörünün kullandığı .NET kurulumunun yolu.",
+                "reference": ".NET ortam değişkenleri başvurusu",
+                "title": "Ortam değişkenleri",
+                "help": "Yerel ayarlar içindir. Değerler düz metin olarak saklanır.",
+                "add": "Değişken ekle",
+                "inherited": "Devralınan değişkenler",
+                "name": "Ad",
+                "value": "Değer",
+                "remove": "{{position}} numaralı değişkeni kaldır",
+                "invalidName": "Harf veya alt çizgiyle başlayan benzersiz bir ad girin. Sonrasında rakam da kullanabilirsiniz.",
+                "invalidValue": "Platform sınırını aşmayan tek satırlık bir değer girin.",
+                "invalid": "Ortam değişkenlerini ve projenin başlatma ayarlarını kontrol edin."
+            },
             "arguments": {
                 "title": "Ek Godot argümanları",
                 "defaultsTitle": "Varsayılan Godot argümanları",
@@ -552,7 +568,7 @@
                 "valueSize": "Genişliği ve yüksekliği girin, örneğin 1440x900.",
                 "reserved": "Bu seçeneği Godot Launcher yönetir. Devam etmek için kaldırın.",
                 "unsupported": "Bu seçenek proje düzenleyicisini başlatırken kullanılamaz.",
-                "invalid": "Proje Ayarları > Başlatma bölümündeki argümanları kontrol edin.",
+                "invalid": "Proje Ayarları > Başlatma argümanları bölümündeki argümanları kontrol edin.",
                 "options": {
                     "alwaysOnTop": "Düzenleyiciyi diğer pencerelerin üstünde tut.",
                     "audioDriver": "Bu oturum için ses altyapısını seç.",

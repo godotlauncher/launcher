@@ -519,6 +519,22 @@
                 "label": "ウィンドウ表示で編集",
                 "help": "Godot を --windowed で起動します。"
             },
+            "environment": {
+                "enabled": "変数 {{position}} を有効にする",
+                "suggestions": "環境変数の候補",
+                "dotnetRoot": "Godot .NET エディターが使用する .NET のインストール先です。",
+                "reference": ".NET 環境変数リファレンス",
+                "title": "環境変数",
+                "help": "ローカル設定用です。値はプレーンテキストで保存されます。",
+                "add": "変数を追加",
+                "inherited": "継承した変数",
+                "name": "名前",
+                "value": "値",
+                "remove": "変数 {{position}} を削除",
+                "invalidName": "英字またはアンダースコアで始まる、重複しない名前を入力してください。2文字目以降は数字も使えます。",
+                "invalidValue": "プラットフォームの制限内で、1行の値を入力してください。",
+                "invalid": "環境変数とプロジェクトの起動設定を確認してください。"
+            },
             "arguments": {
                 "title": "Godot の追加引数",
                 "defaultsTitle": "Godot の既定の引数",
@@ -552,7 +568,7 @@
                 "valueSize": "幅と高さを入力してください（例 1440x900）。",
                 "reserved": "このオプションは Godot Launcher が管理しています。続行するには削除してください。",
                 "unsupported": "このオプションはプロジェクトのエディター起動時には使えません。",
-                "invalid": "プロジェクト設定 > 起動で引数を確認してください。",
+                "invalid": "プロジェクト設定 > 起動引数で引数を確認してください。",
                 "options": {
                     "alwaysOnTop": "エディターを他のウィンドウより手前に表示するよう要求します。",
                     "audioDriver": "このセッションで使用するオーディオバックエンドを選択します。",

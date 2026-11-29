@@ -2,7 +2,9 @@ import { spawn } from 'node:child_process';
 import { constants } from 'node:fs';
 import { access, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import type { EditorLaunchVariable } from '@shared/contracts';
 import { app } from 'electron';
+import { applyEditorEnvironment } from './editor-launch-environment.util.js';
 
 /**
  * Checks that a Windows executable is a readable file, following project links.
@@ -33,6 +35,7 @@ function quoteWindowsArgument(value: string): string {
  * @param windowed - Whether to request windowed mode.
  * @param consolePath - Optional registered console executable whose project-local copy is preferred.
  * @param additionalArguments - Literal Godot arguments, in launch order.
+ * @param overrides - Validated editor environment overrides.
  */
 export async function launchWindowsTerminal(
     launchPath: string,
@@ -40,6 +43,7 @@ export async function launchWindowsTerminal(
     windowed: boolean,
     consolePath?: string,
     additionalArguments: readonly string[] = [],
+    overrides: readonly EditorLaunchVariable[] = [],
 ): Promise<void> {
     const systemDirectory = process.env.SystemRoot;
     if (!systemDirectory || !path.win32.isAbsolute(systemDirectory))
@@ -122,7 +126,7 @@ export async function launchWindowsTerminal(
         'endlocal & del "%~f0" & rmdir "%~dp0" & exit /b %GODOT_LAUNCH_EXIT_CODE%',
         '',
     ].join('\r\n');
-    const environment = { ...process.env };
+    const environment = applyEditorEnvironment(process.env, overrides, 'win32');
     const launchValues = {
         GODOT_LAUNCH_COMMAND_PROMPT: commandPrompt,
         GODOT_LAUNCH_EXECUTABLE: executable,
@@ -151,7 +155,7 @@ export async function launchWindowsTerminal(
                     '/e:on',
                     '/v:off',
                     '/c',
-                    'start "" "%GODOT_LAUNCH_COMMAND_PROMPT%" /d /e:on /v:off /c launch.bat',
+                    'start "" "%GODOT_LAUNCH_COMMAND_PROMPT%" /d /e:on /v:off /c .\\launch.bat',
                 ],
                 {
                     cwd: directory,
