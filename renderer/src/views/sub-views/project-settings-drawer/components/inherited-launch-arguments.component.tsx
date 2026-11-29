@@ -1,7 +1,7 @@
 import type { ProjectLaunchArgument } from '@shared/contracts';
 import type { TFunction } from 'i18next';
-import { getGodotLaunchOptionName } from '../../../../../../main/src/projects/godot-launch-options.catalogue';
-import { readProjectLaunchArguments } from '../../../../../../main/src/projects/project-launch-arguments.util';
+import { getGodotLaunchOptionName } from '#launch/godot-launch-options.catalogue';
+import { readProjectLaunchArguments } from '#launch/project-launch-arguments.util';
 import { Switch } from '../../../../components/ui/switch.component';
 
 type InheritedLaunchArgumentsProps = {

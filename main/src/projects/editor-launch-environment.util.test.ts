@@ -1,11 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import {
+    readInheritedEditorEnvironment,
+    validateEditorEnvironment,
+} from '#launch/editor-launch-environment.util';
+import {
     applyEditorEnvironment,
     resolveEditorEnvironment,
-    validateEditorEnvironment,
 } from './editor-launch-environment.util.js';
 
 describe('Godot editor environment', () => {
+    it('shows usable inherited defaults even if other saved rows are malformed', () => {
+        expect(readInheritedEditorEnvironment({}, 'win32')).toEqual([]);
+        expect(readInheritedEditorEnvironment(null, 'win32')).toEqual([]);
+        expect(
+            readInheritedEditorEnvironment(
+                [
+                    null,
+                    { name: 'MISSING_VALUE' },
+                    { name: 'PATH', value: 'shown' },
+                    { name: 'Path', value: 'duplicate' },
+                    { name: 'DISABLED', value: 'hidden', enabled: false },
+                    { name: 'BAD_STATE', value: 'hidden', enabled: 'false' },
+                ],
+                'win32',
+            ),
+        ).toEqual([{ name: 'PATH', value: 'shown' }]);
+    });
     it('retains disabled rows while applying only enabled variables', () => {
         const defaults = [
             { name: 'DEMO', value: 'global' },

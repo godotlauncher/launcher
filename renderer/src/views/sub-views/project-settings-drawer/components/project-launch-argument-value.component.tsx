@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import { useId, useState } from 'react';
-import { getGodotLaunchOption } from '../../../../../../main/src/projects/godot-launch-options.catalogue';
-import { projectLaunchValueError } from '../../../../../../main/src/projects/project-launch-arguments.util';
+import { getGodotLaunchOption } from '#launch/godot-launch-options.catalogue';
+import { projectLaunchValueError } from '#launch/project-launch-arguments.util';
 import type { ProjectLaunchArgumentRow } from '../hooks/project-settings-form.hook';
 
 type ProjectLaunchArgumentValueProps = {

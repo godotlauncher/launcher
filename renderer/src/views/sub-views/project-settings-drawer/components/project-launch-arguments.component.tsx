@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
     GODOT_COMMAND_LINE_REFERENCE,
     getGodotLaunchOption,
-} from '../../../../../../main/src/projects/godot-launch-options.catalogue';
+} from '#launch/godot-launch-options.catalogue';
 import { Switch } from '../../../../components/ui/switch.component';
 import { useAppNavigation } from '../../../../hooks/app-navigation.hook';
 import type { ProjectLaunchArgumentRow } from '../hooks/project-settings-form.hook';

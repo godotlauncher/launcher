@@ -3,9 +3,9 @@ import type {
     ProjectLaunchArgument,
     UserPreferences,
 } from '@shared/contracts';
+import { validateEditorEnvironment } from '#launch/editor-launch-environment.util';
+import { normaliseProjectLaunchArguments } from '#launch/project-launch-arguments.util';
 import { isLinuxCredentialStoragePreference } from '../linux-credential-storage.utils.js';
-import { validateEditorEnvironment } from '../projects/editor-launch-environment.util.js';
-import { normaliseProjectLaunchArguments } from '../projects/project-launch-arguments.util.js';
 import { getDefaultDirs } from '../utils/platform.utils.js';
 import {
     getDefaultPrefs,

@@ -33,6 +33,14 @@ import type {
 import { app } from 'electron';
 import logger from 'electron-log';
 import {
+    validateEditorEnvironment,
+    validateSkippedEnvironment,
+} from '#launch/editor-launch-environment.util';
+import {
+    normaliseProjectLaunchArguments,
+    normaliseSkippedLaunchArguments,
+} from '#launch/project-launch-arguments.util';
+import {
     checkAndUpdateProjectHealth,
     checkAndUpdateProjects,
     checkProjectHealth,
@@ -60,11 +68,7 @@ import {
 } from '../utils/godotProject.utils.js';
 import { writeProjectLauncherConfig } from '../utils/projectLauncherConfig.utils.js';
 import { ipcSendToMainWindowSync } from '../utils.js';
-import {
-    resolveEditorEnvironment,
-    validateEditorEnvironment,
-    validateSkippedEnvironment,
-} from './editor-launch-environment.util.js';
+import { resolveEditorEnvironment } from './editor-launch-environment.util.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ProjectCreationService } from './project-creation.service.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
@@ -76,11 +80,7 @@ import { ProjectGitService } from './project-git.service.js';
 import { ProjectImportService } from './project-import.service.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ProjectLaunchService } from './project-launch.service.js';
-import {
-    normaliseProjectLaunchArguments,
-    normaliseSkippedLaunchArguments,
-    resolveProjectLaunchArguments,
-} from './project-launch-arguments.util.js';
+import { resolveProjectLaunchArguments } from './project-launch-arguments.util.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ProjectPublicationService } from './project-publication.service.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata

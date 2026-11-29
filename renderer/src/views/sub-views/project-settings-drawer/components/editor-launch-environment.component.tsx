@@ -7,7 +7,8 @@ import {
     isEditorEnvironmentName,
     isEditorEnvironmentValue,
     readEditorEnvironment,
-} from '../../../../../../main/src/projects/editor-launch-environment.util';
+    readInheritedEditorEnvironment,
+} from '#launch/editor-launch-environment.util';
 import { Switch } from '../../../../components/ui/switch.component';
 import { useAppNavigation } from '../../../../hooks/app-navigation.hook';
 import { LaunchNameInput } from './launch-name-input.component';
@@ -73,7 +74,7 @@ export function EditorLaunchEnvironment({
         field: 'name' | 'value';
     }>();
     const idPrefix = useId();
-    const inherited = defaults?.filter((row) => row.enabled !== false) ?? [];
+    const inherited = readInheritedEditorEnvironment(defaults, platform);
     const activeKeys = new Set(
         rows
             .filter((row) => row.enabled !== false)

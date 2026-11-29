@@ -2,8 +2,8 @@ import type { TFunction } from 'i18next';
 import {
     GODOT_LAUNCH_OPTIONS,
     getGodotLaunchOption,
-} from '../../../../../../main/src/projects/godot-launch-options.catalogue';
-import { projectLaunchOptionError } from '../../../../../../main/src/projects/project-launch-arguments.util';
+} from '#launch/godot-launch-options.catalogue';
+import { projectLaunchOptionError } from '#launch/project-launch-arguments.util';
 import type { ProjectLaunchArgumentRow } from '../hooks/project-settings-form.hook';
 import { LaunchNameInput } from './launch-name-input.component';
 

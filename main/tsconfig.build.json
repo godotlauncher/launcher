@@ -1,4 +1,6 @@
 {
     "extends": "./tsconfig.json",
+    "compilerOptions": { "tsBuildInfoFile": "../dist-electron/.main.tsbuildinfo" },
+    "references": [{ "path": "../shared/tsconfig.build.json" }],
     "exclude": ["**/*.test.ts"]
 }

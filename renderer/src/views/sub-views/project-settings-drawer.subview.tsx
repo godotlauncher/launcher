@@ -535,7 +535,9 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                         }}
                         items={tabs.map((tab) => ({
                             value: tab,
-                            label: t(tabLabels[tab] ?? `editProject.tabs.${tab}`),
+                            label: t(
+                                tabLabels[tab] ?? `editProject.tabs.${tab}`,
+                            ),
                             icon: tabIcons[tab],
                             testId: `tabProjectSettings_${tab}`,
                             trailing: pendingTabs[tab] ? (

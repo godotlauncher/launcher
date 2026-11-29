@@ -185,7 +185,7 @@ export class ProjectLaunchService {
             }
         } else if (process.platform === 'darwin') {
             const environmentArguments = environment.flatMap(
-                ({ name, value }) => ['--env', name + '=' + value],
+                ({ name, value }) => ['--env', `${name}=${value}`],
             );
             editor = spawn(
                 'open',

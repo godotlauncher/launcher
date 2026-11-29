@@ -1,7 +1,7 @@
 import type { EditorLaunchVariable } from '@shared/contracts';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { hasInvalidEditorEnvironment } from '../../../../../main/src/projects/editor-launch-environment.util';
+import { hasInvalidEditorEnvironment } from '#launch/editor-launch-environment.util';
 import { SettingsSection } from '../../../components/settings/settings-section.component';
 import {
     createEditorEnvironmentRows,
@@ -44,7 +44,8 @@ export function EditorEnvironmentSettingsPanel({
         ...(enabled === false ? { enabled } : {}),
     }));
     const changed =
-        JSON.stringify(variables) !== JSON.stringify(defaults ?? []);
+        JSON.stringify(variables) !==
+        JSON.stringify(defaults === undefined ? [] : defaults);
 
     /** Persists the saved global environment. */
     async function save() {

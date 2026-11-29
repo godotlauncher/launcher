@@ -1,7 +1,7 @@
 import type { ProjectLaunchArgument } from '@shared/contracts';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { projectLaunchArgumentError } from '../../../../../main/src/projects/project-launch-arguments.util';
+import { projectLaunchArgumentError } from '#launch/project-launch-arguments.util';
 import { SettingsSection } from '../../../components/settings/settings-section.component';
 import { ProjectLaunchArguments } from '../../sub-views/project-settings-drawer/components/project-launch-arguments.component';
 import { createLaunchArgumentRows } from '../../sub-views/project-settings-drawer/hooks/project-settings-form.hook';
@@ -37,7 +37,8 @@ export function EditorLaunchSettingsPanel({
         enabled,
     }));
     const changed =
-        JSON.stringify(arguments_) !== JSON.stringify(defaults ?? []);
+        JSON.stringify(arguments_) !==
+        JSON.stringify(defaults === undefined ? [] : defaults);
     const invalid = arguments_.some(projectLaunchArgumentError);
 
     /** Persists the draft and reads the normalised arguments from preferences. */

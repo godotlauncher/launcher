@@ -7,8 +7,8 @@ import {
     projectLaunchOptionError,
     projectLaunchValueError,
     readSkippedLaunchArguments,
-    resolveProjectLaunchArguments,
-} from './project-launch-arguments.util.js';
+} from '#launch/project-launch-arguments.util';
+import { resolveProjectLaunchArguments } from './project-launch-arguments.util.js';
 
 /**
  * Builds a draft with a default enabled state.

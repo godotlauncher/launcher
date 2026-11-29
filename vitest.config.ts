@@ -3,16 +3,18 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-const contractsRoot = fileURLToPath(
-    new URL('./shared/src/contracts', import.meta.url),
-);
-
 export default defineConfig({
     resolve: {
         alias: [
             {
+                find: '#launch',
+                replacement: fileURLToPath(new URL('./shared/src/launch', import.meta.url)),
+            },
+            {
                 find: '@shared/contracts',
-                replacement: `${contractsRoot}/index.d.ts`,
+                replacement: fileURLToPath(
+                    new URL('./shared/src/contracts/index.d.ts', import.meta.url),
+                ),
             },
         ],
     },

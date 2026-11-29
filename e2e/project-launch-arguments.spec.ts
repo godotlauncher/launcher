@@ -18,13 +18,21 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
         ...SAMPLE_PROJECTS[0],
         name: 'Launch Arguments',
         path: projectPath,
-        launch: { skippedDefaultArguments: 'invalid saved value' },
+        launch: {
+            skippedDefaultArguments: 'invalid saved value',
+            environment: { variables: null, skippedDefaults: [] },
+        },
     };
     const projectsFile = path.join(fixtureHome, '.gd-launcher', 'projects.json');
     const prefsFile = path.join(fixtureHome, '.gd-launcher', 'prefs.json');
     await fs.writeFile(projectsFile, JSON.stringify([project]));
     const fixturePrefs = JSON.parse(await fs.readFile(prefsFile, 'utf8'));
-    await fs.writeFile(prefsFile, JSON.stringify({ ...fixturePrefs, language: 'it' }));
+    await fs.writeFile(prefsFile, JSON.stringify({
+        ...fixturePrefs,
+        language: 'it',
+        editor_launch_arguments: null,
+        editor_launch_environment: null,
+    }));
     const env = Object.fromEntries(
         Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
     );
@@ -48,6 +56,12 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
         await expect(settings.getByRole('heading', { name: 'Launch Arguments', exact: true })).toBeVisible();
         await expect(settings.getByText(/In Project Settings > Launch Arguments, you can override or disable them/)).toBeVisible();
         await expect(save).toBeDisabled();
+        await settings.getByRole('button', { name: 'Remove argument 1' }).click();
+        await expect(save).toBeEnabled();
+        await save.click();
+        await expect.poll(async () =>
+            JSON.parse(await fs.readFile(prefsFile, 'utf8')).editor_launch_arguments,
+        ).toEqual([]);
         await settings.getByRole('button', { name: 'Add argument' }).click();
         await expect(save).toBeDisabled();
         await settings.getByRole('combobox', { name: 'Option 1', exact: true }).fill('--quiet');
@@ -76,6 +90,12 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
         await expect(settings.getByRole('heading', { name: 'Environment Variables', exact: true })).toBeVisible();
         await expect(settings.getByRole('button', { name: 'Add argument' })).toBeHidden();
         await expect(save).toBeDisabled();
+        await settings.getByRole('button', { name: 'Remove variable 1' }).click();
+        await expect(save).toBeEnabled();
+        await save.click();
+        await expect.poll(async () =>
+            JSON.parse(await fs.readFile(prefsFile, 'utf8')).editor_launch_environment,
+        ).toEqual([]);
         const addVariable = settings.getByRole('button', { name: 'Add variable' });
         await addVariable.click();
         await expect(save).toBeDisabled();
@@ -122,11 +142,25 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
         await expect(drawer.getByRole('checkbox', { name: 'Windowed editor' })).toBeVisible();
         await expect(drawer.getByRole('button', { name: 'Add argument' })).toBeHidden();
         await expect(drawer.getByRole('button', { name: 'Add variable' })).toBeHidden();
+        const update = drawer.getByRole('button', { name: 'Update', exact: true });
+        await projectEnvironment.click();
+        await expect(update).toBeDisabled();
+        await drawer.getByRole('button', { name: 'Remove variable 1' }).click();
+        await expect(update).toBeEnabled();
+        await update.click();
+        await expect(drawer).toBeHidden();
+        await expect.poll(async () => {
+            const [saved] = JSON.parse(await fs.readFile(projectsFile, 'utf8'));
+            return saved.launch;
+        }).toMatchObject({
+            skippedDefaultArguments: [],
+            environment: { variables: [], skippedDefaults: [] },
+        });
+        await page.getByTestId('btnProjectSettings').click();
         await projectArguments.click();
         const quiet = drawer.getByRole('switch', { name: 'Use default --quiet for this project' });
         await expect(quiet).toBeChecked();
-        const update = drawer.getByRole('button', { name: 'Update', exact: true });
-        await expect(update).toBeEnabled();
+        await expect(update).toBeDisabled();
         await quiet.uncheck();
         const add = drawer.getByRole('button', { name: 'Add argument' });
         await add.click();

@@ -12,12 +12,12 @@ import {
     editorEnvironmentKey,
     hasInvalidEditorEnvironment,
     isEditorEnvironmentName,
-} from '../../../../../../main/src/projects/editor-launch-environment.util';
+} from '#launch/editor-launch-environment.util';
 import {
     projectLaunchArgumentError,
     readProjectLaunchArguments,
     readSkippedLaunchArguments,
-} from '../../../../../../main/src/projects/project-launch-arguments.util';
+} from '#launch/project-launch-arguments.util';
 import { useCodeEditorIntegrations } from '../../../../hooks/code-editor-integrations.hook';
 import type { ProjectSettingsSave } from '../../../../hooks/project-settings-save.types';
 import { useRelease } from '../../../../hooks/release.hook';
@@ -387,9 +387,11 @@ export function useProjectSettingsForm({
         environmentVariables,
         platform,
     );
+    const { variables: savedEnvironmentVariables = [] } =
+        savedEnvironment ?? {};
     const environmentChanged =
         JSON.stringify(environmentVariables) !==
-            JSON.stringify(savedEnvironment?.variables ?? []) ||
+            JSON.stringify(savedEnvironmentVariables) ||
         environment.skippedDefaults.length !==
             savedEnvironmentDraft.skippedDefaults.length ||
         environment.skippedDefaults.some(
