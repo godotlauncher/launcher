@@ -25,6 +25,7 @@ import { EditorLaunchEnvironment } from './project-settings-drawer/components/ed
 import { PendingChangesIndicator } from './project-settings-drawer/components/pending-changes-indicator.component';
 import { ProjectCodeEditorSection } from './project-settings-drawer/components/project-code-editor-section.component';
 import { ProjectExportTemplatesSection } from './project-settings-drawer/components/project-export-templates-section.component';
+import { ProjectLspSettings } from './project-settings-drawer/components/project-lsp-settings.component';
 import { ProjectSettingsLaunchArgumentsSection } from './project-settings-drawer/components/project-settings-launch-arguments-section.component';
 import { ProjectSettingsLaunchSection } from './project-settings-drawer/components/project-settings-launch-section.component';
 import { ProjectSettingsProjectSection } from './project-settings-drawer/components/project-settings-project-section.component';
@@ -107,8 +108,12 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
         'settings',
     ]);
     const { addAlert, addCustomConfirm } = useAlerts();
-    const { settingsSaves, queueProjectEditorRepairs, clearSettingsSave } =
-        useProjects();
+    const {
+        settingsSaves,
+        queueProjectEditorRepairs,
+        clearSettingsSave,
+        setProjectLspPreference,
+    } = useProjects();
     const [activeTab, setActiveTab] = useState<ProjectSettingsTab>('project');
     const activeProjectPathRef = useRef<string | null>(null);
     const [savingLocally, setSavingLocally] = useState(false);
@@ -284,6 +289,10 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
             );
             return;
         }
+        if (form.lspInvalid) {
+            setActiveTab('codeEditor');
+            return;
+        }
         submitting.current = true;
         const session = form.sessionRef.current;
         setSavingLocally(true);
@@ -405,6 +414,13 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                 );
                 form.acceptEnvironment(current);
             }
+            if (form.lspChanged) {
+                current = await setProjectLspPreference(
+                    current.path,
+                    form.lspPreference,
+                );
+                form.acceptLsp(current.codeEditorLsp);
+            }
             if (tags.changed) await tags.submit();
             clearSettingsSave(project.path);
             if (gitDirty) setActiveTab('sourceControl');
@@ -445,6 +461,7 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
     const changed =
         form.hasRenameChanges ||
         form.hasCodeEditorChanges ||
+        form.lspChanged ||
         form.hasReleaseChanges ||
         form.hasWindowedChanges ||
         form.hasLaunchWithConsoleChanges ||
@@ -456,7 +473,7 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
         project:
             form.hasRenameChanges || form.hasReleaseChanges || tags.changed,
         sourceControl: gitDirty,
-        codeEditor: form.hasCodeEditorChanges,
+        codeEditor: form.hasCodeEditorChanges || form.lspChanged,
         launch: form.hasWindowedChanges || form.hasLaunchWithConsoleChanges,
         launchArguments: form.hasLaunchArgumentChanges,
         environment: form.environmentChanged,
@@ -471,6 +488,7 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
         !form.name.trim() ||
         form.launchArgumentsInvalid ||
         form.environmentInvalid ||
+        form.lspInvalid ||
         isSubmitting ||
         templateBusy ||
         form.loadingGodotName;
@@ -683,7 +701,10 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                                 <ProjectCodeEditorSection
                                     t={t}
                                     codeEditorId={form.codeEditorId}
-                                    changed={form.hasCodeEditorChanges}
+                                    changed={
+                                        form.hasCodeEditorChanges ||
+                                        form.lspChanged
+                                    }
                                     settings={form.codeEditorSettings}
                                     loading={form.loadingCodeEditors}
                                     loadFailed={form.codeEditorLoadFailed}
@@ -695,7 +716,23 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                                     }
                                     onChange={form.changeCodeEditor}
                                     onResetConfig={resetCodeEditorConfig}
-                                />
+                                >
+                                    <ProjectLspSettings
+                                        mode={form.lspMode}
+                                        port={form.lspPort}
+                                        invalid={form.lspPortInvalid}
+                                        supportedEditor={
+                                            form.lspEditorAvailable
+                                        }
+                                        disabled={
+                                            !project?.valid ||
+                                            isSubmitting ||
+                                            form.loadingCodeEditors
+                                        }
+                                        onModeChange={form.setLspMode}
+                                        onPortChange={form.setLspPort}
+                                    />
+                                </ProjectCodeEditorSection>
                             )}
                             {open && templatesVisited && project && (
                                 <div

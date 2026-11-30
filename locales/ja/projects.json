@@ -602,12 +602,24 @@
         },
         "codeEditor": {
             "title": "コードエディター",
-            "help": "このプロジェクトで使用するコードエディターを選択します。",
             "none": "なし",
             "disabled": "無効",
             "notFound": "見つかりません",
             "loading": "コードエディターを読み込んでいます...",
             "loadFailed": "コードエディターを読み込めませんでした。",
+            "lsp": {
+                "label": "GDScript 言語サーバー",
+                "default": "既定",
+                "automatic": "自動",
+                "manual": "手動",
+                "defaultHelp": "現在の言語サーバー設定を維持します。",
+                "automaticHelp": "このプロジェクトには自動で選ばれたポートを使用します。",
+                "manualHelp": "このプロジェクトには固定ポートを使用します。",
+                "unsupportedEditor": "ここでポートを管理するには、利用可能な Visual Studio Code または VSCodium を選択してください。",
+                "port": "LSP ポート",
+                "portRequired": "LSP ポートは必須です。",
+                "invalidPort": "1 から 65535 までの整数を入力してください。"
+            },
             "resetConfig": {
                 "label": "設定をリセット",
                 "confirmTitle": "{{editor}} の設定をリセットしますか？",

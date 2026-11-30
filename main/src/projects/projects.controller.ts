@@ -18,6 +18,7 @@ import type {
     ProjectEditorSelection,
     ProjectEditorSelectionExpectation,
     ProjectLaunchArgument,
+    ProjectLspPreference,
     ProjectPublicationRecoveryAction,
     ProjectsBridge,
     RemoteProjectImportRequest,
@@ -425,6 +426,15 @@ export class ProjectsController implements ProjectsBridge {
             variables,
             skippedDefaults,
         );
+    }
+
+    /** Saves the project's language server preference.
+     * @param path - Exact project path.
+     * @param preference - Language server mode and optional fixed port.
+     */
+    @ProjectsHandler('setProjectLspPreference')
+    setProjectLspPreference(path: string, preference: ProjectLspPreference) {
+        return this.projects.setProjectLspPreference(path, preference);
     }
 
     /**

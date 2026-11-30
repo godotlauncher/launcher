@@ -22,6 +22,7 @@ import type {
     ProjectEditorSelectionExpectation,
     ProjectGitIdentityResult,
     ProjectLaunchArgument,
+    ProjectLspPreference,
     ProjectPublicationRecoveryAction,
     RemoteProjectImportRequest,
     RenameProjectOptions,
@@ -40,6 +41,7 @@ import {
     normaliseProjectLaunchArguments,
     normaliseSkippedLaunchArguments,
 } from '#launch/project-launch-arguments.util';
+import { isProjectLspPort } from '#launch/project-lsp-port.util';
 import {
     checkAndUpdateProjectHealth,
     checkAndUpdateProjects,
@@ -712,6 +714,39 @@ export class ProjectsService {
                 project.path === path
                     ? { ...project, launch: { ...project.launch, environment } }
                     : project,
+            ),
+        );
+        const updated = projects.find((project) => project.path === path);
+        if (!updated) throw new Error('Project not found');
+        publishProjectUpdates(projects);
+        return updated;
+    }
+
+    /** Saves the language server preference for a single project.
+     * @param path - Exact project path.
+     * @param preference - Language server mode and optional fixed port.
+     */
+    async setProjectLspPreference(
+        path: string,
+        preference: ProjectLspPreference,
+    ) {
+        const mode = preference?.mode;
+        if (mode !== 'default' && mode !== 'automatic' && mode !== 'manual') {
+            throw new Error('Invalid language server mode');
+        }
+        if (
+            preference.mode === 'manual' &&
+            !isProjectLspPort(preference.port)
+        ) {
+            throw new Error('Invalid language server port');
+        }
+        const codeEditorLsp: ProjectLspPreference =
+            preference.mode === 'manual'
+                ? { mode: preference.mode, port: preference.port }
+                : { mode: preference.mode };
+        const projects = await this.store.update((current) =>
+            current.map((project) =>
+                project.path === path ? { ...project, codeEditorLsp } : project,
             ),
         );
         const updated = projects.find((project) => project.path === path);

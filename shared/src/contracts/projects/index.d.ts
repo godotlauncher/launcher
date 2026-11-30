@@ -261,6 +261,10 @@ export type ProjectLaunchEnvironment = {
     skippedDefaults: string[];
 };
 
+export type ProjectLspPreference =
+    | { mode: 'default' | 'automatic' }
+    | { mode: 'manual'; port: number };
+
 export type ProjectDetails = {
     name: string;
     version: string;
@@ -287,6 +291,7 @@ export type ProjectDetails = {
     launch_path: string;
     config_version: 4 | 5;
     codeEditorId: CodeEditorId | null;
+    codeEditorLsp?: ProjectLspPreference;
     /**
      * Legacy storage preference retained while existing local collections are migrated.
      */

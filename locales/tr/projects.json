@@ -602,12 +602,24 @@
         },
         "codeEditor": {
             "title": "Kod Düzenleyici",
-            "help": "Bu proje için kullanılacak kod düzenleyiciyi seçin.",
             "none": "Yok",
             "disabled": "Devre dışı",
             "notFound": "Bulunamadı",
             "loading": "Kod düzenleyicileri yükleniyor...",
             "loadFailed": "Kod düzenleyicileri yüklenemedi.",
+            "lsp": {
+                "label": "GDScript dil sunucusu",
+                "default": "Varsayılan",
+                "automatic": "Otomatik",
+                "manual": "Elle",
+                "defaultHelp": "Mevcut dil sunucusu ayarlarını koru.",
+                "automaticHelp": "Bu proje için otomatik seçilen bir bağlantı noktası kullan.",
+                "manualHelp": "Bu proje için sabit bir bağlantı noktası kullan.",
+                "unsupportedEditor": "Bağlantı noktasını burada yönetmek için kullanılabilir bir Visual Studio Code veya VSCodium kurulumu seçin.",
+                "port": "LSP bağlantı noktası",
+                "portRequired": "LSP bağlantı noktası zorunludur.",
+                "invalidPort": "1 ile 65535 arasında bir tam sayı girin."
+            },
             "resetConfig": {
                 "label": "Yapılandırmayı sıfırla",
                 "confirmTitle": "{{editor}} yapılandırması sıfırlansın mı?",

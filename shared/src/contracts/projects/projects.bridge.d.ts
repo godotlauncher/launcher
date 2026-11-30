@@ -34,6 +34,7 @@ import type {
     ProjectGitIdentityResult,
     ProjectImportInspection,
     ProjectLaunchArgument,
+    ProjectLspPreference,
     ProjectPublicationRecoveryAction,
     ProjectRunReadiness,
     PublicGitSourceInspectionResult,
@@ -219,6 +220,10 @@ export type ProjectsBridge = {
         path: string,
         variables: EditorLaunchVariable[],
         skippedDefaults: string[],
+    ): Promise<ProjectDetails>;
+    setProjectLspPreference(
+        path: string,
+        preference: ProjectLspPreference,
     ): Promise<ProjectDetails>;
 
     /** Clears New on the current project and returns its transient Undo identity.

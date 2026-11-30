@@ -602,12 +602,24 @@
         },
         "codeEditor": {
             "title": "Edytor kodu",
-            "help": "Wybierz edytor kodu używany w tym projekcie.",
             "none": "Brak",
             "disabled": "Wyłączony",
             "notFound": "Nie znaleziono",
             "loading": "Wczytywanie edytorów kodu...",
             "loadFailed": "Nie można wczytać edytorów kodu.",
+            "lsp": {
+                "label": "Serwer języka GDScript",
+                "default": "Domyślny",
+                "automatic": "Automatyczny",
+                "manual": "Ręczny",
+                "defaultHelp": "Zachowaj obecne ustawienia serwera języka.",
+                "automaticHelp": "Użyj portu wybranego automatycznie dla tego projektu.",
+                "manualHelp": "Użyj stałego portu dla tego projektu.",
+                "unsupportedEditor": "Wybierz dostępną instalację Visual Studio Code lub VSCodium, aby zarządzać portem w tym miejscu.",
+                "port": "Port LSP",
+                "portRequired": "Port LSP jest wymagany.",
+                "invalidPort": "Wpisz liczbę całkowitą od 1 do 65535."
+            },
             "resetConfig": {
                 "label": "Resetuj konfigurację",
                 "confirmTitle": "Zresetować konfigurację {{editor}}?",

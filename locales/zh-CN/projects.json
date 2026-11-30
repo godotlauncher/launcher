@@ -602,12 +602,24 @@
         },
         "codeEditor": {
             "title": "代码编辑器",
-            "help": "选择此项目使用的代码编辑器。",
             "none": "无",
             "disabled": "已禁用",
             "notFound": "未找到",
             "loading": "正在加载代码编辑器...",
             "loadFailed": "无法加载代码编辑器。",
+            "lsp": {
+                "label": "GDScript 语言服务器",
+                "default": "默认",
+                "automatic": "自动",
+                "manual": "手动",
+                "defaultHelp": "保留现有的语言服务器设置。",
+                "automaticHelp": "为此项目使用自动选择的端口。",
+                "manualHelp": "为此项目使用固定端口。",
+                "unsupportedEditor": "请选择可用的 Visual Studio Code 或 VSCodium 安装，以便在此管理端口。",
+                "port": "LSP 端口",
+                "portRequired": "必须填写 LSP 端口。",
+                "invalidPort": "请输入 1 到 65535 之间的整数。"
+            },
             "resetConfig": {
                 "label": "重置配置",
                 "confirmTitle": "重置 {{editor}} 配置？",

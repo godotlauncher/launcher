@@ -602,12 +602,24 @@
         },
         "codeEditor": {
             "title": "Editur tal-Kodiċi",
-            "help": "Agħżel l-editur tal-kodiċi li jintuża għal dan il-proġett.",
             "none": "Xejn",
             "disabled": "Diżattivat",
             "notFound": "Ma nstabx",
             "loading": "Qed jitgħabbew l-edituri tal-kodiċi...",
             "loadFailed": "Ma setgħux jitgħabbew l-edituri tal-kodiċi.",
+            "lsp": {
+                "label": "Server tal-lingwa GDScript",
+                "default": "Default",
+                "automatic": "Awtomatiku",
+                "manual": "Manwali",
+                "defaultHelp": "Żomm is-settings eżistenti tas-server tal-lingwa.",
+                "automaticHelp": "Uża port magħżul awtomatikament għal dan il-proġett.",
+                "manualHelp": "Uża port fiss għal dan il-proġett.",
+                "unsupportedEditor": "Agħżel installazzjoni disponibbli ta’ Visual Studio Code jew VSCodium biex timmaniġġja l-port minn hawn.",
+                "port": "Port LSP",
+                "portRequired": "Port LSP huwa meħtieġ.",
+                "invalidPort": "Daħħal numru sħiħ bejn 1 u 65535."
+            },
             "resetConfig": {
                 "label": "Irrisettja l-konfigurazzjoni",
                 "confirmTitle": "Trid tirrisettja l-konfigurazzjoni ta' {{editor}}?",

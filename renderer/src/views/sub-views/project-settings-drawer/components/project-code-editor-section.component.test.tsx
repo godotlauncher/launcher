@@ -27,8 +27,6 @@ const availableSettings: CodeEditorIntegrationSettings = {
 
 const translations: Record<string, string> = {
     'editProject.codeEditor.title': 'Code Editor',
-    'editProject.codeEditor.help':
-        'Choose the code editor used for this project.',
     'editProject.codeEditor.none': 'None',
     'editProject.codeEditor.disabled': 'Disabled',
     'editProject.codeEditor.notFound': 'Not found',
@@ -85,7 +83,6 @@ describe('ProjectCodeEditorSection', () => {
         );
 
         expect(html).toContain('Code Editor');
-        expect(html).toContain('Choose the code editor used for this project.');
         expect(html).toContain('Visual Studio Code');
         expect(html).toContain('aria-selected="true"');
         expect(html).not.toContain('Visual Studio Code (Disabled)');

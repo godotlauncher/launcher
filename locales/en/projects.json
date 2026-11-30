@@ -602,12 +602,24 @@
         },
         "codeEditor": {
             "title": "Code Editor",
-            "help": "Choose the code editor used for this project.",
             "none": "None",
             "disabled": "Disabled",
             "notFound": "Not found",
             "loading": "Loading code editors...",
             "loadFailed": "Could not load code editors.",
+            "lsp": {
+                "label": "GDScript language server",
+                "default": "Default",
+                "automatic": "Automatic",
+                "manual": "Manual",
+                "defaultHelp": "Keep your existing language server settings.",
+                "automaticHelp": "Use a port selected automatically for this project.",
+                "manualHelp": "Use a fixed port for this project.",
+                "unsupportedEditor": "Choose an available Visual Studio Code or VSCodium installation to manage the port here.",
+                "port": "LSP port",
+                "portRequired": "An LSP port is required.",
+                "invalidPort": "Enter a whole number from 1 to 65535."
+            },
             "resetConfig": {
                 "label": "Reset config",
                 "confirmTitle": "Are you sure you want to reset {{editor}} config?",

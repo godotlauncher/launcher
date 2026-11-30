@@ -5,6 +5,7 @@ import type {
     ProjectDetails,
     ProjectLaunchArgument,
     ProjectLaunchEnvironment,
+    ProjectLspPreference,
 } from '@shared/contracts';
 import type { TFunction } from 'i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -18,6 +19,7 @@ import {
     readProjectLaunchArguments,
     readSkippedLaunchArguments,
 } from '#launch/project-launch-arguments.util';
+import { isProjectLspPort } from '#launch/project-lsp-port.util';
 import { useCodeEditorIntegrations } from '../../../../hooks/code-editor-integrations.hook';
 import type { ProjectSettingsSave } from '../../../../hooks/project-settings-save.types';
 import { useRelease } from '../../../../hooks/release.hook';
@@ -123,6 +125,10 @@ export function useProjectSettingsForm({
         useState<CodeEditorId | null>(null);
     const [codeEditorId, setCodeEditorId] = useState<CodeEditorId | null>(null);
     const [codeEditorTouched, setCodeEditorTouched] = useState(false);
+    const [initialLsp, setInitialLsp] = useState<ProjectLspPreference>();
+    const [lspMode, setLspMode] =
+        useState<ProjectLspPreference['mode']>('default');
+    const [lspPort, setLspPort] = useState('');
     const [codeEditorSettings, setCodeEditorSettings] = useState<
         CodeEditorIntegrationSettings[]
     >([]);
@@ -181,6 +187,13 @@ export function useProjectSettingsForm({
         setInitialCodeEditorId(currentCodeEditorId);
         setCodeEditorId(currentCodeEditorId);
         setCodeEditorTouched(false);
+        setInitialLsp(project.codeEditorLsp);
+        setLspMode(project.codeEditorLsp?.mode ?? 'default');
+        setLspPort(
+            project.codeEditorLsp?.mode === 'manual'
+                ? String(project.codeEditorLsp.port)
+                : '',
+        );
         setCodeEditorSettings([]);
         setCodeEditorLoadFailed(false);
         setLoadingGodotName(true);
@@ -514,6 +527,30 @@ export function useProjectSettingsForm({
     const acceptLaunchWithConsole = (value: boolean) =>
         setInitialLaunchWithConsole(value);
 
+    const lspPreference: ProjectLspPreference =
+        lspMode === 'manual'
+            ? { mode: lspMode, port: Number(lspPort) }
+            : { mode: lspMode };
+    const lspChanged =
+        lspMode !== (initialLsp?.mode ?? 'default') ||
+        (lspPreference.mode === 'manual' &&
+            (initialLsp?.mode !== 'manual' ||
+                lspPort !== String(initialLsp.port)));
+    const lspEditorAvailable = codeEditorSettings.some(
+        ({ integration, enabled, installation }) =>
+            integration.id === codeEditorId &&
+            (integration.id === 'vscode' || integration.id === 'vscodium') &&
+            enabled &&
+            Boolean(installation),
+    );
+    const lspPortInvalid =
+        lspMode === 'manual' &&
+        (!/^\d+$/.test(lspPort) || !isProjectLspPort(Number(lspPort)));
+    const lspInvalid =
+        lspChanged &&
+        lspMode !== 'default' &&
+        (!lspEditorAvailable || lspPortInvalid);
+
     return {
         sessionRef,
         initialName,
@@ -547,6 +584,16 @@ export function useProjectSettingsForm({
         initialCodeEditorId,
         codeEditorId,
         codeEditorTouched,
+        lspMode,
+        lspPort,
+        lspPreference,
+        lspInvalid,
+        lspPortInvalid,
+        lspEditorAvailable,
+        lspChanged,
+        setLspMode,
+        setLspPort,
+        acceptLsp: setInitialLsp,
         codeEditorSettings,
         loadingCodeEditors,
         codeEditorLoadFailed,

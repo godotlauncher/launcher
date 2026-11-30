@@ -24,6 +24,7 @@ import type {
     ProjectEditorSelectionExpectation,
     ProjectGitIdentityResult,
     ProjectLaunchArgument,
+    ProjectLspPreference,
     ProjectPublicationRecoveryAction,
     ReleaseSummary,
     RenameProjectOptions,
@@ -103,6 +104,10 @@ interface ProjectsContext {
         path: string,
         rows: EditorLaunchVariable[],
         skippedDefaults: string[],
+    ) => Promise<ProjectDetails>;
+    setProjectLspPreference: (
+        path: string,
+        preference: ProjectLspPreference,
     ) => Promise<ProjectDetails>;
     setProjectLaunchArguments: (
         path: string,
@@ -600,6 +605,15 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
     ) =>
         projectsBridge.setProjectLaunchEnvironment(path, rows, skippedDefaults);
 
+    /** Saves the project's language server choice.
+     * @param path - Exact project path.
+     * @param preference - Mode and optional fixed port.
+     */
+    const setProjectLspPreference = (
+        path: string,
+        preference: ProjectLspPreference,
+    ) => projectsBridge.setProjectLspPreference(path, preference);
+
     const setProjectPinned = async (
         project: ProjectDetails,
         pinned: boolean,
@@ -961,6 +975,7 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
                 setProjectLaunchWithConsole,
                 setProjectLaunchArguments,
                 setProjectLaunchEnvironment,
+                setProjectLspPreference,
                 setProjectPinned,
                 reorderPinnedProjects,
                 clearProjectNewStatus,
