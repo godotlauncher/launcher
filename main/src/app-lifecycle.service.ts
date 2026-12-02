@@ -164,13 +164,27 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
                             result.codeEditorWarning,
                         );
                     }
-                    if (!result.launched) {
+                    if (
+                        !result.launched &&
+                        result.reason !== 'project_starting'
+                    ) {
                         this.showMainWindow();
                         if (result.reason === 'code_editor_unavailable') {
                             ipcWebContentsSend(
                                 'project-launch-code-editor-warning',
                                 mainWindow.webContents,
                                 { project, result },
+                            );
+                        } else if (
+                            result.reason === 'lsp_port_busy' ||
+                            result.reason === 'lsp_project_override' ||
+                            result.reason === 'lsp_settings_change' ||
+                            result.reason === 'lsp_default_sync_conflict'
+                        ) {
+                            ipcWebContentsSend(
+                                'project-lsp-launch-conflict',
+                                mainWindow.webContents,
+                                result,
                             );
                         }
                     }

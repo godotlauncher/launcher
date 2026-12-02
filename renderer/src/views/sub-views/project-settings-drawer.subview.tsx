@@ -11,7 +11,7 @@ import {
     Terminal,
 } from 'lucide-react';
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProjectTagPopover } from '../../components/project-tags/project-tag-popover.component';
 import { CopyBadge } from '../../components/ui/copy-badge.component';
@@ -25,6 +25,7 @@ import { EditorLaunchEnvironment } from './project-settings-drawer/components/ed
 import { PendingChangesIndicator } from './project-settings-drawer/components/pending-changes-indicator.component';
 import { ProjectCodeEditorSection } from './project-settings-drawer/components/project-code-editor-section.component';
 import { ProjectExportTemplatesSection } from './project-settings-drawer/components/project-export-templates-section.component';
+import { ProjectLspSettings } from './project-settings-drawer/components/project-lsp-settings.component';
 import { ProjectSettingsLaunchArgumentsSection } from './project-settings-drawer/components/project-settings-launch-arguments-section.component';
 import { ProjectSettingsLaunchSection } from './project-settings-drawer/components/project-settings-launch-section.component';
 import { ProjectSettingsProjectSection } from './project-settings-drawer/components/project-settings-project-section.component';
@@ -80,6 +81,8 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
 ) => {
     const {
         project,
+        initialTab,
+        drawerRef,
         open,
         installedReleases,
         onOpenChange,
@@ -107,9 +110,15 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
         'settings',
     ]);
     const { addAlert, addCustomConfirm } = useAlerts();
-    const { settingsSaves, queueProjectEditorRepairs, clearSettingsSave } =
-        useProjects();
+    const {
+        settingsSaves,
+        queueProjectEditorRepairs,
+        clearSettingsSave,
+        setProjectLspPreference,
+    } = useProjects();
     const [activeTab, setActiveTab] = useState<ProjectSettingsTab>('project');
+    const portSaveStatusId = useId();
+    const [portsPendingAfterSave, setPortsPendingAfterSave] = useState(false);
     const activeProjectPathRef = useRef<string | null>(null);
     const [savingLocally, setSavingLocally] = useState(false);
     const [templatesVisited, setTemplatesVisited] = useState(false);
@@ -154,19 +163,21 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
     useEffect(() => {
         if (!open || !project) {
             activeProjectPathRef.current = null;
+            setPortsPendingAfterSave(false);
             setTemplatesVisited(false);
             setTemplatesDirty(false);
             return;
         }
         if (activeProjectPathRef.current !== project.path) {
             activeProjectPathRef.current = project.path;
-            setActiveTab('project');
+            setPortsPendingAfterSave(false);
+            setActiveTab(initialTab ?? 'project');
             setTemplatesVisited(false);
             setTemplatesDirty(false);
             setSavingLocally(false);
             submitting.current = false;
         }
-    }, [open, project]);
+    }, [initialTab, open, project]);
 
     /** Confirms discarding unsaved settings before closing.
      * @param afterClose - Optional navigation after the drawer has closed.
@@ -265,6 +276,11 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
         );
     };
 
+    const deferPortChanges =
+        form.portModeNeedsEditorSave &&
+        form.lspChanged &&
+        form.lspMode !== 'default';
+
     /**
      * Persists staged changes in rename, code-editor, release, then launch order.
      *
@@ -282,6 +298,10 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
             setActiveTab(
                 form.launchArgumentsInvalid ? 'launchArguments' : 'environment',
             );
+            return;
+        }
+        if (form.lspInvalid && !deferPortChanges) {
+            setActiveTab('codeEditor');
             return;
         }
         submitting.current = true;
@@ -405,9 +425,18 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                 );
                 form.acceptEnvironment(current);
             }
+            if (form.lspChanged && !deferPortChanges) {
+                current = await setProjectLspPreference(
+                    current.path,
+                    form.lspPreference,
+                );
+                form.acceptLsp(current.codeEditorLsp);
+            }
             if (tags.changed) await tags.submit();
             clearSettingsSave(project.path);
-            if (gitDirty) setActiveTab('sourceControl');
+            setPortsPendingAfterSave(deferPortChanges);
+            if (deferPortChanges) setActiveTab('codeEditor');
+            else if (gitDirty) setActiveTab('sourceControl');
             else onOpenChange(false);
             if (
                 form.releaseSelection.source === 'catalogue' &&
@@ -445,6 +474,7 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
     const changed =
         form.hasRenameChanges ||
         form.hasCodeEditorChanges ||
+        form.lspChanged ||
         form.hasReleaseChanges ||
         form.hasWindowedChanges ||
         form.hasLaunchWithConsoleChanges ||
@@ -456,7 +486,7 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
         project:
             form.hasRenameChanges || form.hasReleaseChanges || tags.changed,
         sourceControl: gitDirty,
-        codeEditor: form.hasCodeEditorChanges,
+        codeEditor: form.hasCodeEditorChanges || form.lspChanged,
         launch: form.hasWindowedChanges || form.hasLaunchWithConsoleChanges,
         launchArguments: form.hasLaunchArgumentChanges,
         environment: form.environmentChanged,
@@ -465,15 +495,25 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
     const title = project
         ? t('editProject.drawerTitle', { project: project.name })
         : t('editProject.title');
+    const portSaveStatus = deferPortChanges
+        ? t('editProject.codeEditor.lsp.portDraftKept')
+        : portsPendingAfterSave && form.lspChanged
+          ? t('editProject.codeEditor.lsp.portDraftPending')
+          : '';
     const disabled =
         !project ||
         !changed ||
         !form.name.trim() ||
         form.launchArgumentsInvalid ||
         form.environmentInvalid ||
+        (form.lspInvalid && !deferPortChanges) ||
         isSubmitting ||
         templateBusy ||
         form.loadingGodotName;
+    useImperativeHandle(drawerRef, () => ({
+        requestClose,
+        selectTab: setActiveTab,
+    }));
     return (
         <Drawer
             open={open && !!project}
@@ -683,7 +723,10 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                                 <ProjectCodeEditorSection
                                     t={t}
                                     codeEditorId={form.codeEditorId}
-                                    changed={form.hasCodeEditorChanges}
+                                    changed={
+                                        form.hasCodeEditorChanges ||
+                                        form.lspChanged
+                                    }
                                     settings={form.codeEditorSettings}
                                     loading={form.loadingCodeEditors}
                                     loadFailed={form.codeEditorLoadFailed}
@@ -695,7 +738,40 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                                     }
                                     onChange={form.changeCodeEditor}
                                     onResetConfig={resetCodeEditorConfig}
-                                />
+                                >
+                                    <ProjectLspSettings
+                                        mode={form.lspMode}
+                                        ports={form.portInputs}
+                                        touched={form.portTouched}
+                                        issues={form.portIssues}
+                                        supportedEditor={
+                                            form.lspEditorAvailable
+                                        }
+                                        unsupportedReason={
+                                            form.portModeNeedsEditorSave
+                                                ? t(
+                                                      'editProject.codeEditor.lsp.saveEditorFirst',
+                                                  )
+                                                : form.linkedEditorUnsupported
+                                                  ? t(
+                                                        'messages.lspLaunch.linkedGodot',
+                                                    )
+                                                  : undefined
+                                        }
+                                        assignment={
+                                            project?.codeEditorLspAssignment
+                                        }
+                                        disabled={
+                                            !project?.valid ||
+                                            isSubmitting ||
+                                            form.loadingCodeEditors ||
+                                            form.checkingPortSupport
+                                        }
+                                        onModeChange={form.setLspMode}
+                                        onPortsChange={form.setPortInputs}
+                                        onTouchedChange={form.setPortTouched}
+                                    />
+                                </ProjectCodeEditorSection>
                             )}
                             {open && templatesVisited && project && (
                                 <div
@@ -774,6 +850,16 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                     </Drawer.Body>
                 </div>
                 <Drawer.Footer>
+                    <p
+                        id={portSaveStatusId}
+                        role="status"
+                        className={clsx(
+                            'me-auto self-center text-sm text-base-content/75',
+                            !portSaveStatus && 'sr-only',
+                        )}
+                    >
+                        {portSaveStatus}
+                    </p>
                     <button
                         type="button"
                         className="btn btn-ghost text-base"
@@ -785,6 +871,9 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                     <button
                         type="submit"
                         className="btn btn-primary text-base"
+                        aria-describedby={
+                            portSaveStatus ? portSaveStatusId : undefined
+                        }
                         disabled={disabled}
                     >
                         {(isSubmitting || templateBusy) && (

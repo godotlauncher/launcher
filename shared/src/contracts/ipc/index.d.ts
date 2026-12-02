@@ -9,6 +9,7 @@ import type {
     LaunchProjectResult,
     ProjectCopyProgress,
     ProjectDetails,
+    ProjectLspLaunchConflict,
     RemoteProjectImportProgress,
 } from '../projects/index.js';
 import type {
@@ -44,6 +45,7 @@ export type AppEventMap = {
         OpenProjectCodeEditorResult,
         { success: false }
     >;
+    'project-lsp-launch-conflict': ProjectLspLaunchConflict;
     'releases-updated': InstalledRelease[];
     'release-install-progress': ReleaseInstallProgress;
 };

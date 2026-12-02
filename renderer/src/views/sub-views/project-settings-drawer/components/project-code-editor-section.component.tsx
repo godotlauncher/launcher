@@ -59,6 +59,7 @@ type ProjectCodeEditorSectionProps = {
     changed?: boolean;
     onChange: (codeEditorId: CodeEditorId | null) => void;
     onResetConfig?: () => void;
+    children?: React.ReactNode;
 };
 
 /**
@@ -78,19 +79,15 @@ export const ProjectCodeEditorSection: React.FC<
     changed = false,
     onChange,
     onResetConfig,
+    children,
 }) => (
     <section className="flex flex-col gap-[12px] text-base">
         <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-1">
-                <div className="flex items-center gap-2">
-                    <h2 className="text-base font-semibold">
-                        {t('editProject.codeEditor.title')}
-                    </h2>
-                    {changed && <PendingChangesIndicator />}
-                </div>
-                <p className="text-base-content/75">
-                    {t('editProject.codeEditor.help')}
-                </p>
+            <div className="flex min-w-0 items-center gap-2">
+                <h2 className="text-base font-semibold">
+                    {t('editProject.codeEditor.title')}
+                </h2>
+                {changed && <PendingChangesIndicator />}
             </div>
             <div className="flex shrink-0 items-center gap-2">
                 {showResetConfig && (
@@ -144,5 +141,6 @@ export const ProjectCodeEditorSection: React.FC<
                 {t('editProject.codeEditor.loadFailed')}
             </p>
         )}
+        {children}
     </section>
 );

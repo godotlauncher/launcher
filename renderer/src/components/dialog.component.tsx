@@ -48,6 +48,8 @@ export type DialogProps = {
     testId?: string;
     panelClassName?: string;
     bodyClassName?: string;
+    /** Associates a short message with the dialog for assistive technology. */
+    describeBody?: boolean;
     /** Fills the available window with a 10px inset for larger workflows. */
     fillWindow?: boolean;
     initialFocusRef?: RefObject<HTMLElement | null>;
@@ -73,6 +75,7 @@ export const Dialog: React.FC<DialogProps> = ({
     testId,
     panelClassName = '',
     bodyClassName = 'overflow-auto',
+    describeBody = false,
     fillWindow = false,
     initialFocusRef,
     returnFocusRef,
@@ -96,6 +99,7 @@ export const Dialog: React.FC<DialogProps> = ({
             previousFocus.current.focus({ preventScroll: true });
     }, [covered]);
     const titleId = useId();
+    const bodyId = useId();
     const widthClassName = panelClassName ? '' : 'max-w-lg';
     const panelSizeClassName = fillWindow
         ? 'h-full max-h-full max-w-none'
@@ -163,6 +167,7 @@ export const Dialog: React.FC<DialogProps> = ({
             ref={dialogRef}
             data-testid={testId}
             aria-labelledby={titleId}
+            aria-describedby={describeBody ? bodyId : undefined}
             className={`modal z-60 select-none open:bg-black/70 ${fillWindow ? 'p-[10px]' : 'p-4'}`}
         >
             <section
@@ -193,6 +198,7 @@ export const Dialog: React.FC<DialogProps> = ({
                         </OverlayTitle>
                     </header>
                     <div
+                        id={describeBody ? bodyId : undefined}
                         className={`min-h-0 flex-1 px-5 py-4 text-base ${bodyClassName}`}
                     >
                         {children}

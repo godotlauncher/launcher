@@ -34,6 +34,7 @@ import type {
     ProjectGitIdentityResult,
     ProjectImportInspection,
     ProjectLaunchArgument,
+    ProjectLspPreference,
     ProjectPublicationRecoveryAction,
     ProjectRunReadiness,
     PublicGitSourceInspectionResult,
@@ -106,6 +107,7 @@ export type ProjectsBridge = {
 
     /** Gets every stored project. */
     getProjectsDetails(): Promise<ProjectDetails[]>;
+    isProjectEditorLinked(projectPath: string): Promise<boolean>;
 
     /** Refreshes safe GitHub links for the current stored projects. */
     refreshProjectGitHubLinks(): Promise<readonly ProjectGitHubLink[]>;
@@ -160,7 +162,10 @@ export type ProjectsBridge = {
     discardCreateProjectPublication(attemptId: string): Promise<void>;
 
     /** Removes a project from Launcher without deleting its directory. */
-    removeProject(project: ProjectDetails): Promise<ProjectDetails[]>;
+    removeProject(
+        project: ProjectDetails,
+        editorClosed?: boolean,
+    ): Promise<ProjectDetails[]>;
 
     /** Renames a stored project and optionally its Godot project name. */
     renameProject(
@@ -219,6 +224,10 @@ export type ProjectsBridge = {
         path: string,
         variables: EditorLaunchVariable[],
         skippedDefaults: string[],
+    ): Promise<ProjectDetails>;
+    setProjectLspPreference(
+        path: string,
+        preference: ProjectLspPreference,
     ): Promise<ProjectDetails>;
 
     /** Clears New on the current project and returns its transient Undo identity.

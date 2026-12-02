@@ -18,6 +18,7 @@ import type {
     ProjectEditorSelection,
     ProjectEditorSelectionExpectation,
     ProjectLaunchArgument,
+    ProjectLspPreference,
     ProjectPublicationRecoveryAction,
     ProjectsBridge,
     RemoteProjectImportRequest,
@@ -168,6 +169,14 @@ export class ProjectsController implements ProjectsBridge {
         return this.projects.getProjectsDetails();
     }
 
+    /** Checks whether managed ports can use the current Linux project editor.
+     * @param projectPath - Exact project path.
+     */
+    @ProjectsHandler('isProjectEditorLinked')
+    isProjectEditorLinked(projectPath: string) {
+        return this.projects.isProjectEditorLinked(projectPath);
+    }
+
     /** Refreshes safe GitHub links for the current stored projects. */
     @ProjectsHandler('refreshProjectGitHubLinks')
     refreshProjectGitHubLinks() {
@@ -316,10 +325,13 @@ export class ProjectsController implements ProjectsBridge {
      * Removes one project from Launcher without deleting its directory.
      *
      * @param project - Project to remove.
+     * @param editorClosed - Whether the user confirmed closing Godot.
      */
     @ProjectsHandler('removeProject')
-    removeProject(project: ProjectDetails) {
-        return this.projects.removeProject(project);
+    removeProject(project: ProjectDetails, editorClosed?: boolean) {
+        return editorClosed
+            ? this.projects.removeProject(project, editorClosed)
+            : this.projects.removeProject(project);
     }
 
     /**
@@ -425,6 +437,15 @@ export class ProjectsController implements ProjectsBridge {
             variables,
             skippedDefaults,
         );
+    }
+
+    /** Saves the project's language server preference.
+     * @param path - Exact project path.
+     * @param preference - Language server mode and optional fixed port.
+     */
+    @ProjectsHandler('setProjectLspPreference')
+    setProjectLspPreference(path: string, preference: ProjectLspPreference) {
+        return this.projects.setProjectLspPreference(path, preference);
     }
 
     /**

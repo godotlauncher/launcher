@@ -11,6 +11,7 @@ import type {
     CodeEditorProjectContext,
     GodotCodeEditorConfiguration,
 } from '../../codeEditorIntegration.types.js';
+import { addGDScriptDebugProfile } from '../gdscript-debug-profile.util.js';
 import {
     getVSCodiumInstallation,
     resolveVSCodiumGodotConfiguration,
@@ -109,17 +110,22 @@ export class VSCodiumIntegration implements CodeEditorIntegration {
         };
     }
 
+    /** Configures VSCodium workspace settings and debug profiles for a project.
+     * @param context - The project and its selected Godot build.
+     */
     async configureProject(
         context: CodeEditorProjectContext,
     ): Promise<CodeEditorProjectConfigurationResult> {
-        return {
-            recoveredConfigFiles: await configureVSCodiumProject(
-                context.projectPath,
-                context.godotLaunchPath,
-                context.godotVersion,
-                context.mono,
-                context.previousCodeEditorId ?? null,
-            ),
-        };
+        const recoveredConfigFiles = await configureVSCodiumProject(
+            context.projectPath,
+            context.godotLaunchPath,
+            context.godotVersion,
+            context.mono,
+            context.previousCodeEditorId ?? null,
+        );
+        recoveredConfigFiles.push(
+            ...(await addGDScriptDebugProfile(context.projectPath)),
+        );
+        return { recoveredConfigFiles };
     }
 }

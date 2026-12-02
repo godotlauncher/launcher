@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { appRoutePaths } from '../app.routes';
 import type { NotificationOptions } from '../components/notifications/notification.types';
 import {
@@ -83,6 +83,7 @@ import {
     getGitAvailability,
 } from './projects/remote-project-import.model';
 import { CreateProjectDrawer } from './sub-views/create-project-drawer.subview';
+import type { ProjectSettingsDrawerHandle } from './sub-views/project-settings-drawer/project-settings.types';
 import { ProjectSettingsDrawer } from './sub-views/project-settings-drawer.subview';
 
 type ProjectsViewProps = {
@@ -164,6 +165,8 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
     const [editProjectFor, setEditProjectFor] = useState<ProjectDetails | null>(
         null,
     );
+    const [editLspPort, setEditLspPort] = useState(false);
+    const projectSettingsDrawer = useRef<ProjectSettingsDrawerHandle>(null);
     const [projectFoldersMenu, setProjectFoldersMenu] =
         useState<ProjectFoldersMenuState | null>(null);
     const [addingProject, setAddingProject] = useState<boolean>(false);
@@ -203,6 +206,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         };
     }, [dismissNotification]);
     const navigate = useNavigate();
+    const { state } = useLocation();
 
     const { preferences, updatePreferences, savePreferences, platform } =
         usePreferences();
@@ -439,6 +443,23 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         refreshProjects,
         loading,
     } = useProjects();
+    useEffect(() => {
+        const requestedPath: unknown = state?.lspProjectPath;
+        if (typeof requestedPath !== 'string' || loading) return;
+        const project = projects.find(({ path }) => path === requestedPath);
+        navigate(appRoutePaths.projects, { replace: true, state: null });
+        if (project) {
+            const openSettings = () => {
+                setEditProjectFor(project);
+                setEditLspPort(true);
+            };
+            if (editProjectFor?.path === requestedPath) {
+                projectSettingsDrawer.current?.selectTab('codeEditor');
+            } else if (editProjectFor) {
+                projectSettingsDrawer.current?.requestClose(openSettings);
+            } else openSettings();
+        }
+    }, [state, loading, projects, navigate, editProjectFor]);
     const { openExternalLink } = useAppNavigation();
     const { clearNewStatus } = useProjectNewStatus({
         projects,
@@ -1251,7 +1272,10 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                                 tagsLoadFailed={tagsLoadFailed}
                                 onRetryTags={reloadTags}
                                 onSetProjectTags={saveProjectTags}
-                                onProjectSettings={setEditProjectFor}
+                                onProjectSettings={(project) => {
+                                    setEditLspPort(false);
+                                    setEditProjectFor(project);
+                                }}
                                 onProjectMoreOptions={(event, project) => {
                                     setProjectFoldersMenu(null);
                                     void onProjectMoreOptions(event, project);
@@ -1435,9 +1459,12 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                     ) ?? editProjectFor
                 }
                 open={Boolean(editProjectFor)}
+                initialTab={editLspPort ? 'codeEditor' : undefined}
+                drawerRef={projectSettingsDrawer}
                 onOpenChange={(open) => {
                     if (!open) {
                         setEditProjectFor(null);
+                        setEditLspPort(false);
                     }
                 }}
                 onRenameProject={renameProject}

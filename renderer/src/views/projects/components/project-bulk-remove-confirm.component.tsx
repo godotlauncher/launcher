@@ -1,6 +1,7 @@
 import type { ProjectDetails } from '@shared/contracts';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hasOwnedGodotPorts } from '#launch/project-lsp-port.util';
 import { Dialog } from '../../../components/dialog.component';
 
 type BulkRemoveConfirmProps = {
@@ -62,6 +63,9 @@ export function ProjectBulkRemoveConfirm({
                 <p className="text-base-content/75">
                     {t('selection.removeDetail')}
                 </p>
+                {targets.some(hasOwnedGodotPorts) && (
+                    <p>{t('messages.lspLaunch.closeBeforeRemove')}</p>
+                )}
             </div>
             <ul
                 // biome-ignore lint/a11y/noNoninteractiveTabindex: The scrolling list needs keyboard access to review every project name.

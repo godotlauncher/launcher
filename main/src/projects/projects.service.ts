@@ -17,11 +17,15 @@ import type {
     LaunchProjectOptions,
     LaunchProjectResult,
     OpenProjectCodeEditorResult,
+    ProjectDebugPortRole,
     ProjectDetails,
+    ProjectEditorPortSetting,
     ProjectEditorSelection,
     ProjectEditorSelectionExpectation,
     ProjectGitIdentityResult,
     ProjectLaunchArgument,
+    ProjectLspLaunchConflict,
+    ProjectLspPreference,
     ProjectPublicationRecoveryAction,
     RemoteProjectImportRequest,
     RenameProjectOptions,
@@ -40,6 +44,12 @@ import {
     normaliseProjectLaunchArguments,
     normaliseSkippedLaunchArguments,
 } from '#launch/project-launch-arguments.util';
+import {
+    getCustomProjectPorts,
+    getProjectPortIssues,
+    hasOwnedGodotPorts,
+    projectDebugPortRoles,
+} from '#launch/project-lsp-port.util';
 import {
     checkAndUpdateProjectHealth,
     checkAndUpdateProjects,
@@ -61,14 +71,26 @@ import { t } from '../i18n/index.js';
 import { ProjectTagService } from '../project-tags/project-tag.service.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { GitService } from '../tool-integration/integrations/git/git.service.js';
+import { getExternalProcessEnvironment } from '../utils/child-process-environment.util.js';
 import { removeProjectEditor } from '../utils/godot.utils.js';
+import {
+    type GodotEditorPortEdit,
+    hasConflictingProjectPortOverride,
+    readEditorPortHosts,
+    readEffectiveEditorPorts,
+    readStoredEditorPorts,
+    updateGodotEditorPorts,
+} from '../utils/godotProject/editorSettings.utils.js';
 import {
     readGodotProjectName,
     updateGodotProjectName,
 } from '../utils/godotProject.utils.js';
 import { writeProjectLauncherConfig } from '../utils/projectLauncherConfig.utils.js';
 import { ipcSendToMainWindowSync } from '../utils.js';
-import { resolveEditorEnvironment } from './editor-launch-environment.util.js';
+import {
+    applyEditorEnvironment,
+    resolveEditorEnvironment,
+} from './editor-launch-environment.util.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ProjectCreationService } from './project-creation.service.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
@@ -81,6 +103,17 @@ import { ProjectImportService } from './project-import.service.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ProjectLaunchService } from './project-launch.service.js';
 import { resolveProjectLaunchArguments } from './project-launch-arguments.util.js';
+import {
+    linkedGodotSettingsDirectory,
+    probeProjectLspPort,
+    selectProjectLspPort,
+    usesLinkedGodotOnLinux,
+} from './project-lsp-port.util.js';
+import {
+    syncProjectDebugProfile,
+    syncProjectLspWorkspace,
+    validateProjectPortCleanup,
+} from './project-lsp-workspace.util.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ProjectPublicationService } from './project-publication.service.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
@@ -92,9 +125,14 @@ import { ProjectRepositoryOriginIndexService } from './project-repository-origin
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ProjectsStore } from './projects.store.js';
 
+const editorStartupGraceMs = 3_000;
+
 /** Provides the application-facing boundary for existing project workflows. */
 @Injectable()
 export class ProjectsService {
+    private readonly startingProjectPorts = new Map<string, number[]>();
+    private readonly pendingProjectRemovals = new Set<string>();
+    private readonly pendingProjectLaunches = new Set<string>();
     private readonly newStatusUndo = new Map<
         string,
         { token: string; addedAt: number | undefined }
@@ -204,6 +242,16 @@ export class ProjectsService {
     /** Gets every stored project. */
     getProjectsDetails() {
         return this.store.list();
+    }
+
+    /** Checks whether a project's Godot executable uses a Linux symbolic link.
+     * @param projectPath - Exact project path.
+     */
+    async isProjectEditorLinked(projectPath: string): Promise<boolean> {
+        const project = (await this.store.list()).find(
+            ({ path }) => path === projectPath,
+        );
+        return project ? usesLinkedGodotOnLinux(project.launch_path) : false;
     }
 
     /** Refreshes safe GitHub links for the current stored projects. */
@@ -413,10 +461,113 @@ export class ProjectsService {
      * Removes one project from Launcher without changing its launcher metadata or deleting its directory.
      *
      * @param project - Project to remove.
+     * @param editorClosed - Whether the user confirmed closing Godot.
      */
-    async removeProject(project: ProjectDetails) {
-        await removeProjectEditor(project);
-        const projects = await this.store.remove(project.path);
+    async removeProject(project: ProjectDetails, editorClosed = false) {
+        const path = project.path;
+        if (
+            this.pendingProjectRemovals.has(path) ||
+            this.pendingProjectLaunches.has(path) ||
+            this.startingProjectPorts.has(path)
+        )
+            throw new Error(t('projects:messages.lspLaunch.previousPort'));
+        this.pendingProjectRemovals.add(path);
+        try {
+            return await this.removeStoredProject(project, editorClosed);
+        } finally {
+            this.pendingProjectRemovals.delete(path);
+        }
+    }
+
+    /** Cleans up saved ownership before removing the project registration.
+     * @param project - Project to remove.
+     * @param editorClosed - Whether the user confirmed closing Godot.
+     */
+    private async removeStoredProject(
+        project: ProjectDetails,
+        editorClosed: boolean,
+    ) {
+        const current = (await this.store.list()).find(
+            ({ path }) => path === project.path,
+        );
+        const assignment = current?.codeEditorLspAssignment;
+        if (current && hasOwnedGodotPorts(current)) {
+            if (
+                editorClosed !== true ||
+                JSON.stringify(assignment) !==
+                    JSON.stringify(project.codeEditorLspAssignment)
+            )
+                throw new Error(
+                    t('projects:messages.lspLaunch.closeBeforeRemove'),
+                );
+            await this.checkOwnedPortsBeforeRemoval(current);
+        }
+        const undo: (() => Promise<unknown>)[] = [];
+        let projects: ProjectDetails[];
+        try {
+            if (assignment) {
+                await validateProjectPortCleanup(
+                    project.path,
+                    Boolean(
+                        assignment.ownsWorkspacePort ||
+                            assignment.workspaceLspHost,
+                    ),
+                    Boolean(assignment.ownsDebugProfile),
+                );
+            }
+            if (assignment?.ownsWorkspacePort || assignment?.workspaceLspHost) {
+                const workspace = await syncProjectLspWorkspace(
+                    project.path,
+                    assignment.ownsWorkspacePort ? assignment.port : undefined,
+                    undefined,
+                    ...(assignment.workspaceLspHost
+                        ? [{ owned: assignment.workspaceLspHost }]
+                        : []),
+                );
+                if (workspace?.rollback) undo.push(workspace.rollback);
+            }
+            if (assignment?.ownsDebugProfile) {
+                const profile = await syncProjectDebugProfile(
+                    project.path,
+                    assignment.debugPorts?.debugAdapter?.port,
+                    undefined,
+                );
+                if (profile?.rollback) undo.push(profile.rollback);
+            }
+            const edits: (GodotEditorPortEdit & { file: string })[] = [];
+            for (const role of ['lsp', ...projectDebugPortRoles] as const) {
+                const setting =
+                    role === 'lsp'
+                        ? assignment
+                        : assignment?.debugPorts?.[role];
+                if (!setting?.editorSettings) continue;
+                edits.push({
+                    file: setting.editorSettings.file,
+                    role,
+                    port: setting.editorSettings.previousPort,
+                    expected: setting.port,
+                });
+            }
+            for (const [file, changes] of Map.groupBy(
+                edits,
+                ({ file }) => file,
+            )) {
+                const { rollback } = await updateGodotEditorPorts(
+                    file,
+                    changes,
+                );
+                if (rollback) undo.push(rollback);
+            }
+            await removeProjectEditor(current ?? project);
+            projects = await this.store.remove(project.path);
+        } catch (error) {
+            await rollbackPortEdits(undo);
+            if (!assignment) throw error;
+            logger.warn('Could not restore the removed project ports', error);
+            throw new Error(t('projects:messages.lspLaunch.restoreConflict'), {
+                cause: error,
+            });
+        }
         this.newStatusUndo.delete(project.path);
         try {
             await this.projectTags.removeProjectAssignments(project.path);
@@ -430,6 +581,66 @@ export class ProjectsService {
         publishProjectUpdates(projects);
 
         return projects;
+    }
+
+    /** Checks all owned endpoints before removal changes any project files.
+     * @param project - Current project and its saved port assignment.
+     */
+    private async checkOwnedPortsBeforeRemoval(project: ProjectDetails) {
+        const assignment = project.codeEditorLspAssignment;
+        const version = project.release.base_version ?? project.release.version;
+        const ownedFile =
+            assignment?.editorSettings?.file ??
+            assignment?.debugPorts?.debugAdapter?.editorSettings?.file ??
+            assignment?.debugPorts?.remoteDebugger?.editorSettings?.file;
+        const observedPorts = new Map<
+            string,
+            Awaited<ReturnType<typeof readStoredEditorPorts>>
+        >();
+        for (const role of ['lsp', ...projectDebugPortRoles] as const) {
+            const setting =
+                role === 'lsp' ? assignment : assignment?.debugPorts?.[role];
+            const file = setting?.editorSettings?.file ?? ownedFile;
+            if (!setting || !file) continue;
+            let host = '127.0.0.1';
+            let observed: Awaited<ReturnType<typeof readStoredEditorPorts>>;
+            try {
+                if (!observedPorts.has(file))
+                    observedPorts.set(file, await readStoredEditorPorts(file));
+                observed = observedPorts.get(file);
+                if (!observed) continue;
+                if (role !== 'debugAdapter') {
+                    const hosts = await readEditorPortHosts(
+                        file,
+                        project.path,
+                        version,
+                        role === 'remoteDebugger',
+                        true,
+                    );
+                    host = hosts[role];
+                }
+            } catch (error) {
+                const missing = error as NodeJS.ErrnoException;
+                if (missing.code === 'ENOENT' && missing.path === file)
+                    continue;
+                throw new Error(
+                    t('projects:messages.lspLaunch.restoreConflict'),
+                    {
+                        cause: error,
+                    },
+                );
+            }
+            for (const port of ownedPortsToCheck(
+                role,
+                setting.port,
+                observed,
+            )) {
+                if ((await probeProjectLspPort(port, host)) === null)
+                    throw new Error(
+                        t('projects:messages.lspLaunch.previousPort'),
+                    );
+            }
+        }
     }
 
     /**
@@ -720,6 +931,57 @@ export class ProjectsService {
         return updated;
     }
 
+    /** Saves the language server preference for a single project.
+     * @param path - Exact project path.
+     * @param preference - Language server mode and optional fixed port.
+     */
+    async setProjectLspPreference(
+        path: string,
+        preference: ProjectLspPreference,
+    ) {
+        const mode = preference?.mode;
+        if (mode !== 'default' && mode !== 'automatic' && mode !== 'manual') {
+            throw new Error('Invalid language server mode');
+        }
+        let codeEditorLsp: ProjectLspPreference = { mode: 'default' };
+        if (preference.mode === 'manual') {
+            const { lsp, debugAdapter, remoteDebugger } =
+                getCustomProjectPorts(preference);
+            const issue = Object.values(
+                getProjectPortIssues({ lsp, debugAdapter, remoteDebugger }),
+            )[0];
+            if (issue)
+                throw new Error(
+                    t(`projects:editProject.codeEditor.lsp.${issue}`),
+                );
+            codeEditorLsp = {
+                mode: 'manual',
+                port: lsp,
+                debugAdapter,
+                remoteDebugger,
+            };
+        } else codeEditorLsp = { mode: preference.mode };
+        const projects = await this.store.update(async (current) => {
+            const project = current.find(
+                (candidate) => candidate.path === path,
+            );
+            if (
+                mode !== 'default' &&
+                project &&
+                (await usesLinkedGodotOnLinux(project.launch_path))
+            ) {
+                throw new Error(t('projects:messages.lspLaunch.linkedGodot'));
+            }
+            return current.map((project) =>
+                project.path === path ? { ...project, codeEditorLsp } : project,
+            );
+        });
+        const updated = projects.find((project) => project.path === path);
+        if (!updated) throw new Error('Project not found');
+        publishProjectUpdates(projects);
+        return updated;
+    }
+
     /**
      * Clears only the current project's New flag after an atomic save.
      * @param project - Project whose currently displayed New status is being cleared.
@@ -947,19 +1209,50 @@ export class ProjectsService {
         project: ProjectDetails,
         options: LaunchProjectOptions = {},
     ): Promise<LaunchProjectResult> {
+        if (this.pendingProjectRemovals.has(project.path))
+            return { launched: false, reason: 'project_unavailable', project };
+        if (
+            this.pendingProjectLaunches.has(project.path) ||
+            this.startingProjectPorts.has(project.path)
+        )
+            return {
+                launched: false,
+                reason: 'project_starting',
+                project,
+            };
+        this.pendingProjectLaunches.add(project.path);
+        try {
+            return await this.launchStoredProject(project, options);
+        } finally {
+            this.pendingProjectLaunches.delete(project.path);
+        }
+    }
+
+    /** Resolves the latest stored project and dispatches its editor launch.
+     * @param project - Requested project.
+     * @param options - Optional launch overrides.
+     */
+    private async launchStoredProject(
+        project: ProjectDetails,
+        options: LaunchProjectOptions,
+    ): Promise<LaunchProjectResult> {
         const currentProject = (await this.store.list()).find(
             (candidate) => candidate.path === project.path,
         );
-        const checkedProject = await checkProjectHealth(
-            currentProject ?? project,
-        );
-        if (
-            hasProjectHealthChanged(currentProject ?? project, checkedProject)
-        ) {
+        if (!currentProject)
+            return { launched: false, reason: 'project_unavailable', project };
+        const checkedProject = await checkProjectHealth(currentProject);
+        if (hasProjectHealthChanged(currentProject, checkedProject)) {
             const updatedProjects = await this.store.update((currentProjects) =>
                 currentProjects.map((candidate) =>
                     candidate.path === checkedProject.path
-                        ? { ...checkedProject, launch: candidate.launch }
+                        ? {
+                              ...checkedProject,
+                              launch: candidate.launch,
+                              codeEditorLsp: candidate.codeEditorLsp,
+                              codeEditorLspAssignment:
+                                  candidate.codeEditorLspAssignment,
+                          }
                         : candidate,
                 ),
             );
@@ -988,45 +1281,102 @@ export class ProjectsService {
         }
 
         const prefs = await getUserPreferences();
-        const projects = await this.store.update((currentProjects) => {
-            const launch = (
-                currentProjects.find(
+        let conflict: ProjectLspLaunchConflict | undefined;
+        let launchInputs:
+            | {
+                  arguments_: ProjectLaunchArgument[];
+                  environment: EditorLaunchVariable[];
+              }
+            | undefined;
+        let heldForDispatch = false;
+        let rollback: (() => Promise<unknown>) | undefined;
+        let projects: ProjectDetails[];
+        try {
+            projects = await this.store.update(async (currentProjects) => {
+                const current = currentProjects.find(
                     (candidate) => candidate.path === project.path,
-                ) ?? project
-            ).launch;
-            try {
-                resolveProjectLaunchArguments(
-                    prefs.editor_launch_arguments,
-                    launch,
                 );
-            } catch {
-                throw new Error(
-                    t('projects:editProject.launch.arguments.invalid'),
+                if (!current) return currentProjects;
+                let arguments_: ProjectLaunchArgument[];
+                try {
+                    arguments_ = resolveProjectLaunchArguments(
+                        prefs.editor_launch_arguments,
+                        current.launch,
+                    );
+                } catch {
+                    throw new Error(
+                        t('projects:editProject.launch.arguments.invalid'),
+                    );
+                }
+                let environment: EditorLaunchVariable[];
+                try {
+                    environment = resolveEditorEnvironment(
+                        prefs.editor_launch_environment,
+                        current.launch?.environment,
+                        process.platform,
+                    );
+                } catch {
+                    throw new Error(
+                        t('projects:editProject.launch.environment.invalid'),
+                    );
+                }
+                let assignment = current.codeEditorLspAssignment;
+                if (
+                    assignment ||
+                    current.codeEditorId === 'vscode' ||
+                    current.codeEditorId === 'vscodium'
+                ) {
+                    const lsp = await this.prepareLspLaunch(
+                        current,
+                        currentProjects,
+                        arguments_,
+                        !options.allowMissingCodeEditor,
+                        environment,
+                        options,
+                    );
+                    if ('reason' in lsp) {
+                        conflict = lsp;
+                        return currentProjects;
+                    }
+                    assignment = lsp.assignment;
+                    rollback = lsp.rollback;
+                    if (assignment && assignment.mode !== 'default') {
+                        this.startingProjectPorts.set(project.path, [
+                            assignment.port,
+                            ...Object.values(assignment.debugPorts ?? {}).map(
+                                ({ port }) => port,
+                            ),
+                        ]);
+                        heldForDispatch = true;
+                    }
+                }
+                launchInputs = { arguments_, environment };
+                return currentProjects.map((candidate) =>
+                    candidate.path === project.path
+                        ? {
+                              ...candidate,
+                              ...(assignment !==
+                              candidate.codeEditorLspAssignment
+                                  ? { codeEditorLspAssignment: assignment }
+                                  : {}),
+                              last_opened: new Date(),
+                              ...(candidate.is_new !== undefined
+                                  ? { is_new: false }
+                                  : {}),
+                          }
+                        : candidate,
                 );
-            }
-            try {
-                resolveEditorEnvironment(
-                    prefs.editor_launch_environment,
-                    launch?.environment,
-                    process.platform,
-                );
-            } catch {
-                throw new Error(
-                    t('projects:editProject.launch.environment.invalid'),
-                );
-            }
-            return currentProjects.map((candidate) =>
-                candidate.path === project.path
-                    ? {
-                          ...candidate,
-                          last_opened: new Date(),
-                          ...(candidate.is_new !== undefined
-                              ? { is_new: false }
-                              : {}),
-                      }
-                    : candidate,
+            });
+        } catch (error) {
+            if (heldForDispatch) this.startingProjectPorts.delete(project.path);
+            await rollback?.().catch((failure: unknown) =>
+                logger.warn('Could not restore the workspace port', failure),
             );
-        });
+            throw error;
+        }
+        if (conflict) return conflict;
+        if (!launchInputs)
+            return { launched: false, reason: 'project_unavailable', project };
         const launchedProject = projects.find(
             (candidate) => candidate.path === project.path,
         );
@@ -1048,16 +1398,582 @@ export class ProjectsService {
             }
         }
 
-        const result = await this.projectLaunch.launchProject(
-            project,
-            prefs,
-            options,
-        );
+        let result: LaunchProjectResult;
+        try {
+            result = await this.projectLaunch.launchProject(
+                project,
+                prefs,
+                options,
+                launchInputs,
+            );
+        } catch (error) {
+            if (heldForDispatch) this.startingProjectPorts.delete(project.path);
+            throw error;
+        }
+        if (heldForDispatch) {
+            if (result.launched) {
+                const projectPath = project.path;
+                setTimeout(
+                    () => this.startingProjectPorts.delete(projectPath),
+                    editorStartupGraceMs,
+                ).unref();
+            } else {
+                this.startingProjectPorts.delete(project.path);
+            }
+        }
         const latestProjects = await this.store.list().catch((error) => {
             logger.warn('Failed to refresh projects after launch', error);
         });
         if (latestProjects) publishProjectUpdates(latestProjects);
         return result;
+    }
+
+    /** Applies matching settings before Godot or its code editor opens.
+     * @param project - Current project from the locked store.
+     * @param projects - Current project list and its saved port assignments.
+     * @param arguments_ - Effective Godot launch arguments.
+     * @param useCodeEditor - Whether this launch uses the configured integration.
+     * @param environment - Effective environment overrides for the Godot editor.
+     * @param options - User choices for this launch attempt.
+     */
+    private async prepareLspLaunch(
+        project: ProjectDetails,
+        projects: ProjectDetails[],
+        arguments_: ProjectLaunchArgument[],
+        useCodeEditor: boolean,
+        environment: EditorLaunchVariable[],
+        options: LaunchProjectOptions,
+    ): Promise<
+        | ProjectLspLaunchConflict
+        | {
+              assignment?: ProjectDetails['codeEditorLspAssignment'];
+              rollback?: () => Promise<unknown>;
+          }
+    > {
+        const preference = project.codeEditorLsp;
+        const previous = project.codeEditorLspAssignment;
+        const ownedPort = previous?.ownsWorkspacePort
+            ? previous.port
+            : undefined;
+        const previousAdapter = previous?.ownsDebugProfile
+            ? previous.debugPorts?.debugAdapter?.port
+            : undefined;
+        const supported =
+            project.codeEditorId === 'vscode' ||
+            project.codeEditorId === 'vscodium';
+        const managed =
+            supported &&
+            preference?.mode !== undefined &&
+            preference.mode !== 'default';
+        const followsGodot = useCodeEditor && supported && !managed;
+        if (!managed && !followsGodot && !previous) return {};
+        if (!useCodeEditor && !managed && supported)
+            return { assignment: previous };
+        const version =
+            project.release?.base_version ?? project.release?.version ?? '';
+
+        const custom =
+            managed && preference?.mode === 'manual'
+                ? getCustomProjectPorts(preference)
+                : undefined;
+        const ports: Partial<Record<'lsp' | ProjectDebugPortRole, number>> =
+            custom ?? {};
+        if (managed) {
+            if (await usesLinkedGodotOnLinux(project.launch_path)) {
+                throw new Error(t('projects:messages.lspLaunch.linkedGodot'));
+            }
+            if (
+                arguments_.some(
+                    ({ option }) =>
+                        option === '--lsp-port' ||
+                        option === '--dap-port' ||
+                        (custom && option === '--debug-server'),
+                )
+            ) {
+                throw new Error(
+                    t('projects:messages.lspLaunch.duplicateArgument'),
+                );
+            }
+            if (custom) {
+                const issue = Object.values(getProjectPortIssues(custom))[0];
+                if (issue)
+                    throw new Error(
+                        t(`projects:editProject.codeEditor.lsp.${issue}`),
+                    );
+            } else if (previous?.mode === 'automatic') {
+                ports.lsp = previous.port;
+                ports.debugAdapter = previous.debugPorts?.debugAdapter?.port;
+            }
+        }
+
+        const loopback = { lsp: '127.0.0.1', remoteDebugger: '127.0.0.1' };
+        const previousRemote =
+            previous?.debugPorts?.remoteDebugger?.editorSettings;
+        const previousFile =
+            previous?.editorSettings?.file ??
+            previous?.debugPorts?.debugAdapter?.editorSettings?.file ??
+            previousRemote?.file;
+        /** Gets current or previous editor hosts without treating a missing project as missing settings.
+         * @param filename - Godot editor settings to read.
+         * @param required - Whether this launch will write the file.
+         */
+        const readHosts = async (filename: string, required: boolean) => {
+            try {
+                return await readEditorPortHosts(
+                    filename,
+                    project.path,
+                    version,
+                    Boolean(custom || previousRemote),
+                );
+            } catch (error) {
+                const { code, path } = error as NodeJS.ErrnoException & {
+                    path?: string;
+                };
+                const missingSettings =
+                    code === 'ENOENT' &&
+                    (path === undefined || path === filename);
+                if (!required && missingSettings) return loopback;
+                logger.warn('Could not read Godot editor port hosts', error);
+                throw new Error(
+                    t(
+                        missingSettings
+                            ? 'projects:messages.lspLaunch.editorSettingsMissing'
+                            : 'projects:messages.lspLaunch.workspaceConflict',
+                    ),
+                );
+            }
+        };
+        const hosts = managed
+            ? await readHosts(project.editor_settings_file, true)
+            : loopback;
+        const previousHosts =
+            previousFile &&
+            (!managed || previousFile !== project.editor_settings_file)
+                ? await readHosts(previousFile, false)
+                : hosts;
+        if (managed && hosts.lsp !== '127.0.0.1' && hosts.lsp !== '0.0.0.0') {
+            throw new Error(t('projects:messages.lspLaunch.lspHost'));
+        }
+        const roles = ['lsp', ...projectDebugPortRoles] as const;
+        const observedPorts = new Map<
+            string,
+            Awaited<ReturnType<typeof readStoredEditorPorts>>
+        >();
+        for (const role of roles) {
+            const prior =
+                role === 'lsp' ? previous : previous?.debugPorts?.[role];
+            const file = prior?.editorSettings?.file;
+            if (file && !observedPorts.has(file)) {
+                observedPorts.set(file, await readStoredEditorPorts(file));
+            }
+        }
+        const ownsCurrentFile = observedPorts.has(project.editor_settings_file);
+        const firstManagedWrite = managed && !ownsCurrentFile;
+        const managedPorts = firstManagedWrite
+            ? await readStoredEditorPorts(project.editor_settings_file)
+            : observedPorts.get(project.editor_settings_file);
+        const starting = new Set(
+            [...this.startingProjectPorts.values()].flat(),
+        );
+        const replaced = new Set<number>();
+        let changesOwnedSettings = roles.some((role) => {
+            const prior =
+                role === 'lsp' ? previous : previous?.debugPorts?.[role];
+            return (
+                (prior?.editorSettings &&
+                    (prior.port !== ports[role] ||
+                        prior.editorSettings.file !==
+                            project.editor_settings_file)) ||
+                (ports[role] !== undefined &&
+                    ownsCurrentFile &&
+                    managedPorts &&
+                    managedPorts[role] !== ports[role])
+            );
+        });
+        for (const role of roles) {
+            const port = ports[role];
+            if (port === undefined) continue;
+            const prior =
+                role === 'lsp' ? previous : previous?.debugPorts?.[role];
+            const host = role === 'debugAdapter' ? '127.0.0.1' : hosts[role];
+            const pending = starting.has(port);
+            if (!pending && (await probeProjectLspPort(port, host)) !== null)
+                continue;
+            const canReassign =
+                !pending &&
+                managed &&
+                previous?.mode === 'automatic' &&
+                preference?.mode === 'automatic' &&
+                role !== 'remoteDebugger' &&
+                prior?.port === port;
+            if (
+                canReassign &&
+                options.reassignAutomaticPorts?.[role] === port
+            ) {
+                replaced.add(port);
+                delete ports[role];
+                changesOwnedSettings ||= Boolean(
+                    prior?.editorSettings ||
+                        observedPorts.has(project.editor_settings_file),
+                );
+                continue;
+            }
+            const previousPort = Boolean(
+                changesOwnedSettings &&
+                    prior?.port === port &&
+                    (prior.editorSettings || ownsCurrentFile),
+            );
+            const busyPortKey =
+                custom && !pending && !previousPort
+                    ? JSON.stringify([
+                          project.codeEditorId,
+                          project.editor_settings_file,
+                          preference,
+                          previous,
+                          role,
+                          host,
+                          port,
+                      ])
+                    : undefined;
+            if (busyPortKey && options.acceptedBusyPorts?.includes(busyPortKey))
+                continue;
+            return {
+                launched: false,
+                reason: 'lsp_port_busy',
+                project,
+                port,
+                ...(role !== 'lsp' ? { role } : {}),
+                ...(canReassign ? { canReassign: true } : {}),
+                ...(busyPortKey ? { busyPortKey } : {}),
+                ...(previousPort ? { previous: true } : {}),
+            };
+        }
+        const confirmationKey = JSON.stringify([
+            previous,
+            preference,
+            project.editor_settings_file,
+            [...replaced],
+            [...observedPorts],
+            managedPorts,
+            hosts,
+            previousHosts,
+        ]);
+        if (changesOwnedSettings) {
+            for (const role of roles) {
+                const prior =
+                    role === 'lsp' ? previous : previous?.debugPorts?.[role];
+                const file = prior?.editorSettings?.file ?? previousFile;
+                if (
+                    !file ||
+                    (!prior && (!managedPorts || ports[role] === undefined))
+                )
+                    continue;
+                const actual = observedPorts.get(file);
+                if (!actual && !prior?.editorSettings) continue;
+                const recorded =
+                    prior?.port ?? actual?.[role] ?? defaultEditorPorts[role];
+                const bindHosts =
+                    file === project.editor_settings_file && managed
+                        ? hosts
+                        : previousHosts;
+                const host =
+                    role === 'debugAdapter' ? '127.0.0.1' : bindHosts[role];
+                for (const port of ownedPortsToCheck(role, recorded, actual)) {
+                    if (
+                        role !== 'remoteDebugger' &&
+                        port === prior?.port &&
+                        options.reassignAutomaticPorts?.[role] === port &&
+                        replaced.has(port) &&
+                        file === project.editor_settings_file
+                    )
+                        continue;
+                    if (
+                        starting.has(port) ||
+                        (await probeProjectLspPort(port, host)) === null
+                    )
+                        return {
+                            launched: false,
+                            reason: 'lsp_port_busy',
+                            project,
+                            port,
+                            ...(role !== 'lsp' ? { role } : {}),
+                            previous: true,
+                        };
+                }
+            }
+            if (options.confirmedPortChange !== confirmationKey)
+                return {
+                    launched: false,
+                    reason: 'lsp_settings_change',
+                    project,
+                    confirmationKey,
+                };
+        }
+        if (managed && !custom) {
+            const reserved = new Set([...starting, ...replaced]);
+            for (const other of projects) {
+                if (other.path === project.path) continue;
+                const assigned = other.codeEditorLspAssignment;
+                if (assigned && assigned.mode !== 'default') {
+                    reserved.add(assigned.port);
+                    for (const { port } of Object.values(
+                        assigned.debugPorts ?? {},
+                    ))
+                        reserved.add(port);
+                }
+                if (other.codeEditorLsp?.mode === 'manual') {
+                    for (const port of Object.values(
+                        getCustomProjectPorts(other.codeEditorLsp),
+                    ))
+                        reserved.add(port);
+                }
+            }
+            for (const port of Object.values(ports))
+                if (port !== undefined) reserved.add(port);
+            ports.lsp ??= await selectProjectLspPort(reserved, hosts.lsp);
+            ports.debugAdapter ??= await selectProjectLspPort(
+                new Set([...reserved, ports.lsp]),
+            );
+        }
+
+        if (
+            managed &&
+            (await hasConflictingProjectPortOverride(
+                project.path,
+                ports,
+                version,
+            ))
+        ) {
+            if (!custom) {
+                return {
+                    launched: false,
+                    reason: 'lsp_project_override',
+                    project,
+                };
+            }
+            throw new Error(
+                t('projects:messages.lspLaunch.projectOverrideConflict'),
+            );
+        }
+
+        if (
+            firstManagedWrite &&
+            managedPorts &&
+            options.confirmedPortChange !== confirmationKey &&
+            roles.some(
+                (role) =>
+                    ports[role] !== undefined &&
+                    ports[role] !==
+                        (managedPorts[role] ?? defaultEditorPorts[role]),
+            )
+        ) {
+            for (const role of roles) {
+                if (ports[role] === undefined) continue;
+                const port = managedPorts[role] ?? defaultEditorPorts[role];
+                const host =
+                    role === 'debugAdapter' ? '127.0.0.1' : hosts[role];
+                if (
+                    starting.has(port) ||
+                    (await probeProjectLspPort(port, host)) === null
+                )
+                    return {
+                        launched: false,
+                        reason: 'lsp_settings_change',
+                        project,
+                        confirmationKey,
+                    };
+            }
+        }
+
+        const restore: (() => Promise<unknown>)[] = [];
+        const rollback = () => rollbackPortEdits(restore);
+
+        try {
+            const settings: Partial<
+                Record<(typeof roles)[number], ProjectEditorPortSetting>
+            > = {};
+            const file = project.editor_settings_file;
+            const edits: (GodotEditorPortEdit & { file: string })[] = [];
+            for (const role of roles) {
+                const prior =
+                    role === 'lsp' ? previous : previous?.debugPorts?.[role];
+                const oldSettings = prior?.editorSettings;
+                const next = ports[role];
+                if (
+                    oldSettings &&
+                    (next === undefined || oldSettings.file !== file)
+                ) {
+                    edits.push({
+                        file: oldSettings.file,
+                        role,
+                        port: oldSettings.previousPort,
+                        expected: prior.port,
+                    });
+                }
+                if (next !== undefined) {
+                    edits.push({
+                        file,
+                        role,
+                        port: next,
+                        expected: managedPorts?.[role],
+                        requireMatch: true,
+                    });
+                }
+            }
+            for (const [target, changes] of Map.groupBy(
+                edits,
+                ({ file }) => file,
+            )) {
+                const edit = await updateGodotEditorPorts(target, changes);
+                if (edit.rollback) restore.push(edit.rollback);
+                if (target !== file) continue;
+                for (const { role, port, requireMatch } of changes) {
+                    if (!requireMatch) continue;
+                    const old = edit.previous[role] ?? null;
+                    const prior =
+                        role === 'lsp'
+                            ? previous
+                            : previous?.debugPorts?.[role];
+                    if (
+                        prior?.editorSettings &&
+                        prior.editorSettings.file === file &&
+                        old === prior.port
+                    )
+                        settings[role] = prior.editorSettings;
+                    else if (old !== port)
+                        settings[role] = { file, previousPort: old };
+                }
+            }
+            // Restore previous Launcher-owned Godot values before reading what Godot will use.
+            const linkedSettings =
+                followsGodot &&
+                (await usesLinkedGodotOnLinux(project.launch_path))
+                    ? await linkedGodotSettingsDirectory(
+                          project.launch_path,
+                          project.path,
+                          applyEditorEnvironment(
+                              getExternalProcessEnvironment(),
+                              environment,
+                              process.platform,
+                          ),
+                      )
+                    : undefined;
+            const workspacePorts: typeof ports & { lspHost?: string } =
+                followsGodot
+                    ? await readEffectiveEditorPorts(
+                          project.path,
+                          project.editor_settings_file,
+                          arguments_,
+                          version,
+                          linkedSettings,
+                      )
+                    : ports;
+            if (
+                followsGodot &&
+                workspacePorts.lsp === 6008 &&
+                (await probeProjectLspPort(6005, workspacePorts.lspHost)) ===
+                    null
+            ) {
+                throw new Error(
+                    'Godot Tools tries the occupied port 6005 before port 6008',
+                );
+            }
+            const workspace = await syncProjectLspWorkspace(
+                project.path,
+                ownedPort,
+                workspacePorts.lsp,
+                ...(previous?.workspaceLspHost || workspacePorts.lspHost
+                    ? [
+                          {
+                              owned: previous?.workspaceLspHost,
+                              next: workspacePorts.lspHost,
+                          },
+                      ]
+                    : []),
+            );
+            if (workspace.changed) {
+                restore.push(
+                    workspace.rollback ??
+                        (() =>
+                            syncProjectLspWorkspace(
+                                project.path,
+                                workspacePorts.lsp,
+                                workspace.previousPort,
+                                ...(workspace.ownedHost
+                                    ? [{ owned: workspace.ownedHost }]
+                                    : []),
+                            )),
+                );
+            }
+            const profile = await syncProjectDebugProfile(
+                project.path,
+                previousAdapter,
+                workspacePorts.debugAdapter,
+                followsGodot,
+            );
+            if (profile.changed) {
+                restore.push(
+                    profile.rollback ??
+                        (() =>
+                            syncProjectDebugProfile(
+                                project.path,
+                                workspacePorts.debugAdapter,
+                                profile.previousPort,
+                            )),
+                );
+            }
+
+            const debugPorts: NonNullable<
+                NonNullable<
+                    ProjectDetails['codeEditorLspAssignment']
+                >['debugPorts']
+            > = {};
+            for (const role of projectDebugPortRoles) {
+                const port =
+                    role === 'debugAdapter'
+                        ? workspacePorts.debugAdapter
+                        : ports[role];
+                if (port !== undefined)
+                    debugPorts[role] = { port, editorSettings: settings[role] };
+            }
+            return {
+                assignment:
+                    workspacePorts.lsp === undefined
+                        ? undefined
+                        : {
+                              port: workspacePorts.lsp,
+                              mode: followsGodot
+                                  ? 'default'
+                                  : custom
+                                    ? 'manual'
+                                    : 'automatic',
+                              ownsWorkspacePort: workspace.owned,
+                              ...(workspace.ownedHost
+                                  ? { workspaceLspHost: workspace.ownedHost }
+                                  : {}),
+                              editorSettings: settings.lsp,
+                              debugPorts,
+                              ownsDebugProfile: profile.owned,
+                          },
+                rollback,
+            };
+        } catch (error) {
+            await rollback();
+            logger.warn('Could not update the project ports', error);
+            if (followsGodot)
+                return {
+                    launched: false,
+                    reason: 'lsp_default_sync_conflict',
+                    project,
+                };
+            throw new Error(
+                t(
+                    managed
+                        ? 'projects:messages.lspLaunch.workspaceConflict'
+                        : 'projects:messages.lspLaunch.restoreConflict',
+                ),
+            );
+        }
     }
 
     /**
@@ -1218,4 +2134,38 @@ function hasSameProjectPaths(left: string[], right: string[]): boolean {
  */
 function isValidPinnedOrder(value: number | undefined): value is number {
     return value !== undefined && Number.isInteger(value) && value >= 0;
+}
+
+const defaultEditorPorts = {
+    lsp: 6005,
+    debugAdapter: 6006,
+    remoteDebugger: 6007,
+};
+
+/** Checks both a recorded port and any live configuration that replaced it.
+ * @param role - Godot service being checked.
+ * @param recorded - Port last written by Launcher.
+ * @param observed - Ports currently saved on disk, when available.
+ */
+function ownedPortsToCheck(
+    role: keyof typeof defaultEditorPorts,
+    recorded: number,
+    observed: Awaited<ReturnType<typeof readStoredEditorPorts>>,
+) {
+    return new Set([
+        recorded,
+        observed ? (observed[role] ?? defaultEditorPorts[role]) : recorded,
+    ]);
+}
+
+/** Undoes completed port edits in reverse order.
+ * @param edits - Guarded undo operations for completed writes.
+ */
+async function rollbackPortEdits(edits: (() => Promise<unknown>)[]) {
+    for (const undo of edits.reverse()) {
+        await undo().catch((error: unknown) =>
+            logger.warn('Could not restore the project port settings', error),
+        );
+    }
+    edits.length = 0;
 }

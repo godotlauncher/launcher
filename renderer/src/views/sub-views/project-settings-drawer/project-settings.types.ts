@@ -11,6 +11,7 @@ import type {
     RenameProjectOptions,
     RenameProjectResult,
 } from '@shared/contracts';
+import type { Ref } from 'react';
 
 /** Identifies one Project Settings tab. */
 export type ProjectSettingsTab =
@@ -22,8 +23,15 @@ export type ProjectSettingsTab =
     | 'environment'
     | 'exportTemplates';
 
+export type ProjectSettingsDrawerHandle = {
+    requestClose: (afterClose?: () => void) => void;
+    selectTab: (tab: ProjectSettingsTab) => void;
+};
+
 /** Project state and update operations accepted by the drawer. */
 export type ProjectSettingsDrawerProps = {
+    initialTab?: ProjectSettingsTab;
+    drawerRef?: Ref<ProjectSettingsDrawerHandle>;
     project: ProjectDetails | null;
     open: boolean;
     installedReleases: InstalledRelease[];

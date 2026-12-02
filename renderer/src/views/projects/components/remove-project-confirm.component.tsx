@@ -4,6 +4,7 @@ import type { ConfirmLayout } from '../../../components/confirm.component';
 
 type RemoveProjectConfirmProps = {
     projectName: string;
+    needsClosedEditor?: boolean;
     onRemove: () => Promise<unknown>;
     onSkipConfirmation: () => void;
     close: () => void;
@@ -16,12 +17,13 @@ type RemoveProjectConfirmProps = {
  */
 export function RemoveProjectConfirm({
     projectName,
+    needsClosedEditor,
     onRemove,
     onSkipConfirmation,
     close,
     renderLayout,
 }: RemoveProjectConfirmProps) {
-    const { t } = useTranslation(['dialogs', 'common']);
+    const { t } = useTranslation(['dialogs', 'common', 'projects']);
     const [skipConfirmation, setSkipConfirmation] = useState(false);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState<string>();
@@ -56,18 +58,22 @@ export function RemoveProjectConfirm({
                 {t('removeProject.message', { projectName })}
             </p>
             <p className="text-base-content/75">{t('removeProject.detail')}</p>
-            <label className="flex items-center gap-2">
-                <input
-                    type="checkbox"
-                    className="checkbox checkbox-sm"
-                    checked={skipConfirmation}
-                    disabled={pending}
-                    onChange={(event) =>
-                        setSkipConfirmation(event.currentTarget.checked)
-                    }
-                />
-                <span>{t('removeProject.doNotAskAgain')}</span>
-            </label>
+            {needsClosedEditor ? (
+                <p>{t('projects:messages.lspLaunch.closeBeforeRemove')}</p>
+            ) : (
+                <label className="flex items-center gap-2">
+                    <input
+                        type="checkbox"
+                        className="checkbox checkbox-sm"
+                        checked={skipConfirmation}
+                        disabled={pending}
+                        onChange={(event) =>
+                            setSkipConfirmation(event.currentTarget.checked)
+                        }
+                    />
+                    <span>{t('removeProject.doNotAskAgain')}</span>
+                </label>
+            )}
             {error && (
                 <div
                     role="alert"

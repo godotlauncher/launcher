@@ -5,6 +5,7 @@ import type {
     ProjectDetails,
     ProjectLaunchArgument,
     ProjectLaunchEnvironment,
+    ProjectLspPreference,
 } from '@shared/contracts';
 import type { TFunction } from 'i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -18,10 +19,15 @@ import {
     readProjectLaunchArguments,
     readSkippedLaunchArguments,
 } from '#launch/project-launch-arguments.util';
+import {
+    getCustomProjectPorts,
+    getProjectPortIssues,
+} from '#launch/project-lsp-port.util';
 import { useCodeEditorIntegrations } from '../../../../hooks/code-editor-integrations.hook';
 import type { ProjectSettingsSave } from '../../../../hooks/project-settings-save.types';
 import { useRelease } from '../../../../hooks/release.hook';
 import { sortReleases } from '../../../../release-sorting.util';
+import { projectsBridge } from '../../../../renderer.bridge';
 import {
     type CreateProjectEditorSelection,
     getCreateProjectReleaseKey,
@@ -123,11 +129,26 @@ export function useProjectSettingsForm({
         useState<CodeEditorId | null>(null);
     const [codeEditorId, setCodeEditorId] = useState<CodeEditorId | null>(null);
     const [codeEditorTouched, setCodeEditorTouched] = useState(false);
+    const [initialLsp, setInitialLsp] = useState<ProjectLspPreference>();
+    const [lspMode, setLspMode] =
+        useState<ProjectLspPreference['mode']>('default');
+    const [portInputs, setPortInputs] = useState({
+        lsp: '6005',
+        debugAdapter: '6006',
+        remoteDebugger: '6007',
+    });
+    const [portTouched, setPortTouched] = useState<
+        Partial<Record<keyof typeof portInputs, boolean>>
+    >({});
     const [codeEditorSettings, setCodeEditorSettings] = useState<
         CodeEditorIntegrationSettings[]
     >([]);
     const [loadingCodeEditors, setLoadingCodeEditors] = useState(false);
     const [codeEditorLoadFailed, setCodeEditorLoadFailed] = useState(false);
+    const [linkedEditor, setLinkedEditor] = useState<{
+        launchPath: string;
+        linked: boolean;
+    }>();
     const activeProjectPathRef = useRef<string | null>(null);
     const sessionRef = useRef(0);
     const restoredSaveRef = useRef<ProjectSettingsSave | undefined>(undefined);
@@ -181,6 +202,19 @@ export function useProjectSettingsForm({
         setInitialCodeEditorId(currentCodeEditorId);
         setCodeEditorId(currentCodeEditorId);
         setCodeEditorTouched(false);
+        setInitialLsp(project.codeEditorLsp);
+        setLspMode(project.codeEditorLsp?.mode ?? 'default');
+        const ports = getCustomProjectPorts(
+            project.codeEditorLsp?.mode === 'manual'
+                ? project.codeEditorLsp
+                : { mode: 'manual', port: 6005 },
+        );
+        setPortInputs({
+            lsp: String(ports.lsp),
+            debugAdapter: String(ports.debugAdapter),
+            remoteDebugger: String(ports.remoteDebugger),
+        });
+        setPortTouched({});
         setCodeEditorSettings([]);
         setCodeEditorLoadFailed(false);
         setLoadingGodotName(true);
@@ -210,6 +244,42 @@ export function useProjectSettingsForm({
                     setLoadingCodeEditors(false);
             });
     }, [getProjectGodotName, listIntegrationSettings, open, project]);
+
+    const projectPath = project?.path;
+    const launchPath =
+        platform === 'linux' && project?.valid
+            ? project.launch_path
+            : undefined;
+    useEffect(() => {
+        if (!open || !projectPath || !launchPath) return;
+        let cancelled = false;
+        void projectsBridge
+            .isProjectEditorLinked(projectPath)
+            .catch(() => false)
+            .then((linked) => {
+                if (!cancelled) setLinkedEditor({ launchPath, linked });
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [launchPath, open, projectPath]);
+    const checkingPortSupport = Boolean(
+        launchPath && linkedEditor?.launchPath !== launchPath,
+    );
+    const linkedEditorUnsupported =
+        linkedEditor?.launchPath === launchPath &&
+        linkedEditor?.linked === true;
+
+    useEffect(() => {
+        if (
+            !open ||
+            initialLsp?.mode !== 'automatic' ||
+            project?.codeEditorLsp?.mode !== 'default'
+        )
+            return;
+        setInitialLsp(project.codeEditorLsp);
+        setLspMode((draft) => (draft === 'automatic' ? 'default' : draft));
+    }, [initialLsp?.mode, open, project?.codeEditorLsp]);
 
     useEffect(() => {
         if (!open || !project) {
@@ -514,6 +584,61 @@ export function useProjectSettingsForm({
     const acceptLaunchWithConsole = (value: boolean) =>
         setInitialLaunchWithConsole(value);
 
+    const lspPreference: ProjectLspPreference =
+        lspMode === 'manual'
+            ? {
+                  mode: lspMode,
+                  port: Number(portInputs.lsp),
+                  debugAdapter: Number(portInputs.debugAdapter),
+                  remoteDebugger: Number(portInputs.remoteDebugger),
+              }
+            : { mode: lspMode };
+    const priorPorts =
+        initialLsp?.mode === 'manual'
+            ? getCustomProjectPorts(initialLsp)
+            : undefined;
+    const lspChanged =
+        lspMode !== (initialLsp?.mode ?? 'default') ||
+        (lspMode === 'manual' &&
+            priorPorts !== undefined &&
+            (portInputs.lsp !== String(priorPorts.lsp) ||
+                portInputs.debugAdapter !== String(priorPorts.debugAdapter) ||
+                portInputs.remoteDebugger !==
+                    String(priorPorts.remoteDebugger)));
+    const portModeNeedsEditorSave = platform === 'linux' && hasReleaseChanges;
+    const lspEditorAvailable =
+        !linkedEditorUnsupported &&
+        !portModeNeedsEditorSave &&
+        codeEditorSettings.some(
+            ({ integration, enabled, installation }) =>
+                integration.id === codeEditorId &&
+                (integration.id === 'vscode' ||
+                    integration.id === 'vscodium') &&
+                enabled &&
+                Boolean(installation),
+        );
+    const portIssues =
+        lspMode === 'manual'
+            ? getProjectPortIssues({
+                  lsp: /^\d+$/.test(portInputs.lsp)
+                      ? Number(portInputs.lsp)
+                      : NaN,
+                  debugAdapter: /^\d+$/.test(portInputs.debugAdapter)
+                      ? Number(portInputs.debugAdapter)
+                      : NaN,
+                  remoteDebugger: /^\d+$/.test(portInputs.remoteDebugger)
+                      ? Number(portInputs.remoteDebugger)
+                      : NaN,
+              })
+            : {};
+    const lspInvalid =
+        lspChanged &&
+        lspMode !== 'default' &&
+        (!project?.valid ||
+            checkingPortSupport ||
+            !lspEditorAvailable ||
+            Object.keys(portIssues).length > 0);
+
     return {
         sessionRef,
         initialName,
@@ -547,6 +672,21 @@ export function useProjectSettingsForm({
         initialCodeEditorId,
         codeEditorId,
         codeEditorTouched,
+        lspMode,
+        portInputs,
+        portTouched,
+        portIssues,
+        lspPreference,
+        lspInvalid,
+        lspEditorAvailable,
+        checkingPortSupport,
+        linkedEditorUnsupported,
+        portModeNeedsEditorSave,
+        lspChanged,
+        setLspMode,
+        setPortInputs,
+        setPortTouched,
+        acceptLsp: setInitialLsp,
         codeEditorSettings,
         loadingCodeEditors,
         codeEditorLoadFailed,

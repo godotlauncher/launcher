@@ -51,7 +51,7 @@ without a corresponding issue when public discussion is not needed.
 Our interface translations were initially seeded with AI-generated content, so every language benefits from human review. If you spot awkward phrasing or want to add a new locale, we would love your help.
 
 - Start with the detailed [Contributing Translations guide](CONTRIBUTING_TRANSLATIONS.md) for setup, required files, and testing tips.  
-- Improvements of existing strings, terminology fixes, and typo corrections are all valuable contributions—no change is too small.  
+- Improvements of existing strings, terminology fixes, and typo corrections are all valuable contributions. No change is too small.
 - When adding a new language, remember to copy all locale namespaces, keep JSON keys intact, and register the language in the selector component as described in the guide.
 
 Once you've verified the UI locally, open a PR so we can review and ship your updates to the community.
@@ -62,9 +62,9 @@ Once you've verified the UI locally, open a PR so we can review and ship your up
 
 Thank you for your interest in contributing! Here are a few things to keep in mind before submitting a pull request (PR):
 
-- **Ensure the change is valuable** – If you’re introducing a new feature, consider whether it solves a common need for users.  
-- **Discuss before coding** – For larger changes, open an issue first using the **Feature Request** template so the community can provide input.  
-- **Your PR is still useful even if not merged** – Even if a PR isn't accepted, it may help guide future improvements.
+- **Ensure the change is valuable.** If you're introducing a new feature, consider whether it solves a common need for users.
+- **Discuss before coding.** For larger changes, open an issue first using the **Feature Request** template so the community can provide input.
+- **Your PR is still useful even if it isn't merged.** It may help guide future improvements.
 
 For bug fixes, if you're unsure about the best solution, discuss it first on [Discord](https://discord.gg/Ju9jkFJGvz).
 
@@ -98,7 +98,7 @@ work.
 ### Code Formatting and Structure
 
 - Follow the existing project structure and conventions.  
-- Keep commit history clean—use **squash** and **rebase** to tidy up before submitting.  
+- Use **squash** and **rebase** to keep commit history clean before submitting.
 - Use meaningful commit messages (see below).  
 - Add user-facing text to **all locale files** (`locales/<lang>`) so translations stay in sync.
 

@@ -4,8 +4,14 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import type { CreateProjectSource, ProjectDetails } from '@shared/contracts';
+import { projectDebugPortRoles } from '#launch/project-lsp-port.util';
+import { restoreCopiedEditorLanguageServerPort } from '../utils/godotProject/editorSettings.utils.js';
 import { parseGodotProjectFile } from '../utils/godotProject/projectFile.utils.js';
 import { replaceGodotProjectNameInContent } from '../utils/godotProject/projectName.utils.js';
+import {
+    syncProjectDebugProfile,
+    syncProjectLspWorkspace,
+} from './project-lsp-workspace.util.js';
 
 type Entry = { relative: string; stat: Awaited<ReturnType<typeof fs.lstat>> };
 type Identity = {
@@ -520,6 +526,31 @@ export class ProjectCopyAttempt {
                     )
                 )
                     throw new Error('settingsUnreadable');
+                const assignment = this.source.codeEditorLspAssignment;
+                if (
+                    assignment?.editorSettings?.file ===
+                    this.source.editor_settings_file
+                ) {
+                    this.sourceSettings = restoreCopiedEditorLanguageServerPort(
+                        this.sourceSettings,
+                        assignment.port,
+                        assignment.editorSettings.previousPort,
+                    );
+                }
+                for (const role of projectDebugPortRoles) {
+                    const setting = assignment?.debugPorts?.[role];
+                    if (
+                        setting?.editorSettings?.file !==
+                        this.source.editor_settings_file
+                    )
+                        continue;
+                    this.sourceSettings = restoreCopiedEditorLanguageServerPort(
+                        this.sourceSettings,
+                        setting.port,
+                        setting.editorSettings.previousPort,
+                        role,
+                    );
+                }
             } catch (error) {
                 if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
                     throw new Error('settingsUnreadable');
@@ -534,6 +565,36 @@ export class ProjectCopyAttempt {
         );
         await this.record(this.stage);
         await this.copy(source, this.stage, entries);
+        const assignment = this.source.codeEditorLspAssignment;
+        if (assignment?.ownsWorkspacePort || assignment?.workspaceLspHost) {
+            const result = await syncProjectLspWorkspace(
+                this.stage,
+                assignment.ownsWorkspacePort ? assignment.port : undefined,
+                undefined,
+                ...(assignment.workspaceLspHost
+                    ? [{ owned: assignment.workspaceLspHost }]
+                    : []),
+            ).catch((error: unknown) => {
+                throw new Error('settingsUnreadable', { cause: error });
+            });
+            if (result.changed)
+                await this.record(
+                    path.join(this.stage, '.vscode', 'settings.json'),
+                );
+        }
+        if (assignment?.ownsDebugProfile) {
+            const profile = await syncProjectDebugProfile(
+                this.stage,
+                assignment.debugPorts?.debugAdapter?.port,
+                undefined,
+            ).catch((error: unknown) => {
+                throw new Error('settingsUnreadable', { cause: error });
+            });
+            if (profile.changed)
+                await this.record(
+                    path.join(this.stage, '.vscode', 'launch.json'),
+                );
+        }
         await fs.chmod(path.join(this.stage, 'project.godot'), 0o600);
         await fs.writeFile(
             path.join(this.stage, 'project.godot'),

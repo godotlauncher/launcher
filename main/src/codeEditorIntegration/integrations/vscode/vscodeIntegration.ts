@@ -11,6 +11,7 @@ import type {
     CodeEditorProjectContext,
     GodotCodeEditorConfiguration,
 } from '../../codeEditorIntegration.types.js';
+import { addGDScriptDebugProfile } from '../gdscript-debug-profile.util.js';
 import {
     getVSCodeInstallPath,
     resolveVSCodeGodotExecPath,
@@ -129,6 +130,9 @@ export class VSCodeIntegration implements CodeEditorIntegration {
         };
     }
 
+    /** Configures VS Code workspace settings and debug profiles for a project.
+     * @param context - The project and its selected Godot build.
+     */
     async configureProject(
         context: CodeEditorProjectContext,
     ): Promise<CodeEditorProjectConfigurationResult> {
@@ -141,6 +145,7 @@ export class VSCodeIntegration implements CodeEditorIntegration {
         );
 
         recoveredConfigFiles.push(
+            ...(await addGDScriptDebugProfile(context.projectPath)),
             ...(await addOrUpdateVSCodeRecommendedExtensions(
                 context.projectPath,
                 context.mono,

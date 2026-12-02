@@ -19,6 +19,7 @@ export type SelectFieldProps = {
     label?: string;
     help?: string;
     ariaLabel?: string;
+    ariaDescribedBy?: string;
     value: string;
     onChange: (value: string) => void;
     onBlur?: () => void;
@@ -90,6 +91,7 @@ export const SelectField: React.FC<SelectFieldProps> = ({
     label,
     help,
     ariaLabel,
+    ariaDescribedBy,
     value,
     onChange,
     onBlur,
@@ -305,6 +307,7 @@ export const SelectField: React.FC<SelectFieldProps> = ({
                 onBlur={onBlur}
                 disabled={disabled}
                 aria-label={triggerAriaLabel}
+                aria-describedby={ariaDescribedBy}
                 aria-invalid={Boolean(error)}
                 aria-haspopup="listbox"
                 aria-expanded={isOpen}

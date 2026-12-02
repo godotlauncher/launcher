@@ -20,10 +20,12 @@ const installationMocks = vi.hoisted(() => ({
 
 const projectConfigurationMocks = vi.hoisted(() => ({
     configureVSCodiumProject: vi.fn(),
+    addGDScriptDebugProfile: vi.fn(),
 }));
 
 vi.mock('./vscodiumInstallation.js', () => installationMocks);
 vi.mock('./vscodiumProjectConfiguration.js', () => projectConfigurationMocks);
+vi.mock('../gdscript-debug-profile.util.js', () => projectConfigurationMocks);
 
 function createContext(): CodeEditorProjectContext {
     return {
@@ -42,6 +44,7 @@ describe('VSCodiumIntegration', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         fsMocks.existsSync.mockReturnValue(false);
+        projectConfigurationMocks.addGDScriptDebugProfile.mockResolvedValue([]);
         projectConfigurationMocks.configureVSCodiumProject.mockResolvedValue(
             [],
         );
@@ -160,6 +163,9 @@ describe('VSCodiumIntegration', () => {
         projectConfigurationMocks.configureVSCodiumProject.mockResolvedValue([
             path.resolve('settings.bad'),
         ]);
+        projectConfigurationMocks.addGDScriptDebugProfile.mockResolvedValue([
+            path.resolve('launch.bad'),
+        ]);
 
         await expect(
             integration.isConfiguredForProject('project'),
@@ -168,7 +174,10 @@ describe('VSCodiumIntegration', () => {
             path.resolve('project', '.vscode'),
         );
         await expect(integration.configureProject(context)).resolves.toEqual({
-            recoveredConfigFiles: [path.resolve('settings.bad')],
+            recoveredConfigFiles: [
+                path.resolve('settings.bad'),
+                path.resolve('launch.bad'),
+            ],
         });
         expect(
             projectConfigurationMocks.configureVSCodiumProject,
@@ -179,5 +188,8 @@ describe('VSCodiumIntegration', () => {
             true,
             'vscode',
         );
+        expect(
+            projectConfigurationMocks.addGDScriptDebugProfile,
+        ).toHaveBeenCalledWith(context.projectPath);
     });
 });

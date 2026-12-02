@@ -8,6 +8,11 @@ import {
     STALE_ATOMIC_JSON_TEMP_FILE_AGE_MS,
 } from './atomic-json-file.constants.js';
 
+type AtomicJsonWriteOptions = {
+    beforeReplace?: () => Promise<void>;
+    preserveMode?: boolean;
+};
+
 /** Reads JSON files and replaces them without exposing partial writes. */
 @Injectable()
 export class AtomicJsonFileAdapter {
@@ -36,9 +41,14 @@ export class AtomicJsonFileAdapter {
      *
      * @param {string} filePath - The path of the file to replace.
      * @param {string} contents - The complete UTF-8 contents to write.
+     * @param options - Optional validation and preservation of Unix permission bits.
      * @returns A promise that resolves after the target file is replaced.
      */
-    async write(filePath: string, contents: string): Promise<void> {
+    async write(
+        filePath: string,
+        contents: string,
+        { beforeReplace, preserveMode }: AtomicJsonWriteOptions = {},
+    ): Promise<void> {
         const directory = path.dirname(filePath);
         const temporaryPath = path.join(
             directory,
@@ -48,15 +58,46 @@ export class AtomicJsonFileAdapter {
         await fs.mkdir(directory, { recursive: true });
         await this.removeStaleTemporaryFiles(filePath);
 
+        const keepMode = preserveMode && process.platform !== 'win32';
         let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
         try {
             // The temporary file is in the same directory so rename stays on
             // the same file system.
-            handle = await fs.open(temporaryPath, 'wx');
+            handle = await fs.open(
+                temporaryPath,
+                'wx',
+                keepMode ? 0o600 : undefined,
+            );
             await handle.writeFile(contents, 'utf-8');
+            const target = keepMode
+                ? await readRegularFileMetadata(filePath)
+                : undefined;
+            if (target) {
+                const temporary = await handle.stat();
+                if (
+                    temporary.uid !== target.uid ||
+                    temporary.gid !== target.gid
+                )
+                    await handle.chown(target.uid, target.gid);
+                await handle.chmod(target.mode & 0o777);
+            }
             await handle.sync();
             await handle.close();
             handle = undefined;
+            if (beforeReplace) await beforeReplace();
+            if (keepMode) {
+                const current = await readRegularFileMetadata(filePath);
+                if (
+                    current?.dev !== target?.dev ||
+                    current?.ino !== target?.ino ||
+                    current?.mtimeMs !== target?.mtimeMs ||
+                    current?.ctimeMs !== target?.ctimeMs ||
+                    current?.mode !== target?.mode ||
+                    current?.uid !== target?.uid ||
+                    current?.gid !== target?.gid
+                )
+                    throw new Error('File changed during replacement');
+            }
             await fs.rename(temporaryPath, filePath);
         } catch (error) {
             // Cleanup must not hide the original write error.
@@ -106,6 +147,22 @@ export class AtomicJsonFileAdapter {
         } catch {
             // Canonical file access remains authoritative if cleanup fails.
         }
+    }
+}
+
+/** Reads the permissions and ownership without following a symbolic link.
+ * @param filePath - Canonical file to replace.
+ */
+async function readRegularFileMetadata(filePath: string) {
+    try {
+        const target = await fs.lstat(filePath);
+        if (!target.isFile())
+            throw new Error('Replacement target is not a regular file');
+        return target;
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+            return undefined;
+        throw error;
     }
 }
 

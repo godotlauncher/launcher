@@ -1,6 +1,7 @@
 import type { ProjectDetails } from '@shared/contracts';
 import type React from 'react';
 import { useState } from 'react';
+import { hasOwnedGodotPorts } from '#launch/project-lsp-port.util';
 import {
     type ActionMenuAnchorRect,
     getActionMenuAnchorRect,
@@ -29,7 +30,10 @@ type UseProjectActionsArgs = {
     ) => Promise<ProjectDetails[]>;
     onProjectPinned: (projectPath: string) => void;
     importProjectEditorSettings: (project: ProjectDetails) => Promise<unknown>;
-    removeProject: (project: ProjectDetails) => Promise<unknown>;
+    removeProject: (
+        project: ProjectDetails,
+        editorClosed?: boolean,
+    ) => Promise<unknown>;
 };
 
 export function useProjectActions({
@@ -152,12 +156,17 @@ export function useProjectActions({
         );
     };
 
+    /** Confirms removal when it would restore managed Godot settings.
+     * @param project - Project shown in the removal action.
+     */
     const handleRemoveProject = (project: ProjectDetails) => {
+        const needsClosedEditor = hasOwnedGodotPorts(project);
         const removeSelectedProject = async () => {
-            await removeProject(project);
+            if (needsClosedEditor) await removeProject(project, true);
+            else await removeProject(project);
         };
 
-        if (!confirmProjectRemove) {
+        if (!confirmProjectRemove && !needsClosedEditor) {
             runProjectAction(removeSelectedProject);
             return;
         }
@@ -167,6 +176,7 @@ export function useProjectActions({
             (renderLayout, close) => (
                 <RemoveProjectConfirm
                     projectName={project.name}
+                    needsClosedEditor={needsClosedEditor}
                     onRemove={removeSelectedProject}
                     onSkipConfirmation={() =>
                         updatePreferences({ confirm_project_remove: false })

@@ -31,8 +31,6 @@ vi.mock('react-i18next', () => {
         'projects:editProject.godot.unavailable':
             'project.godot is unavailable.',
         'projects:editProject.codeEditor.title': 'Code Editor',
-        'projects:editProject.codeEditor.help':
-            'Choose the code editor used for this project.',
         'projects:editProject.codeEditor.none': 'None',
         'projects:editProject.codeEditor.loading': 'Loading code editors...',
         'projects:editProject.codeEditor.loadFailed':
