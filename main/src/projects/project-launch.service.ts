@@ -3,9 +3,11 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { Injectable } from '@mariodebono/di';
 import type {
+    EditorLaunchVariable,
     LaunchProjectOptions,
     LaunchProjectResult,
     ProjectDetails,
+    ProjectLaunchArgument,
     UserPreferences,
 } from '@shared/contracts';
 import { app } from 'electron';
@@ -19,13 +21,9 @@ import { TrayAvailabilityService } from '../services/tray-availability.service.j
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { TerminalService } from '../tool-integration/integrations/terminal/terminal.service.js';
 import { getExternalProcessEnvironment } from '../utils/child-process-environment.util.js';
-import {
-    applyEditorEnvironment,
-    resolveEditorEnvironment,
-} from './editor-launch-environment.util.js';
+import { applyEditorEnvironment } from './editor-launch-environment.util.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ProjectEditorService } from './project-editor.service.js';
-import { resolveProjectLaunchArguments } from './project-launch-arguments.util.js';
 import {
     createMacOSTerminalLaunchScript,
     openMacOSTerminalLaunchScript,
@@ -56,41 +54,24 @@ export class ProjectLaunchService {
      * @param project - Validated project with its launch state already recorded.
      * @param prefs - User preferences captured before recording the launch.
      * @param options - Launch overrides used by the existing facade.
+     * @param inputs - Arguments and environment already validated during preflight.
      */
     async launchProject(
         project: ProjectDetails,
         prefs: Pick<
             UserPreferences,
-            | 'auto_open_code_editor'
-            | 'editor_launch_arguments'
-            | 'editor_launch_environment'
-            | 'post_launch_action'
+            'auto_open_code_editor' | 'post_launch_action'
         >,
-        options: LaunchProjectOptions = {},
+        options: LaunchProjectOptions,
+        inputs: {
+            arguments_: ProjectLaunchArgument[];
+            environment: EditorLaunchVariable[];
+        },
     ): Promise<LaunchProjectResult> {
-        let argumentsToPass: string[];
-        try {
-            argumentsToPass = resolveProjectLaunchArguments(
-                prefs.editor_launch_arguments,
-                project.launch,
-            ).flatMap(({ option, value }) =>
-                value ? [option, value] : [option],
-            );
-        } catch {
-            throw new Error(t('projects:editProject.launch.arguments.invalid'));
-        }
-        let environment: ReturnType<typeof resolveEditorEnvironment>;
-        try {
-            environment = resolveEditorEnvironment(
-                prefs.editor_launch_environment,
-                project.launch?.environment,
-                process.platform,
-            );
-        } catch {
-            throw new Error(
-                t('projects:editProject.launch.environment.invalid'),
-            );
-        }
+        const { arguments_, environment } = inputs;
+        const argumentsToPass = arguments_.flatMap(({ option, value }) =>
+            value ? [option, value] : [option],
+        );
         const godotArguments = ['--path', project.path, '-e'];
         if (project.open_windowed) godotArguments.push('-w');
         godotArguments.push(...argumentsToPass);
@@ -189,7 +170,16 @@ export class ProjectLaunchService {
             );
             editor = spawn(
                 'open',
-                [...environmentArguments, command, '--args', ...godotArguments],
+                [
+                    ...(project.codeEditorLspAssignment &&
+                    project.codeEditorLspAssignment.mode !== 'default'
+                        ? ['-n']
+                        : []),
+                    ...environmentArguments,
+                    command,
+                    '--args',
+                    ...godotArguments,
+                ],
                 {
                     env: getExternalProcessEnvironment(),
                     detached: true,

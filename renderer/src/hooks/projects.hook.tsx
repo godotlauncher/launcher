@@ -16,6 +16,7 @@ import type {
     GitRepositoryInspection,
     InitializeProjectGitResult,
     InstalledRelease,
+    LaunchProjectOptions,
     LaunchProjectResult,
     ListCreateProjectPublicationTargetsResult,
     OpenProjectCodeEditorResult,
@@ -24,6 +25,7 @@ import type {
     ProjectEditorSelectionExpectation,
     ProjectGitIdentityResult,
     ProjectLaunchArgument,
+    ProjectLspLaunchConflict,
     ProjectLspPreference,
     ProjectPublicationRecoveryAction,
     ReleaseSummary,
@@ -151,7 +153,10 @@ interface ProjectsContext {
         options: RenameProjectOptions,
     ) => Promise<RenameProjectResult>;
     getProjectGodotName: (project: ProjectDetails) => Promise<string | null>;
-    removeProject: (project: ProjectDetails) => Promise<void>;
+    removeProject: (
+        project: ProjectDetails,
+        editorClosed?: boolean,
+    ) => Promise<void>;
     openProjectCodeEditor: (project: ProjectDetails) => Promise<void>;
     launchProject: (
         project: ProjectDetails,
@@ -716,8 +721,17 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
         return await projectsBridge.getProjectGodotName(project);
     };
 
-    const removeProject = async (project: ProjectDetails) => {
-        const result = await projectsBridge.removeProject(project);
+    /** Removes the project after any required port cleanup confirmation.
+     * @param project - Project shown to the user.
+     * @param editorClosed - Whether the user confirmed closing Godot.
+     */
+    const removeProject = async (
+        project: ProjectDetails,
+        editorClosed?: boolean,
+    ) => {
+        const result = editorClosed
+            ? await projectsBridge.removeProject(project, editorClosed)
+            : await projectsBridge.removeProject(project);
         setProjects(result);
     };
 
@@ -752,9 +766,20 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
                     text: t('messages.codeEditorLaunch.launchAnyway'),
                     onClick: async () => {
                         try {
-                            await projectsBridge.launchProject(project, {
+                            const options = {
                                 allowMissingCodeEditor: true,
-                            });
+                            };
+                            const launch = await projectsBridge.launchProject(
+                                project,
+                                options,
+                            );
+                            if (
+                                !launch.launched &&
+                                (launch.reason === 'lsp_port_busy' ||
+                                    launch.reason === 'lsp_project_override' ||
+                                    launch.reason === 'lsp_settings_change')
+                            )
+                                showLspLaunchConflict(launch, options);
                             return true;
                         } catch (error) {
                             handleError(error);
@@ -771,7 +796,17 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
                                 project,
                                 null,
                             );
-                            await projectsBridge.launchProject(updatedProject);
+                            const launch =
+                                await projectsBridge.launchProject(
+                                    updatedProject,
+                                );
+                            if (
+                                !launch.launched &&
+                                (launch.reason === 'lsp_port_busy' ||
+                                    launch.reason === 'lsp_project_override' ||
+                                    launch.reason === 'lsp_settings_change')
+                            )
+                                showLspLaunchConflict(launch);
                             return true;
                         } catch (error) {
                             handleError(error);
@@ -849,10 +884,16 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
     /**
      * Launches Godot and presents optional code editor dispatch feedback.
      * @param project - Project to edit.
+     * @param options - Overrides from the initial launch attempt.
      */
-    const launchProject = async (project: ProjectDetails) => {
+    const launchProject = async (
+        project: ProjectDetails,
+        options?: LaunchProjectOptions,
+    ) => {
         try {
-            const result = await projectsBridge.launchProject(project);
+            const result = options
+                ? await projectsBridge.launchProject(project, options)
+                : await projectsBridge.launchProject(project);
             if (result.launched && result.codeEditorWarning)
                 showCodeEditorOpenFailure(result.codeEditorWarning);
             if (!result.launched) {
@@ -860,6 +901,13 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
                     showMissingCodeEditorWarning(project, result);
                     return project;
                 }
+                if (
+                    result.reason === 'lsp_port_busy' ||
+                    result.reason === 'lsp_project_override' ||
+                    result.reason === 'lsp_settings_change' ||
+                    result.reason === 'lsp_default_sync_conflict'
+                )
+                    showLspLaunchConflict(result, options);
                 return result.project;
             }
         } catch (error) {
@@ -870,6 +918,205 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
         }
 
         return project;
+    };
+
+    /** Presents the same launch conflict for the Projects view and system tray.
+     * @param result - Port conflict that prevented launch.
+     * @param options - Overrides from the initial launch attempt.
+     */
+    const showLspLaunchConflict = (
+        result: ProjectLspLaunchConflict,
+        options?: LaunchProjectOptions,
+    ) => {
+        /** Opens the Code Editor tab for the affected project. */
+        const openPortSettings = () => {
+            navigate(appRoutePaths.projects, {
+                state: { lspProjectPath: result.project.path },
+            });
+            return true;
+        };
+        const cancel = {
+            isCancel: true,
+            typeClass: 'btn-ghost',
+            text: t('common:buttons.cancel'),
+        };
+        const projectContext = t('messages.lspLaunch.projectContext', {
+            project: result.project.name,
+        });
+        const settingsButton = {
+            typeClass: 'btn-neutral',
+            text: t('messages.lspLaunch.openProjectSettings'),
+            onClick: openPortSettings,
+        };
+        if (result.reason === 'lsp_default_sync_conflict') {
+            addCustomConfirm(
+                t('messages.lspLaunch.defaultSyncTitle'),
+                `${projectContext} ${t('messages.lspLaunch.defaultSyncConflict')}`,
+                [
+                    {
+                        typeClass: 'btn-primary',
+                        text: t('messages.lspLaunch.launchGodotOnly'),
+                        onClick: () => {
+                            void launchProject(result.project, {
+                                ...options,
+                                allowMissingCodeEditor: true,
+                            });
+                            return true;
+                        },
+                    },
+                    settingsButton,
+                    cancel,
+                ],
+                undefined,
+                'warning',
+            );
+            return;
+        }
+        if (result.reason === 'lsp_project_override') {
+            addCustomConfirm(
+                t('messages.lspLaunch.projectOverrideTitle'),
+                `${projectContext} ${t('messages.lspLaunch.projectOverrideMessage')}`,
+                [
+                    {
+                        typeClass: 'btn-primary',
+                        text: t('messages.lspLaunch.useDefaultAndLaunch'),
+                        onClick: () => {
+                            void setProjectLspPreference(result.project.path, {
+                                mode: 'default',
+                            })
+                                .then((updated) =>
+                                    launchProject(updated, options),
+                                )
+                                .catch((error: unknown) => {
+                                    addAlert(
+                                        t('common:error'),
+                                        error instanceof Error
+                                            ? error.message
+                                            : t('common:error'),
+                                    );
+                                });
+                            return true;
+                        },
+                    },
+                    settingsButton,
+                    cancel,
+                ],
+                undefined,
+                'warning',
+            );
+            return;
+        }
+        if (result.reason === 'lsp_settings_change') {
+            addCustomConfirm(
+                t('messages.lspLaunch.closeGodotTitle'),
+                `${projectContext} ${t('messages.lspLaunch.closeBeforePortChange')}`,
+                [
+                    {
+                        typeClass: 'btn-primary',
+                        text: t('messages.lspLaunch.continueLaunch'),
+                        onClick: () => {
+                            void launchProject(result.project, {
+                                ...options,
+                                confirmedPortChange: result.confirmationKey,
+                            });
+                            return true;
+                        },
+                    },
+                    cancel,
+                ],
+                undefined,
+                'warning',
+            );
+            return;
+        }
+        const busyPortKey = result.busyPortKey;
+        if (busyPortKey) {
+            addCustomConfirm(
+                t('messages.lspLaunch.debugPortBusy', {
+                    service: t(
+                        `editProject.codeEditor.lsp.${result.role ?? 'port'}`,
+                    ),
+                    port: result.port,
+                }),
+                `${projectContext} ${t(
+                    result.role
+                        ? 'messages.lspLaunch.busyDebugger'
+                        : 'messages.lspLaunch.busyLanguageServer',
+                )}`,
+                [
+                    { ...settingsButton, typeClass: 'btn-primary' },
+                    {
+                        typeClass: 'btn-neutral',
+                        text: t('messages.codeEditorLaunch.launchAnyway'),
+                        onClick: () => {
+                            void launchProject(result.project, {
+                                ...options,
+                                acceptedBusyPorts: [
+                                    ...(options?.acceptedBusyPorts ?? []),
+                                    busyPortKey,
+                                ],
+                            });
+                            return true;
+                        },
+                    },
+                    cancel,
+                ],
+                undefined,
+                'warning',
+            );
+            return;
+        }
+        addCustomConfirm(
+            result.role
+                ? t('messages.lspLaunch.debugPortBusy', {
+                      service: t(`editProject.codeEditor.lsp.${result.role}`),
+                      port: result.port,
+                  })
+                : t('messages.lspLaunch.title', { port: result.port }),
+            `${projectContext} ${t(
+                result.canReassign
+                    ? 'messages.lspLaunch.automaticPortBusy'
+                    : result.previous
+                      ? 'messages.lspLaunch.previousPort'
+                      : 'messages.lspLaunch.message',
+            )}`,
+            [
+                {
+                    typeClass: 'btn-primary',
+                    text: t('common:buttons.retry'),
+                    onClick: async () => {
+                        await launchProject(result.project, options);
+                        return true;
+                    },
+                },
+                ...(result.canReassign
+                    ? [
+                          {
+                              typeClass: 'btn-neutral',
+                              text: t('messages.lspLaunch.useNewPort'),
+                              onClick: () => {
+                                  const role =
+                                      result.role === 'debugAdapter'
+                                          ? 'debugAdapter'
+                                          : 'lsp';
+                                  void launchProject(result.project, {
+                                      ...options,
+                                      reassignAutomaticPorts: {
+                                          ...options?.reassignAutomaticPorts,
+                                          [role]: result.port,
+                                      },
+                                  });
+                                  return true;
+                              },
+                          },
+                      ]
+                    : !result.previous
+                      ? [settingsButton]
+                      : []),
+                cancel,
+            ],
+            <TriangleAlert className="stroke-warning" />,
+        );
     };
 
     const refreshProjects = async () => {
@@ -946,6 +1193,10 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
             'project-code-editor-open-failed',
             showCodeEditorOpenFailure,
         );
+        const offLspConflict = subscribeAppEvent(
+            'project-lsp-launch-conflict',
+            showLspLaunchConflict,
+        );
         // Initial data fetching on mount
         getProjects();
 
@@ -954,6 +1205,7 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
             offCodeEditorIntegrations();
             offLaunchWarning();
             offEditorOpenFailure();
+            offLspConflict();
         };
     }, []);
 

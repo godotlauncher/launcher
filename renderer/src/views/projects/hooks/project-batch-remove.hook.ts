@@ -1,6 +1,7 @@
 import type { ProjectDetails } from '@shared/contracts';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { hasOwnedGodotPorts } from '#launch/project-lsp-port.util';
 import { useNotifications } from '../../../hooks/notifications.hook';
 import { projectsBridge } from '../../../renderer.bridge';
 import {
@@ -16,7 +17,10 @@ import {
     subscribeProjectRemovalOutcome,
     takeProjectRemovalOutcome,
 } from '../project-remove-result.store';
-import { getUniqueProjects } from '../project-selection.model';
+import {
+    getUniqueProjects,
+    isSameProjectRegistration,
+} from '../project-selection.model';
 
 type NotificationOwner = { id: number } | { revision: number };
 type RemovalSession = {
@@ -174,15 +178,29 @@ export function useProjectBatchRemove(
                       {
                           label: t('common:buttons.retry'),
                           dismissOnClick: false,
-                          onClick: () => {
-                              if (id !== null)
-                                  request(
-                                      outcome.failures.map(
-                                          ({ project }) => project,
-                                      ),
-                                      completed,
-                                      { id },
-                                  );
+                          onClick: async () => {
+                              if (id === null) return;
+                              const targets = outcome.failures.map(
+                                  ({ project }) => project,
+                              );
+                              const projects = await projectsBridge
+                                  .getProjectsDetails()
+                                  .catch(() => []);
+                              if (!notifications.isNotificationCurrent(id))
+                                  return;
+                              request(
+                                  targets.map(
+                                      (target) =>
+                                          projects.find((project) =>
+                                              isSameProjectRegistration(
+                                                  project,
+                                                  target,
+                                              ),
+                                          ) ?? target,
+                                  ),
+                                  completed,
+                                  { id },
+                              );
                           },
                       },
                   ]
@@ -226,8 +244,14 @@ export function useProjectBatchRemove(
             const result = await runProjectRemoval({
                 targets: reviewed.targets,
                 readProjects: () => projectsBridge.getProjectsDetails(),
-                removeProject: (project) =>
-                    projectsBridge.removeProject(project),
+                removeProject: (project) => {
+                    const target = reviewed.targets.find(
+                        ({ path }) => path === project.path,
+                    );
+                    return target && hasOwnedGodotPorts(target)
+                        ? projectsBridge.removeProject(target, true)
+                        : projectsBridge.removeProject(project);
+                },
                 unavailable: t('selection.removeProjectUnavailable'),
             });
             outcome = {

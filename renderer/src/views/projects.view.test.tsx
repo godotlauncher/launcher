@@ -23,6 +23,7 @@ const tagFilterState = vi.hoisted(() => ({
 vi.mock('react-router', async (importOriginal) => ({
     ...(await importOriginal<typeof import('react-router')>()),
     useNavigate: () => navigate,
+    useLocation: () => ({ state: null }),
 }));
 
 vi.mock('../hooks/project-tags.hook', () => ({

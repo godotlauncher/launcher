@@ -121,6 +121,7 @@ export const Confirm: React.FC<AlertProps> = ({
             tone={tone}
             icon={icon}
             title={title}
+            describeBody={typeof content === 'string'}
             initialFocusRef={cancelButton ? cancelButtonRef : undefined}
             onRequestClose={
                 cancelButton && !('render' in cancelButton)
@@ -159,7 +160,11 @@ export const Confirm: React.FC<AlertProps> = ({
                 </Fragment>
             ))}
         >
-            {content}
+            {typeof content === 'string' ? (
+                <span className="wrap-anywhere">{content}</span>
+            ) : (
+                content
+            )}
         </Dialog>
     );
 };

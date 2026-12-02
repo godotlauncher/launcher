@@ -29,17 +29,20 @@ const original =
  * @param copySaveData - Whether to copy the fixture save data.
  * @param copyEditorSettings - Whether to include the fixture settings.
  * @param report - Receives cumulative completed source-file counts.
+ * @param assignment - Launcher-owned ports in the source workspace.
  */
 function makeAttempt(
     copySaveData = false,
     copyEditorSettings = true,
     report: (files: number) => void = vi.fn(),
+    assignment?: ProjectDetails['codeEditorLspAssignment'],
 ): ProjectCopyAttempt {
     return new ProjectCopyAttempt(
         {
             path: sourcePath,
             editor_settings_file: path.join(root, 'editor.tres'),
             release: { mono: true },
+            codeEditorLspAssignment: assignment,
         } as ProjectDetails,
         {
             projectPath: sourcePath,
@@ -76,6 +79,31 @@ afterEach(async () => {
 });
 
 describe('trimmed project copies', () => {
+    it('does not install a duplicate when the owned source port cannot be safely removed', async () => {
+        const workspace = path.join(sourcePath, '.vscode');
+        await fs.mkdir(workspace);
+        const settings = path.join(workspace, 'settings.json');
+        await fs.writeFile(
+            settings,
+            '{"godotTools.lsp.serverPort":41025, BROKEN}',
+        );
+        attempt = makeAttempt(false, false, vi.fn(), {
+            mode: 'automatic',
+            port: 41025,
+            ownsWorkspacePort: true,
+        });
+
+        await expect(
+            attempt.prepare(destination, editorRoot, 'Copy'),
+        ).rejects.toThrow('settingsUnreadable');
+        await attempt.cleanup(false);
+        await expect(fs.stat(destination)).rejects.toMatchObject({
+            code: 'ENOENT',
+        });
+        await expect(fs.readFile(settings, 'utf8')).resolves.toContain(
+            '"godotTools.lsp.serverPort":41025',
+        );
+    });
     it('counts project and save files once without resetting during finalisation', async () => {
         const report = vi.fn();
         const saves = resolveCopySavePath(

@@ -147,6 +147,7 @@ export const AlertsProvider: React.FC<PropsWithChildren> = ({ children }) => {
         if (confirm) {
             return (
                 <Confirm
+                    key={confirm.title}
                     tone={confirm.tone}
                     icon={confirm.icon}
                     title={confirm.title}

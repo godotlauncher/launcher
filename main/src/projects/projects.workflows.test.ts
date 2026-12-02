@@ -126,6 +126,30 @@ const godotProjectMocks = vi.hoisted(() => ({
 
 vi.mock('../utils/godotProject.utils.js', () => godotProjectMocks);
 
+vi.mock(
+    '../utils/godotProject/editorSettings.utils.js',
+    async (importOriginal) => ({
+        ...(await importOriginal<
+            typeof import('../utils/godotProject/editorSettings.utils.js')
+        >()),
+        readEffectiveEditorPorts: async () => ({
+            lsp: 6005,
+            debugAdapter: 6006,
+        }),
+    }),
+);
+
+vi.mock('./project-lsp-workspace.util.js', () => ({
+    syncProjectLspWorkspace: async () => ({ owned: false, changed: false }),
+    syncProjectDebugProfile: async () => ({ owned: false, changed: false }),
+    validateProjectPortCleanup: async () => {},
+}));
+
+vi.mock('./project-lsp-port.util.js', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('./project-lsp-port.util.js')>()),
+    usesLinkedGodotOnLinux: async () => false,
+}));
+
 const userPreferencesMocks = vi.hoisted(() => ({
     getUserPreferences: vi.fn(),
 }));

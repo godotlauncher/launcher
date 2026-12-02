@@ -20,10 +20,12 @@ const installationMocks = vi.hoisted(() => ({
 const projectConfigurationMocks = vi.hoisted(() => ({
     addOrUpdateVSCodeRecommendedExtensions: vi.fn(),
     updateVSCodeSettings: vi.fn(),
+    addGDScriptDebugProfile: vi.fn(),
 }));
 
 vi.mock('./vscodeInstallation.js', () => installationMocks);
 vi.mock('./vscodeProjectConfiguration.js', () => projectConfigurationMocks);
+vi.mock('../gdscript-debug-profile.util.js', () => projectConfigurationMocks);
 
 function createContext(
     overrides: Partial<CodeEditorProjectContext> = {},
@@ -48,6 +50,7 @@ describe('VSCodeIntegration', () => {
             (installationPath: string) => installationPath,
         );
         projectConfigurationMocks.updateVSCodeSettings.mockResolvedValue([]);
+        projectConfigurationMocks.addGDScriptDebugProfile.mockResolvedValue([]);
         projectConfigurationMocks.addOrUpdateVSCodeRecommendedExtensions.mockResolvedValue(
             [],
         );
@@ -147,6 +150,9 @@ describe('VSCodeIntegration', () => {
         projectConfigurationMocks.updateVSCodeSettings.mockResolvedValue([
             path.resolve('settings.bad'),
         ]);
+        projectConfigurationMocks.addGDScriptDebugProfile.mockResolvedValue([
+            path.resolve('launch.bad'),
+        ]);
         projectConfigurationMocks.addOrUpdateVSCodeRecommendedExtensions.mockResolvedValue(
             [path.resolve('extensions.bad')],
         );
@@ -154,6 +160,7 @@ describe('VSCodeIntegration', () => {
         await expect(integration.configureProject(context)).resolves.toEqual({
             recoveredConfigFiles: [
                 path.resolve('settings.bad'),
+                path.resolve('launch.bad'),
                 path.resolve('extensions.bad'),
             ],
         });
@@ -169,6 +176,9 @@ describe('VSCodeIntegration', () => {
         expect(
             projectConfigurationMocks.addOrUpdateVSCodeRecommendedExtensions,
         ).toHaveBeenCalledWith(context.projectPath, context.mono, true);
+        expect(
+            projectConfigurationMocks.addGDScriptDebugProfile,
+        ).toHaveBeenCalledWith(context.projectPath);
     });
 
     it.each([true, false])(

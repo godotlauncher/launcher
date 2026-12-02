@@ -11,7 +11,7 @@ import {
     Terminal,
 } from 'lucide-react';
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ProjectTagPopover } from '../../components/project-tags/project-tag-popover.component';
 import { CopyBadge } from '../../components/ui/copy-badge.component';
@@ -81,6 +81,8 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
 ) => {
     const {
         project,
+        initialTab,
+        drawerRef,
         open,
         installedReleases,
         onOpenChange,
@@ -115,6 +117,8 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
         setProjectLspPreference,
     } = useProjects();
     const [activeTab, setActiveTab] = useState<ProjectSettingsTab>('project');
+    const portSaveStatusId = useId();
+    const [portsPendingAfterSave, setPortsPendingAfterSave] = useState(false);
     const activeProjectPathRef = useRef<string | null>(null);
     const [savingLocally, setSavingLocally] = useState(false);
     const [templatesVisited, setTemplatesVisited] = useState(false);
@@ -159,19 +163,21 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
     useEffect(() => {
         if (!open || !project) {
             activeProjectPathRef.current = null;
+            setPortsPendingAfterSave(false);
             setTemplatesVisited(false);
             setTemplatesDirty(false);
             return;
         }
         if (activeProjectPathRef.current !== project.path) {
             activeProjectPathRef.current = project.path;
-            setActiveTab('project');
+            setPortsPendingAfterSave(false);
+            setActiveTab(initialTab ?? 'project');
             setTemplatesVisited(false);
             setTemplatesDirty(false);
             setSavingLocally(false);
             submitting.current = false;
         }
-    }, [open, project]);
+    }, [initialTab, open, project]);
 
     /** Confirms discarding unsaved settings before closing.
      * @param afterClose - Optional navigation after the drawer has closed.
@@ -270,6 +276,11 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
         );
     };
 
+    const deferPortChanges =
+        form.portModeNeedsEditorSave &&
+        form.lspChanged &&
+        form.lspMode !== 'default';
+
     /**
      * Persists staged changes in rename, code-editor, release, then launch order.
      *
@@ -289,7 +300,7 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
             );
             return;
         }
-        if (form.lspInvalid) {
+        if (form.lspInvalid && !deferPortChanges) {
             setActiveTab('codeEditor');
             return;
         }
@@ -414,7 +425,7 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                 );
                 form.acceptEnvironment(current);
             }
-            if (form.lspChanged) {
+            if (form.lspChanged && !deferPortChanges) {
                 current = await setProjectLspPreference(
                     current.path,
                     form.lspPreference,
@@ -423,7 +434,9 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
             }
             if (tags.changed) await tags.submit();
             clearSettingsSave(project.path);
-            if (gitDirty) setActiveTab('sourceControl');
+            setPortsPendingAfterSave(deferPortChanges);
+            if (deferPortChanges) setActiveTab('codeEditor');
+            else if (gitDirty) setActiveTab('sourceControl');
             else onOpenChange(false);
             if (
                 form.releaseSelection.source === 'catalogue' &&
@@ -482,16 +495,25 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
     const title = project
         ? t('editProject.drawerTitle', { project: project.name })
         : t('editProject.title');
+    const portSaveStatus = deferPortChanges
+        ? t('editProject.codeEditor.lsp.portDraftKept')
+        : portsPendingAfterSave && form.lspChanged
+          ? t('editProject.codeEditor.lsp.portDraftPending')
+          : '';
     const disabled =
         !project ||
         !changed ||
         !form.name.trim() ||
         form.launchArgumentsInvalid ||
         form.environmentInvalid ||
-        form.lspInvalid ||
+        (form.lspInvalid && !deferPortChanges) ||
         isSubmitting ||
         templateBusy ||
         form.loadingGodotName;
+    useImperativeHandle(drawerRef, () => ({
+        requestClose,
+        selectTab: setActiveTab,
+    }));
     return (
         <Drawer
             open={open && !!project}
@@ -719,18 +741,35 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                                 >
                                     <ProjectLspSettings
                                         mode={form.lspMode}
-                                        port={form.lspPort}
-                                        invalid={form.lspPortInvalid}
+                                        ports={form.portInputs}
+                                        touched={form.portTouched}
+                                        issues={form.portIssues}
                                         supportedEditor={
                                             form.lspEditorAvailable
+                                        }
+                                        unsupportedReason={
+                                            form.portModeNeedsEditorSave
+                                                ? t(
+                                                      'editProject.codeEditor.lsp.saveEditorFirst',
+                                                  )
+                                                : form.linkedEditorUnsupported
+                                                  ? t(
+                                                        'messages.lspLaunch.linkedGodot',
+                                                    )
+                                                  : undefined
+                                        }
+                                        assignment={
+                                            project?.codeEditorLspAssignment
                                         }
                                         disabled={
                                             !project?.valid ||
                                             isSubmitting ||
-                                            form.loadingCodeEditors
+                                            form.loadingCodeEditors ||
+                                            form.checkingPortSupport
                                         }
                                         onModeChange={form.setLspMode}
-                                        onPortChange={form.setLspPort}
+                                        onPortsChange={form.setPortInputs}
+                                        onTouchedChange={form.setPortTouched}
                                     />
                                 </ProjectCodeEditorSection>
                             )}
@@ -811,6 +850,16 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                     </Drawer.Body>
                 </div>
                 <Drawer.Footer>
+                    <p
+                        id={portSaveStatusId}
+                        role="status"
+                        className={clsx(
+                            'me-auto self-center text-sm text-base-content/75',
+                            !portSaveStatus && 'sr-only',
+                        )}
+                    >
+                        {portSaveStatus}
+                    </p>
                     <button
                         type="button"
                         className="btn btn-ghost text-base"
@@ -822,6 +871,9 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                     <button
                         type="submit"
                         className="btn btn-primary text-base"
+                        aria-describedby={
+                            portSaveStatus ? portSaveStatusId : undefined
+                        }
                         disabled={disabled}
                     >
                         {(isSubmitting || templateBusy) && (

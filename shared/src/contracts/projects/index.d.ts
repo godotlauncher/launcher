@@ -201,9 +201,30 @@ export type CreateProjectPublicationOutcome =
 
 export type LaunchProjectOptions = {
     allowMissingCodeEditor?: boolean;
+    reassignAutomaticPorts?: Partial<Record<'lsp' | 'debugAdapter', number>>;
+    acceptedBusyPorts?: string[];
+    confirmedPortChange?: string;
 };
 
+export type ProjectLspLaunchConflict = {
+    launched: false;
+    project: ProjectDetails;
+} & (
+    | {
+          reason: 'lsp_port_busy';
+          port: number;
+          role?: ProjectDebugPortRole;
+          previous?: boolean;
+          canReassign?: boolean;
+          busyPortKey?: string;
+      }
+    | { reason: 'lsp_settings_change'; confirmationKey: string }
+    | { reason: 'lsp_project_override' }
+    | { reason: 'lsp_default_sync_conflict' }
+);
+
 export type LaunchProjectResult =
+    | ProjectLspLaunchConflict
     | {
           launched: true;
           codeEditorWarning?: Extract<
@@ -213,7 +234,7 @@ export type LaunchProjectResult =
       }
     | {
           launched: false;
-          reason: 'project_unavailable';
+          reason: 'project_unavailable' | 'project_starting';
           project: ProjectDetails;
       }
     | {
@@ -263,7 +284,19 @@ export type ProjectLaunchEnvironment = {
 
 export type ProjectLspPreference =
     | { mode: 'default' | 'automatic' }
-    | { mode: 'manual'; port: number };
+    | {
+          mode: 'manual';
+          port: number;
+          debugAdapter?: number;
+          remoteDebugger?: number;
+      };
+
+export type ProjectDebugPortRole = 'debugAdapter' | 'remoteDebugger';
+
+export type ProjectEditorPortSetting = {
+    file: string;
+    previousPort: number | null;
+};
 
 export type ProjectDetails = {
     name: string;
@@ -292,6 +325,20 @@ export type ProjectDetails = {
     config_version: 4 | 5;
     codeEditorId: CodeEditorId | null;
     codeEditorLsp?: ProjectLspPreference;
+    codeEditorLspAssignment?: {
+        port: number;
+        mode: 'default' | 'automatic' | 'manual';
+        ownsWorkspacePort: boolean;
+        workspaceLspHost?: string;
+        editorSettings?: ProjectEditorPortSetting;
+        debugPorts?: Partial<
+            Record<
+                ProjectDebugPortRole,
+                { port: number; editorSettings?: ProjectEditorPortSetting }
+            >
+        >;
+        ownsDebugProfile?: boolean;
+    };
     /**
      * Legacy storage preference retained while existing local collections are migrated.
      */

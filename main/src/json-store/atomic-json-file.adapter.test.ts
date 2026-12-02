@@ -43,6 +43,49 @@ describe('AtomicJsonFileAdapter', () => {
         ]);
     });
 
+    it('keeps the original and removes the temporary file when replacement fails', async () => {
+        const directory = await createTemporaryDirectory();
+        const filePath = path.join(directory, 'settings.json');
+        const adapter = new AtomicJsonFileAdapter();
+        await fs.writeFile(filePath, '{"version":1}');
+        vi.spyOn(fs, 'rename').mockRejectedValueOnce(
+            Object.assign(new Error('File is in use'), { code: 'EPERM' }),
+        );
+
+        await expect(
+            adapter.write(filePath, '{"version":2}', { preserveMode: true }),
+        ).rejects.toThrow('File is in use');
+        await expect(fs.readFile(filePath, 'utf-8')).resolves.toBe(
+            '{"version":1}',
+        );
+        await expect(fs.readdir(directory)).resolves.toEqual(['settings.json']);
+    });
+
+    it.skipIf(process.platform === 'win32')(
+        'leaves a concurrent workspace save intact even when its permissions match',
+        async () => {
+            const directory = await createTemporaryDirectory();
+            const filePath = path.join(directory, 'settings.json');
+            const editorSave = path.join(directory, 'editor-save.json');
+            const adapter = new AtomicJsonFileAdapter();
+            await fs.writeFile(filePath, '{"version":1}', { mode: 0o600 });
+            await fs.writeFile(editorSave, '{"version":3}', { mode: 0o600 });
+
+            await expect(
+                adapter.write(filePath, '{"version":2}', {
+                    preserveMode: true,
+                    beforeReplace: () => fs.rename(editorSave, filePath),
+                }),
+            ).rejects.toThrow('File changed during replacement');
+            await expect(fs.readFile(filePath, 'utf-8')).resolves.toBe(
+                '{"version":3}',
+            );
+            await expect(fs.readdir(directory)).resolves.toEqual([
+                'settings.json',
+            ]);
+        },
+    );
+
     it('removes only stale temporary files for the requested target', async () => {
         const directory = await createTemporaryDirectory();
         const filePath = path.join(directory, 'catalog.json');

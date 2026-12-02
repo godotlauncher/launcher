@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { Injectable } from '@mariodebono/di';
 import type {
     CodeEditorId,
@@ -769,6 +770,19 @@ export class ProjectCreationService {
                         projectEditorPath,
                         projectName,
                     );
+                    const latest = (await this.store.list()).find(
+                        ({ path }) => path === original?.path,
+                    );
+                    if (
+                        !latest ||
+                        latest.editor_settings_file !==
+                            original?.editor_settings_file ||
+                        !isDeepStrictEqual(
+                            latest.codeEditorLspAssignment,
+                            original?.codeEditorLspAssignment,
+                        )
+                    )
+                        throw new Error('sourceChanged');
                     projectFile = copyAttempt.projectFile;
                 } else
                     projectFile = await createProjectFile(

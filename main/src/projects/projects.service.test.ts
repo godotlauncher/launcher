@@ -43,6 +43,16 @@ const mocks = vi.hoisted(() => ({
     getProjectDefinition: vi.fn(),
     getUserPreferences: vi.fn(),
     setProjectEditorRelease: vi.fn(),
+    probeProjectLspPort: vi.fn(),
+    usesLinkedGodotOnLinux: vi.fn(),
+    readEditorPortHosts: vi.fn(),
+    selectProjectLspPort: vi.fn(),
+    syncProjectLspWorkspace: vi.fn(),
+    syncProjectDebugProfile: vi.fn(),
+    hasConflictingProjectPortOverride: vi.fn(),
+    readEffectiveEditorPorts: vi.fn(),
+    readStoredEditorPorts: vi.fn(),
+    updateGodotEditorPorts: vi.fn(),
 }));
 
 const fsMocks = vi.hoisted(() => ({
@@ -119,6 +129,24 @@ vi.mock('./project-creation.service.js', () => ({
 vi.mock('./project-import.service.js', () => ({
     ProjectImportService: class ProjectImportService {},
 }));
+vi.mock('./project-lsp-port.util.js', () => ({
+    linkedGodotSettingsDirectory: vi.fn(),
+    probeProjectLspPort: mocks.probeProjectLspPort,
+    selectProjectLspPort: mocks.selectProjectLspPort,
+    usesLinkedGodotOnLinux: mocks.usesLinkedGodotOnLinux,
+}));
+vi.mock('./project-lsp-workspace.util.js', () => ({
+    syncProjectLspWorkspace: mocks.syncProjectLspWorkspace,
+    syncProjectDebugProfile: mocks.syncProjectDebugProfile,
+    validateProjectPortCleanup: async () => {},
+}));
+vi.mock('../utils/godotProject/editorSettings.utils.js', () => ({
+    hasConflictingProjectPortOverride: mocks.hasConflictingProjectPortOverride,
+    readEditorPortHosts: mocks.readEditorPortHosts,
+    readEffectiveEditorPorts: mocks.readEffectiveEditorPorts,
+    readStoredEditorPorts: mocks.readStoredEditorPorts,
+    updateGodotEditorPorts: mocks.updateGodotEditorPorts,
+}));
 
 import { ProjectEditorService } from './project-editor.service.js';
 import { ProjectGitService } from './project-git.service.js';
@@ -128,6 +156,7 @@ describe('ProjectsService', () => {
     const codeEditors = {
         id: 'code-editors',
         scanIntegration: vi.fn(),
+        rescanIntegration: vi.fn(),
         applyToProject: vi.fn(),
         disableForProject: vi.fn(),
     };
@@ -181,6 +210,25 @@ describe('ProjectsService', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        mocks.usesLinkedGodotOnLinux.mockResolvedValue(false);
+        mocks.readEditorPortHosts.mockResolvedValue({
+            lsp: '127.0.0.1',
+            remoteDebugger: '127.0.0.1',
+        });
+        mocks.readStoredEditorPorts.mockReset();
+        mocks.selectProjectLspPort.mockReset();
+        mocks.syncProjectLspWorkspace
+            .mockReset()
+            .mockResolvedValue({ owned: false, changed: false });
+        mocks.syncProjectDebugProfile
+            .mockReset()
+            .mockResolvedValue({ owned: false, changed: false });
+        mocks.probeProjectLspPort
+            .mockReset()
+            .mockImplementation(async (port) => port);
+        mocks.updateGodotEditorPorts
+            .mockReset()
+            .mockResolvedValue({ previous: {} });
         mocks.getMainWindow.mockReturnValue({
             webContents: { id: 'web-contents' },
         });
@@ -843,6 +891,865 @@ describe('ProjectsService', () => {
         });
     });
 
+    it.each([false, true])(
+        'rejects a stale launch before changing port settings (registered at first lookup: %s)',
+        async (registered) => {
+            const project = {
+                path: '/projects/stale',
+                valid: true,
+                codeEditorId: 'vscode',
+                codeEditorLsp: { mode: 'automatic' },
+            } as ProjectDetails;
+            if (registered) {
+                store.list.mockResolvedValueOnce([project]);
+                store.update.mockImplementationOnce(async (mutate) =>
+                    mutate([]),
+                );
+                codeEditors.rescanIntegration.mockResolvedValueOnce({
+                    installation: {},
+                });
+            }
+
+            await expect(service.launchProject(project)).resolves.toEqual({
+                launched: false,
+                reason: 'project_unavailable',
+                project,
+            });
+            expect(projectLaunch.launchProject).not.toHaveBeenCalled();
+            expect(mocks.syncProjectLspWorkspace).not.toHaveBeenCalled();
+            expect(mocks.writeProjectLauncherConfig).not.toHaveBeenCalled();
+        },
+    );
+
+    it('accepts each occupied Custom port for this launch without changing the saved ports', async () => {
+        const project = {
+            path: '/projects/lsp',
+            valid: true,
+            codeEditorId: 'vscode',
+            editor_settings_file: '/projects/lsp/editor.tres',
+            codeEditorLsp: {
+                mode: 'manual',
+                port: 41025,
+                debugAdapter: 41026,
+                remoteDebugger: 41027,
+            },
+            release: { version: '4.7-stable' },
+            last_opened: null,
+        } as ProjectDetails;
+        const other = {
+            ...project,
+            path: '/projects/other',
+            codeEditorLspAssignment: {
+                mode: 'manual',
+                port: 41025,
+                ownsWorkspacePort: true,
+                debugPorts: { remoteDebugger: { port: 41027 } },
+            },
+        } as ProjectDetails;
+        let current = [project, other];
+        store.list.mockImplementation(async () => current);
+        const update = async (
+            mutate: (projects: ProjectDetails[]) => Promise<ProjectDetails[]>,
+        ) => {
+            current = await mutate(current);
+            return current;
+        };
+        store.update
+            .mockImplementationOnce(update)
+            .mockImplementationOnce(update)
+            .mockImplementationOnce(update);
+        for (let attempt = 0; attempt < 3; attempt++)
+            codeEditors.rescanIntegration.mockResolvedValueOnce({
+                installation: {},
+            });
+        const probe = async (port: number) => (port === 41027 ? port : null);
+        mocks.probeProjectLspPort.mockImplementation(probe);
+        mocks.syncProjectLspWorkspace.mockResolvedValueOnce({ owned: true });
+        mocks.syncProjectDebugProfile.mockResolvedValueOnce({ owned: true });
+        projectLaunch.launchProject.mockResolvedValueOnce({ launched: true });
+
+        const firstLaunch = service.launchProject(project);
+        await expect(service.launchProject(project)).resolves.toMatchObject({
+            reason: 'project_starting',
+        });
+        const lsp = await firstLaunch;
+        expect(lsp).toMatchObject({
+            launched: false,
+            reason: 'lsp_port_busy',
+            port: 41025,
+            busyPortKey: expect.any(String),
+        });
+        if (lsp.launched || lsp.reason !== 'lsp_port_busy' || !lsp.busyPortKey)
+            throw new Error('Expected a busy Custom LSP port');
+        const adapter = await service.launchProject(project, {
+            acceptedBusyPorts: [lsp.busyPortKey],
+        });
+        expect(adapter).toMatchObject({
+            launched: false,
+            reason: 'lsp_port_busy',
+            role: 'debugAdapter',
+            port: 41026,
+            busyPortKey: expect.any(String),
+        });
+        if (
+            adapter.launched ||
+            adapter.reason !== 'lsp_port_busy' ||
+            !adapter.busyPortKey
+        )
+            throw new Error('Expected a separate Debug Adapter warning');
+        expect(current[0]).toBe(project);
+        expect(mocks.syncProjectLspWorkspace).not.toHaveBeenCalled();
+        expect(mocks.updateGodotEditorPorts).not.toHaveBeenCalled();
+        expect(projectLaunch.launchProject).not.toHaveBeenCalled();
+
+        await expect(
+            service.launchProject(project, {
+                acceptedBusyPorts: [lsp.busyPortKey, adapter.busyPortKey],
+            }),
+        ).resolves.toEqual({ launched: true });
+        expect(current[0].codeEditorLsp).toEqual(project.codeEditorLsp);
+        expect(current[0].codeEditorLspAssignment).toMatchObject({
+            port: 41025,
+            debugPorts: {
+                debugAdapter: { port: 41026 },
+                remoteDebugger: { port: 41027 },
+            },
+        });
+        await expect(service.launchProject(project)).resolves.toMatchObject({
+            reason: 'project_starting',
+        });
+        expect(projectLaunch.launchProject).toHaveBeenCalledOnce();
+    });
+
+    it('checks project port overrides before changing settings or launching', async () => {
+        const project = {
+            path: '/projects/lsp',
+            valid: true,
+            codeEditorId: 'vscode',
+            codeEditorLsp: {
+                mode: 'manual',
+                port: 41025,
+                debugAdapter: 41026,
+                remoteDebugger: 41027,
+            },
+            release: { version: '4.7-stable' },
+        } as ProjectDetails;
+        store.list.mockResolvedValueOnce([project]);
+        store.update.mockImplementationOnce(async (mutate) =>
+            mutate([project]),
+        );
+        codeEditors.rescanIntegration.mockResolvedValueOnce({
+            installation: {},
+        });
+        mocks.hasConflictingProjectPortOverride.mockResolvedValueOnce(true);
+
+        await expect(service.launchProject(project)).rejects.toThrow(
+            'projectOverrideConflict',
+        );
+        expect(mocks.hasConflictingProjectPortOverride).toHaveBeenCalledWith(
+            project.path,
+            { lsp: 41025, debugAdapter: 41026, remoteDebugger: 41027 },
+            '4.7-stable',
+        );
+        expect(mocks.updateGodotEditorPorts).not.toHaveBeenCalled();
+        expect(mocks.syncProjectLspWorkspace).not.toHaveBeenCalled();
+        expect(mocks.syncProjectDebugProfile).not.toHaveBeenCalled();
+        expect(projectLaunch.launchProject).not.toHaveBeenCalled();
+    });
+
+    it('offers Default when Automatic encounters a Godot project override', async () => {
+        const project = {
+            path: '/projects/lsp',
+            valid: true,
+            codeEditorId: 'vscode',
+            codeEditorLsp: { mode: 'automatic' },
+            release: { version: '4.7-stable' },
+        } as ProjectDetails;
+        store.list.mockResolvedValueOnce([project]);
+        store.update.mockImplementationOnce(async (mutate) => {
+            const projects = [project];
+            expect(await mutate(projects)).toBe(projects);
+            return projects;
+        });
+        codeEditors.rescanIntegration.mockResolvedValueOnce({
+            installation: {},
+        });
+        mocks.selectProjectLspPort
+            .mockResolvedValueOnce(41025)
+            .mockResolvedValueOnce(41026);
+        mocks.hasConflictingProjectPortOverride.mockResolvedValueOnce(true);
+
+        await expect(service.launchProject(project)).resolves.toEqual({
+            launched: false,
+            reason: 'lsp_project_override',
+            project,
+        });
+        expect(mocks.updateGodotEditorPorts).not.toHaveBeenCalled();
+        expect(mocks.syncProjectLspWorkspace).not.toHaveBeenCalled();
+        expect(projectLaunch.launchProject).not.toHaveBeenCalled();
+    });
+
+    it('replaces occupied Automatic ports only after each saved port is confirmed', async () => {
+        const project = {
+            path: '/projects/lsp',
+            valid: true,
+            codeEditorId: 'vscode',
+            codeEditorLsp: { mode: 'automatic' },
+            codeEditorLspAssignment: {
+                mode: 'automatic',
+                port: 41025,
+                ownsWorkspacePort: true,
+                ownsDebugProfile: true,
+                debugPorts: { debugAdapter: { port: 41026 } },
+            },
+            release: { version: '4.7-stable' },
+        } as ProjectDetails;
+        let current = [project];
+        store.list.mockImplementation(async () => current);
+        const update = async (
+            mutate: (projects: ProjectDetails[]) => Promise<ProjectDetails[]>,
+        ) => {
+            current = await mutate(current);
+            return current;
+        };
+        store.update
+            .mockImplementationOnce(update)
+            .mockImplementationOnce(update)
+            .mockImplementationOnce(update);
+        codeEditors.rescanIntegration
+            .mockResolvedValueOnce({ installation: {} })
+            .mockResolvedValueOnce({ installation: {} })
+            .mockResolvedValueOnce({ installation: {} });
+        mocks.probeProjectLspPort.mockImplementation(async (port) =>
+            port === 41025 || port === 41026 ? null : port,
+        );
+        mocks.selectProjectLspPort
+            .mockResolvedValueOnce(41027)
+            .mockResolvedValueOnce(41028);
+        mocks.syncProjectLspWorkspace.mockResolvedValueOnce({
+            owned: true,
+            changed: true,
+        });
+        mocks.syncProjectDebugProfile.mockResolvedValueOnce({
+            owned: true,
+            changed: true,
+        });
+        projectLaunch.launchProject.mockResolvedValueOnce({ launched: true });
+
+        await expect(service.launchProject(project)).resolves.toMatchObject({
+            port: 41025,
+            canReassign: true,
+        });
+        await expect(
+            service.launchProject(project, {
+                reassignAutomaticPorts: { lsp: 41025 },
+            }),
+        ).resolves.toMatchObject({
+            port: 41026,
+            role: 'debugAdapter',
+            canReassign: true,
+        });
+        expect(current[0]).toBe(project);
+        expect(projectLaunch.launchProject).not.toHaveBeenCalled();
+
+        await expect(
+            service.launchProject(project, {
+                reassignAutomaticPorts: { lsp: 41025, debugAdapter: 41026 },
+            }),
+        ).resolves.toEqual({ launched: true });
+        expect(current[0].codeEditorLspAssignment).toMatchObject({
+            mode: 'automatic',
+            port: 41027,
+            debugPorts: { debugAdapter: { port: 41028 } },
+        });
+    });
+
+    it('requires confirmation to reassign a port in a shared managed settings file', async () => {
+        const file = '/projects/editor_settings.tres';
+        const project = {
+            path: '/projects/lsp',
+            valid: true,
+            codeEditorId: 'vscode',
+            editor_settings_file: file,
+            codeEditorLsp: { mode: 'automatic' },
+            codeEditorLspAssignment: {
+                mode: 'automatic',
+                port: 41025,
+                ownsWorkspacePort: true,
+                debugPorts: {
+                    debugAdapter: {
+                        port: 41026,
+                        editorSettings: { file, previousPort: null },
+                    },
+                },
+            },
+        } as ProjectDetails;
+        store.list.mockResolvedValueOnce([project]);
+        store.update.mockImplementationOnce(async (mutate) =>
+            mutate([project]),
+        );
+        codeEditors.rescanIntegration.mockResolvedValueOnce({
+            installation: {},
+        });
+        mocks.readStoredEditorPorts.mockResolvedValueOnce({
+            lsp: 41025,
+            debugAdapter: 41026,
+            remoteDebugger: null,
+        });
+        mocks.probeProjectLspPort.mockResolvedValueOnce(null);
+
+        await expect(
+            service.launchProject(project, {
+                reassignAutomaticPorts: { lsp: 41025 },
+            }),
+        ).resolves.toMatchObject({ reason: 'lsp_settings_change' });
+        expect(mocks.updateGodotEditorPorts).not.toHaveBeenCalled();
+        expect(projectLaunch.launchProject).not.toHaveBeenCalled();
+    });
+
+    it('gives a specific recovery message when the managed editor settings file is missing', async () => {
+        const project = {
+            path: '/projects/lsp',
+            valid: true,
+            codeEditorId: 'vscodium',
+            codeEditorLsp: { mode: 'automatic' },
+        } as ProjectDetails;
+        store.list.mockResolvedValue([project]);
+        store.update.mockImplementationOnce(async (mutate) =>
+            mutate([project]),
+        );
+        codeEditors.rescanIntegration.mockResolvedValueOnce({
+            installation: {},
+        });
+        mocks.readEditorPortHosts.mockRejectedValueOnce(
+            Object.assign(new Error('missing'), { code: 'ENOENT' }),
+        );
+
+        await expect(service.launchProject(project)).rejects.toThrow(
+            'editorSettingsMissing',
+        );
+        expect(mocks.syncProjectLspWorkspace).not.toHaveBeenCalled();
+        expect(projectLaunch.launchProject).not.toHaveBeenCalled();
+    });
+
+    it('checks a previously owned game debugger on its configured host before restoring Default', async () => {
+        const editorSettings = {
+            file: 'editor_settings.tres',
+            previousPort: null,
+        };
+        const project = {
+            path: '/projects/lsp',
+            valid: true,
+            codeEditorId: 'vscode',
+            codeEditorLsp: { mode: 'default' },
+            codeEditorLspAssignment: {
+                mode: 'manual',
+                port: 41025,
+                ownsWorkspacePort: false,
+                debugPorts: { remoteDebugger: { port: 41027, editorSettings } },
+            },
+        } as ProjectDetails;
+        store.list.mockResolvedValueOnce([project]);
+        store.update.mockImplementationOnce(async (mutate) =>
+            mutate([project]),
+        );
+        codeEditors.rescanIntegration.mockResolvedValueOnce({
+            installation: {},
+        });
+        mocks.readEditorPortHosts.mockResolvedValueOnce({
+            lsp: '192.0.2.10',
+            remoteDebugger: '192.0.2.10',
+        });
+        mocks.probeProjectLspPort.mockResolvedValueOnce(null);
+
+        await expect(service.launchProject(project)).resolves.toMatchObject({
+            reason: 'lsp_port_busy',
+            role: 'remoteDebugger',
+            previous: true,
+        });
+        expect(mocks.probeProjectLspPort).toHaveBeenCalledExactlyOnceWith(
+            41027,
+            '192.0.2.10',
+        );
+        expect(mocks.updateGodotEditorPorts).not.toHaveBeenCalled();
+    });
+
+    it('blocks rewriting Custom settings while an unchanged owned listener is busy', async () => {
+        const file = '/projects/editor_settings.tres';
+        const editorSettings = { file, previousPort: null };
+        const project = {
+            path: '/projects/lsp',
+            valid: true,
+            codeEditorId: 'vscode',
+            editor_settings_file: file,
+            codeEditorLsp: {
+                mode: 'manual',
+                port: 41025,
+                debugAdapter: 41026,
+                remoteDebugger: 41028,
+            },
+            codeEditorLspAssignment: {
+                mode: 'manual',
+                port: 41025,
+                ownsWorkspacePort: true,
+                editorSettings,
+                debugPorts: { remoteDebugger: { port: 41027, editorSettings } },
+            },
+        } as ProjectDetails;
+        store.list
+            .mockResolvedValueOnce([project])
+            .mockResolvedValueOnce([project]);
+        const update = async (
+            mutate: (projects: ProjectDetails[]) => Promise<ProjectDetails[]>,
+        ) => mutate([project]);
+        store.update
+            .mockImplementationOnce(update)
+            .mockImplementationOnce(update);
+        codeEditors.rescanIntegration
+            .mockResolvedValueOnce({ installation: {} })
+            .mockResolvedValueOnce({ installation: {} });
+        const confirmation = await service.launchProject(project);
+        expect(confirmation).toMatchObject({ reason: 'lsp_settings_change' });
+        if (
+            confirmation.launched ||
+            confirmation.reason !== 'lsp_settings_change'
+        )
+            throw new Error('Expected confirmation before changing the port');
+
+        mocks.probeProjectLspPort.mockResolvedValueOnce(null);
+        await expect(
+            service.launchProject(project, {
+                confirmedPortChange: confirmation.confirmationKey,
+            }),
+        ).resolves.toEqual({
+            launched: false,
+            reason: 'lsp_port_busy',
+            project,
+            port: 41025,
+            previous: true,
+        });
+        expect(mocks.updateGodotEditorPorts).not.toHaveBeenCalled();
+        expect(projectLaunch.launchProject).not.toHaveBeenCalled();
+    });
+
+    it.each(['lsp', 'debugAdapter'] as const)(
+        'checks a drifted LSP port before changing the settings file owned through %s',
+        async (owner) => {
+            const file = '/projects/editor_settings.tres';
+            const project = {
+                path: '/projects/lsp',
+                valid: true,
+                codeEditorId: 'vscode',
+                editor_settings_file: file,
+                codeEditorLsp: {
+                    mode: 'manual',
+                    port: 41025,
+                    debugAdapter: 41026,
+                    remoteDebugger: 41027,
+                },
+                codeEditorLspAssignment: {
+                    mode: 'manual',
+                    port: 41025,
+                    ownsWorkspacePort: true,
+                    ...(owner === 'lsp'
+                        ? { editorSettings: { file, previousPort: null } }
+                        : {
+                              debugPorts: {
+                                  debugAdapter: {
+                                      port: 41026,
+                                      editorSettings: {
+                                          file,
+                                          previousPort: null,
+                                      },
+                                  },
+                              },
+                          }),
+                },
+            } as ProjectDetails;
+            store.list
+                .mockResolvedValueOnce([project])
+                .mockResolvedValueOnce([project]);
+            const update = async (
+                mutate: (
+                    projects: ProjectDetails[],
+                ) => Promise<ProjectDetails[]>,
+            ) => mutate([project]);
+            store.update
+                .mockImplementationOnce(update)
+                .mockImplementationOnce(update);
+            codeEditors.rescanIntegration
+                .mockResolvedValueOnce({ installation: {} })
+                .mockResolvedValueOnce({ installation: {} });
+            const observed = {
+                lsp: 42025,
+                debugAdapter: 41026,
+                remoteDebugger: 41027,
+            };
+            mocks.readStoredEditorPorts
+                .mockResolvedValueOnce(observed)
+                .mockResolvedValueOnce(observed);
+
+            const confirmation = await service.launchProject(project);
+            expect(confirmation).toMatchObject({
+                reason: 'lsp_settings_change',
+            });
+            if (
+                confirmation.launched ||
+                confirmation.reason !== 'lsp_settings_change'
+            )
+                throw new Error(
+                    'Expected confirmation before restoring the saved port',
+                );
+            const probe = async (port: number) =>
+                port === observed.lsp ? null : port;
+            mocks.probeProjectLspPort.mockImplementation(probe);
+            await expect(
+                service.launchProject(project, {
+                    confirmedPortChange: confirmation.confirmationKey,
+                }),
+            ).resolves.toMatchObject({
+                reason: 'lsp_port_busy',
+                port: observed.lsp,
+                previous: true,
+            });
+            expect(mocks.updateGodotEditorPorts).not.toHaveBeenCalled();
+            expect(projectLaunch.launchProject).not.toHaveBeenCalled();
+        },
+    );
+
+    it.each(['automatic', 'manual'] as const)(
+        'protects the current Godot endpoints on the first %s launch',
+        async (mode) => {
+            const project = {
+                path: '/projects/game',
+                valid: true,
+                codeEditorId: 'vscode',
+                editor_settings_file: '/projects/game/editor.tres',
+                codeEditorLsp:
+                    mode === 'manual'
+                        ? {
+                              mode,
+                              port: 41025,
+                              debugAdapter: 41026,
+                              remoteDebugger: 41027,
+                          }
+                        : { mode },
+                codeEditorLspAssignment: { mode: 'default', port: 6020 },
+            } as ProjectDetails;
+            store.list.mockResolvedValue([project]);
+            store.update.mockImplementation(async (mutate) =>
+                mutate([project]),
+            );
+            codeEditors.rescanIntegration.mockResolvedValue({
+                installation: {},
+            });
+            mocks.readStoredEditorPorts.mockResolvedValue({
+                lsp: 6020,
+                debugAdapter: null,
+                remoteDebugger: null,
+            });
+            mocks.selectProjectLspPort.mockImplementation(
+                async (_reserved, host) => (host ? 41025 : 41026),
+            );
+            mocks.probeProjectLspPort.mockImplementation(async (port) =>
+                port === 6020 ? null : port,
+            );
+
+            const warning = await service.launchProject(project);
+            expect(warning).toMatchObject({ reason: 'lsp_settings_change' });
+            if (warning.launched || warning.reason !== 'lsp_settings_change')
+                throw new Error(
+                    'Expected confirmation before the first managed write',
+                );
+            expect(mocks.updateGodotEditorPorts).not.toHaveBeenCalled();
+            expect(projectLaunch.launchProject).not.toHaveBeenCalled();
+
+            projectLaunch.launchProject.mockResolvedValueOnce({
+                launched: true,
+            });
+            await expect(
+                service.launchProject(project, {
+                    confirmedPortChange: warning.confirmationKey,
+                }),
+            ).resolves.toEqual({ launched: true });
+            expect(mocks.updateGodotEditorPorts).toHaveBeenCalledOnce();
+        },
+    );
+
+    it('uses one port confirmation when switching Godot settings files', async () => {
+        const oldFile = '/projects/game/editor-old.tres';
+        const newFile = '/projects/game/editor-new.tres';
+        const project = {
+            path: '/projects/game',
+            valid: true,
+            codeEditorId: 'vscode',
+            editor_settings_file: newFile,
+            codeEditorLsp: { mode: 'automatic' },
+            codeEditorLspAssignment: {
+                mode: 'automatic',
+                port: 41025,
+                ownsWorkspacePort: true,
+                editorSettings: { file: oldFile, previousPort: null },
+                debugPorts: { debugAdapter: { port: 41026 } },
+            },
+        } as ProjectDetails;
+        store.list.mockResolvedValue([project]);
+        store.update.mockImplementation(async (mutate) => mutate([project]));
+        codeEditors.rescanIntegration.mockResolvedValue({ installation: {} });
+        mocks.readStoredEditorPorts.mockImplementation(async (file) => ({
+            lsp: file === oldFile ? 41025 : null,
+            debugAdapter: null,
+            remoteDebugger: null,
+        }));
+        mocks.probeProjectLspPort.mockImplementation(async (port) =>
+            port === 6005 ? null : port,
+        );
+
+        const warning = await service.launchProject(project);
+        expect(warning).toMatchObject({ reason: 'lsp_settings_change' });
+        if (warning.launched || warning.reason !== 'lsp_settings_change')
+            throw new Error('Expected confirmation to switch settings files');
+        expect(mocks.updateGodotEditorPorts).not.toHaveBeenCalled();
+
+        projectLaunch.launchProject.mockResolvedValueOnce({ launched: true });
+        await expect(
+            service.launchProject(project, {
+                confirmedPortChange: warning.confirmationKey,
+            }),
+        ).resolves.toEqual({ launched: true });
+        expect(mocks.updateGodotEditorPorts).toHaveBeenCalledWith(oldFile, [
+            expect.objectContaining({
+                role: 'lsp',
+                port: null,
+                expected: 41025,
+            }),
+        ]);
+        expect(mocks.updateGodotEditorPorts).toHaveBeenCalledWith(
+            newFile,
+            expect.arrayContaining([
+                expect.objectContaining({ role: 'lsp', port: 41025 }),
+            ]),
+        );
+    });
+
+    it('reports a linked editor and rejects saving a managed port mode for it', async () => {
+        const project = {
+            path: '/projects/lsp',
+            launch_path: '/projects/editor/godot',
+        } as ProjectDetails;
+        store.list.mockResolvedValueOnce([project]);
+        store.update.mockImplementationOnce(async (mutate) =>
+            mutate([project]),
+        );
+        mocks.usesLinkedGodotOnLinux
+            .mockResolvedValueOnce(true)
+            .mockResolvedValueOnce(true);
+
+        await expect(service.isProjectEditorLinked(project.path)).resolves.toBe(
+            true,
+        );
+        await expect(
+            service.setProjectLspPreference(project.path, {
+                mode: 'automatic',
+            }),
+        ).rejects.toThrow('linkedGodot');
+        expect(mocks.ipcWebContentsSend).not.toHaveBeenCalled();
+    });
+
+    it('writes separate matching automatic language and debug adapter ports before launch', async () => {
+        const project = {
+            path: '/projects/lsp',
+            valid: true,
+            codeEditorId: 'vscode',
+            codeEditorLsp: { mode: 'automatic' },
+            release: { version: '4.1-stable' },
+            editor_settings_file: 'editor_settings-4.tres',
+        } as ProjectDetails;
+        const other = {
+            ...project,
+            path: '/projects/other',
+            codeEditorLsp: { mode: 'manual', port: 41025 },
+        } as ProjectDetails;
+        let current = [project, other];
+        codeEditors.rescanIntegration.mockResolvedValueOnce({
+            installation: {},
+        });
+        store.list.mockImplementation(async () => current);
+        store.update.mockImplementationOnce(async (mutate) => {
+            current = await mutate(current);
+            return current;
+        });
+        mocks.selectProjectLspPort
+            .mockResolvedValueOnce(41026)
+            .mockResolvedValueOnce(41027);
+        mocks.syncProjectDebugProfile.mockResolvedValueOnce({
+            owned: true,
+            changed: true,
+        });
+        mocks.syncProjectLspWorkspace.mockResolvedValueOnce({
+            owned: true,
+            changed: true,
+        });
+        projectLaunch.launchProject.mockResolvedValueOnce({ launched: true });
+
+        await expect(service.launchProject(project)).resolves.toEqual({
+            launched: true,
+        });
+        expect(mocks.selectProjectLspPort).toHaveBeenNthCalledWith(
+            1,
+            new Set([6006, 6007, 41025]),
+            '127.0.0.1',
+        );
+        expect(mocks.selectProjectLspPort).toHaveBeenNthCalledWith(
+            2,
+            new Set([6006, 6007, 41025, 41026]),
+        );
+        expect(mocks.syncProjectLspWorkspace).toHaveBeenCalledWith(
+            project.path,
+            undefined,
+            41026,
+        );
+        expect(mocks.updateGodotEditorPorts).toHaveBeenCalledExactlyOnceWith(
+            project.editor_settings_file,
+            [
+                expect.objectContaining({ role: 'lsp', port: 41026 }),
+                expect.objectContaining({ role: 'debugAdapter', port: 41027 }),
+            ],
+        );
+        expect(mocks.syncProjectDebugProfile).toHaveBeenCalledWith(
+            project.path,
+            undefined,
+            41027,
+            false,
+        );
+        expect(projectLaunch.launchProject).toHaveBeenCalledWith(
+            current[0],
+            expect.anything(),
+            {},
+            { arguments_: [], environment: [] },
+        );
+        expect(current[0].codeEditorLspAssignment).toEqual({
+            port: 41026,
+            mode: 'automatic',
+            ownsWorkspacePort: true,
+            editorSettings: {
+                file: project.editor_settings_file,
+                previousPort: null,
+            },
+            debugPorts: {
+                debugAdapter: {
+                    port: 41027,
+                    editorSettings: {
+                        file: project.editor_settings_file,
+                        previousPort: null,
+                    },
+                },
+            },
+            ownsDebugProfile: true,
+        });
+        expect(current[1]).toBe(other);
+    });
+
+    it('updates only code editor ports in Default and records ownership', async () => {
+        const project = {
+            path: '/projects/lsp',
+            valid: true,
+            codeEditorId: 'vscodium',
+            editor_settings_file: 'editor_settings-4.tres',
+            codeEditorLsp: { mode: 'default' },
+        } as ProjectDetails;
+        store.list.mockResolvedValue([project]);
+        store.update.mockImplementationOnce(async (mutate) =>
+            mutate([project]),
+        );
+        codeEditors.rescanIntegration.mockResolvedValueOnce({
+            installation: {},
+        });
+        mocks.readEffectiveEditorPorts.mockResolvedValueOnce({
+            lsp: 6010,
+            debugAdapter: 6006,
+        });
+        mocks.syncProjectLspWorkspace.mockResolvedValueOnce({ owned: true });
+        mocks.syncProjectDebugProfile.mockResolvedValueOnce({
+            owned: true,
+            changed: true,
+        });
+        projectLaunch.launchProject.mockResolvedValueOnce({ launched: true });
+
+        await expect(service.launchProject(project)).resolves.toEqual({
+            launched: true,
+        });
+
+        expect(mocks.updateGodotEditorPorts).not.toHaveBeenCalled();
+        expect(mocks.selectProjectLspPort).not.toHaveBeenCalled();
+        expect(mocks.syncProjectLspWorkspace).toHaveBeenCalledWith(
+            project.path,
+            undefined,
+            6010,
+        );
+        expect(mocks.syncProjectDebugProfile).toHaveBeenCalledWith(
+            project.path,
+            undefined,
+            6006,
+            true,
+        );
+        expect(projectLaunch.launchProject).toHaveBeenCalledWith(
+            expect.objectContaining({
+                codeEditorLspAssignment: {
+                    mode: 'default',
+                    port: 6010,
+                    ownsWorkspacePort: true,
+                    debugPorts: { debugAdapter: { port: 6006 } },
+                    ownsDebugProfile: true,
+                },
+            }),
+            expect.anything(),
+            {},
+            { arguments_: [], environment: [] },
+        );
+    });
+
+    it('rolls back the Default workspace port if user debugger settings conflict', async () => {
+        const project = {
+            path: '/projects/lsp',
+            valid: true,
+            codeEditorId: 'vscode',
+        } as ProjectDetails;
+        store.list.mockResolvedValue([project]);
+        store.update.mockImplementation(async (mutate) => mutate([project]));
+        codeEditors.rescanIntegration.mockResolvedValueOnce({
+            installation: {},
+        });
+        mocks.readEffectiveEditorPorts.mockResolvedValueOnce({
+            lsp: 6010,
+            debugAdapter: 6006,
+        });
+        mocks.syncProjectLspWorkspace.mockResolvedValue({
+            owned: true,
+            changed: true,
+        });
+        mocks.syncProjectDebugProfile.mockRejectedValueOnce(
+            new Error('Existing user profile'),
+        );
+
+        await expect(service.launchProject(project)).resolves.toMatchObject({
+            launched: false,
+            reason: 'lsp_default_sync_conflict',
+        });
+        expect(mocks.syncProjectLspWorkspace.mock.calls).toEqual([
+            [project.path, undefined, 6010],
+            [project.path, 6010, undefined],
+        ]);
+        expect(projectLaunch.launchProject).not.toHaveBeenCalled();
+
+        projectLaunch.launchProject.mockResolvedValueOnce({ launched: true });
+        await expect(
+            service.launchProject(project, { allowMissingCodeEditor: true }),
+        ).resolves.toEqual({ launched: true });
+        expect(mocks.syncProjectLspWorkspace).toHaveBeenCalledTimes(2);
+        expect(mocks.syncProjectDebugProfile).toHaveBeenCalledOnce();
+    });
+
     it('preserves pinned ordering rules', async () => {
         const first = {
             path: '/projects/first',
@@ -1013,6 +1920,108 @@ describe('ProjectsService', () => {
             project.path,
         );
         expect(mocks.ipcWebContentsSend).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the project and its recorded ownership when port cleanup fails', async () => {
+        const project = {
+            path: '/projects/game',
+            codeEditorLspAssignment: {
+                mode: 'automatic',
+                port: 41025,
+                ownsWorkspacePort: true,
+            },
+        } as ProjectDetails;
+        store.list.mockResolvedValueOnce([project]);
+        mocks.syncProjectLspWorkspace.mockRejectedValueOnce(
+            new Error('invalid settings'),
+        );
+
+        await expect(service.removeProject(project)).rejects.toThrow(
+            'restoreConflict',
+        );
+        expect(store.remove).not.toHaveBeenCalled();
+        expect(mocks.removeProjectEditor).not.toHaveBeenCalled();
+    });
+
+    it('rolls back workspace cleanup when a later removal write fails', async () => {
+        const project = {
+            path: '/projects/game',
+            codeEditorLspAssignment: {
+                mode: 'default',
+                port: 41025,
+                ownsWorkspacePort: true,
+                ownsDebugProfile: true,
+                debugPorts: { debugAdapter: { port: 41026 } },
+            },
+        } as ProjectDetails;
+        const rollback = vi.fn(async () => {});
+        store.list.mockResolvedValueOnce([project]);
+        mocks.syncProjectLspWorkspace.mockResolvedValueOnce({
+            changed: true,
+            rollback,
+        });
+        mocks.syncProjectDebugProfile.mockRejectedValueOnce(
+            new Error('write failed'),
+        );
+
+        await expect(service.removeProject(project)).rejects.toThrow(
+            'restoreConflict',
+        );
+        expect(rollback).toHaveBeenCalledOnce();
+        expect(store.remove).not.toHaveBeenCalled();
+    });
+
+    it('requires confirmation and a fresh port check before restoring settings on removal', async () => {
+        const project = {
+            path: '/projects/game',
+            release: { version: '4.7-stable' },
+            codeEditorLspAssignment: {
+                mode: 'automatic',
+                port: 41025,
+                ownsWorkspacePort: true,
+                editorSettings: {
+                    file: '/projects/game/editor.tres',
+                    previousPort: null,
+                },
+            },
+        } as ProjectDetails;
+        store.list
+            .mockResolvedValueOnce([project])
+            .mockResolvedValueOnce([project])
+            .mockResolvedValueOnce([project]);
+        mocks.readStoredEditorPorts
+            .mockResolvedValueOnce({ lsp: 42025 })
+            .mockResolvedValueOnce({ lsp: 41025 });
+        mocks.probeProjectLspPort
+            .mockResolvedValueOnce(41025)
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce(41025);
+
+        await expect(service.removeProject(project)).rejects.toThrow(
+            'closeBeforeRemove',
+        );
+        await expect(service.removeProject(project, true)).rejects.toThrow(
+            'previousPort',
+        );
+        expect(mocks.probeProjectLspPort).toHaveBeenLastCalledWith(
+            42025,
+            '127.0.0.1',
+        );
+        expect(store.remove).not.toHaveBeenCalled();
+        expect(mocks.syncProjectLspWorkspace).not.toHaveBeenCalled();
+
+        await expect(service.removeProject(project, true)).resolves.toEqual([]);
+        expect(mocks.updateGodotEditorPorts).toHaveBeenCalledExactlyOnceWith(
+            '/projects/game/editor.tres',
+            [
+                expect.objectContaining({
+                    role: 'lsp',
+                    port: null,
+                    expected: 41025,
+                }),
+            ],
+        );
+        expect(store.remove).toHaveBeenCalledExactlyOnceWith(project.path);
     });
 
     it('publishes successful removal even when tag cleanup fails', async () => {

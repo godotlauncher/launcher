@@ -976,12 +976,7 @@ export class ProjectImportService {
                     editor_settings_path: editorSettingsFile
                         ? path.dirname(editorSettingsFile)
                         : '',
-                    editor_settings_file: editorSettingsFile
-                        ? path.resolve(
-                              path.dirname(editorSettingsFile),
-                              editorConfigFileName,
-                          )
-                        : '',
+                    editor_settings_file: editorSettingsFile,
                     config_version: configVersion as 5,
                     withGit,
                     codeEditorId,
