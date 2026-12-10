@@ -4,6 +4,7 @@ import type { ProjectDetails } from '@shared/contracts';
 import logger from 'electron-log';
 
 import { getCurrentAppConfig } from './config/index.js';
+import { usesLinkedGodotOnLinux } from './projects/project-lsp-port.util.js';
 import type { ProjectsStore } from './projects/projects.store.js';
 import type {
     GitRepositoryInspector,
@@ -415,10 +416,10 @@ export async function checkProjectValid(
     } else {
         if (
             options.repairMissingLaunchPath !== false &&
-            !(await pathExistsForValidation(project.launch_path))
+            !(await pathExistsForValidation(project.launch_path)) &&
+            !(await usesLinkedGodotOnLinux(project.launch_path))
         ) {
             logger.warn(`Restoring launch path for Project '${project.name}'`);
-            // await setEditorSymlink(path.dirname(project.launch_path), project.release.editor_path);
             await SetProjectEditorRelease(
                 path.dirname(project.launch_path),
                 project.release,
