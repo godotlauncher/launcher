@@ -93,11 +93,14 @@ async function readOptionalSettingsFile(filename: string) {
     }
 }
 
-/** Reads the newest settings file Godot can load from a directory.
+/** Finds the newest settings file Godot can load from a directory.
  * @param directory - Godot's editor configuration directory.
  * @param minor - Minor version of the editor being launched.
  */
-async function readLatestEditorSettings(directory: string, minor: number) {
+export async function findLatestEditorSettingsFile(
+    directory: string,
+    minor: number,
+): Promise<string | undefined> {
     const files = await fs.promises
         .readdir(directory)
         .catch((error: NodeJS.ErrnoException) => {
@@ -115,9 +118,7 @@ async function readLatestEditorSettings(directory: string, minor: number) {
         })
         .sort((first, second) => second.minor - first.minor);
     const file = candidates[0];
-    return file
-        ? readOptionalSettingsFile(path.join(directory, file.name))
-        : '';
+    return file && path.join(directory, file.name);
 }
 
 /** Gets the project override for an editor setting, if present.
@@ -179,13 +180,14 @@ export async function readEffectiveEditorPorts(
     const settings =
         minor >= 5 ? await readProjectSettings(projectDir) : undefined;
     const directory = settingsDirectory ?? (filename && path.dirname(filename));
-    const configuredFile =
+    let editorSettings =
         filename && !settingsDirectory
             ? await readOptionalSettingsFile(filename)
             : '';
-    const editorSettings =
-        configuredFile ||
-        (directory ? await readLatestEditorSettings(directory, minor) : '');
+    if (!editorSettings && directory) {
+        const file = await findLatestEditorSettingsFile(directory, minor);
+        if (file) editorSettings = await readOptionalSettingsFile(file);
+    }
     /** Reads a command line, project, editor or built-in port in precedence order.
      * @param role - Godot service the code editor will connect to.
      * @param option - Command-line option that overrides the port.

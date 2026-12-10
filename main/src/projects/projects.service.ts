@@ -73,6 +73,7 @@ import { ProjectTagService } from '../project-tags/project-tag.service.js';
 import { GitService } from '../tool-integration/integrations/git/git.service.js';
 import { getExternalProcessEnvironment } from '../utils/child-process-environment.util.js';
 import { removeProjectEditor } from '../utils/godot.utils.js';
+import { repairLinkedLinuxEditor } from '../utils/godot.utils.linux.js';
 import {
     type GodotEditorPortEdit,
     hasConflictingProjectPortOverride,
@@ -1318,6 +1319,16 @@ export class ProjectsService {
                 } catch {
                     throw new Error(
                         t('projects:editProject.launch.environment.invalid'),
+                    );
+                }
+                if (await usesLinkedGodotOnLinux(current.launch_path)) {
+                    await repairLinkedLinuxEditor(
+                        current,
+                        applyEditorEnvironment(
+                            getExternalProcessEnvironment(),
+                            environment,
+                            process.platform,
+                        ),
                     );
                 }
                 let assignment = current.codeEditorLspAssignment;
