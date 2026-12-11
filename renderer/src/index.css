@@ -107,15 +107,6 @@
         );
     }
 
-    .input:not(.input-error):is(:focus, :focus-within),
-    .select:not(.select-error):is(:focus, :focus-within, :open) {
-        --input-color: color-mix(
-            in oklab,
-            var(--color-base-content) 40%,
-            transparent
-        );
-    }
-
     :focus-visible,
     .input:focus-visible,
     .select:focus-visible,
@@ -123,6 +114,15 @@
     label:has(:focus-visible) {
         outline-width: 1px;
         outline-color: var(--color-primary);
+    }
+
+    .input:not(.input-error):is(:focus, :focus-within),
+    .select:not(.select-error):is(:focus, :focus-within, :open) {
+        --input-color: color-mix(
+            in oklab,
+            var(--color-base-content) 40%,
+            transparent
+        );
     }
 }
 

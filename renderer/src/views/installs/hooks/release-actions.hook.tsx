@@ -10,13 +10,12 @@ import { useMemo, useState } from 'react';
 import { Trans } from 'react-i18next';
 import { CopyButton } from '../../../components/ui/copy-button.component';
 import type { useAlerts } from '../../../hooks/alerts.hook';
+import type { Translate } from '../../../i18n/translation.types';
 import { RemoveEditorConfirm } from '../components/remove-editor-confirm.component';
 import {
     getReleaseActionKey,
     type ReleaseAction,
 } from '../installs-view.model';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 type ReleaseActionDependencies = {
     checkAllReleasesValid: () => Promise<InstalledRelease[]>;

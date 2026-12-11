@@ -1,11 +1,10 @@
 import { Folder } from 'lucide-react';
 import type React from 'react';
 import { PathField } from '../../../../components/ui/path-field.component';
-
-type Translate = (key: string) => string;
+import type { Translate } from '../../../../i18n/translation.types';
 
 type CreateProjectPathFieldProps = {
-    t: Translate;
+    t: Translate<never>;
     separatePreview?: boolean;
     availabilityAdornment?: React.ReactNode;
     overwriteBasePath: string;

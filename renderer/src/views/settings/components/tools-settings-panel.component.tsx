@@ -11,9 +11,8 @@ import type React from 'react';
 import { CopyBadge } from '../../../components/ui/copy-badge.component';
 import { StatusBadge } from '../../../components/ui/status-badge.component';
 import { Tooltip } from '../../../components/ui/tooltip.component';
+import type { Translate } from '../../../i18n/translation.types';
 import { SettingsPanelSection } from './settings-panel-section.component';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 type ToolsSettingsPanelProps = {
     active: boolean;

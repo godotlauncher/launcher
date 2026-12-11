@@ -1,8 +1,9 @@
 import type React from 'react';
 import { HelpTooltip } from '../../../../components/ui/help-tooltip.component';
+import type { Translate } from '../../../../i18n/translation.types';
 
 type DuplicateProjectCopyOptionsProps = {
-    t: (key: string) => string;
+    t: Translate<never>;
     copyEditorSettings: boolean;
     copySaveData: boolean;
     onCopyEditorSettingsChange: (enabled: boolean) => void;

@@ -212,7 +212,7 @@ function renderList(
             rows={rows}
             commandLineAliases={commands.aliases}
             commandLineDefaultKey={commands.defaultKey}
-            t={(key, options) =>
+            t={(key, options?: Record<string, unknown>) =>
                 labels[options?.ns ? `${options.ns}:${key}` : key] ?? key
             }
             isReleaseActionBusy={vi.fn((_release, action) =>

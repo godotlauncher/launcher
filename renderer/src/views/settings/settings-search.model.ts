@@ -1,5 +1,5 @@
-import type { TFunction } from 'i18next';
 import type { SettingsTab } from '../../app.routes';
+import type { Translate } from '../../i18n/translation.types';
 
 type Setting = {
     tab: SettingsTab;
@@ -178,7 +178,7 @@ function normalise(text: string, language?: string): string {
  */
 export function searchSettings(
     query: string,
-    t: TFunction,
+    t: Translate,
     platform: string,
     language?: string,
 ): SettingsSearchResult[] {

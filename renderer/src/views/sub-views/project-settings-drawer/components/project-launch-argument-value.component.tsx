@@ -1,11 +1,11 @@
-import type { TFunction } from 'i18next';
 import { useId, useState } from 'react';
 import { getGodotLaunchOption } from '#launch/godot-launch-options.catalogue';
 import { projectLaunchValueError } from '#launch/project-launch-arguments.util';
+import type { Translate } from '../../../../i18n/translation.types';
 import type { ProjectLaunchArgumentRow } from '../hooks/project-settings-form.hook';
 
 type ProjectLaunchArgumentValueProps = {
-    t: TFunction;
+    t: Translate;
     row: ProjectLaunchArgumentRow;
     position: number;
     disabled: boolean;

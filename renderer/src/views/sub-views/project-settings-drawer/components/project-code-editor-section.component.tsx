@@ -9,11 +9,11 @@ import {
     type SelectFieldOption,
 } from '../../../../components/ui/select-field.component';
 import { Tooltip } from '../../../../components/ui/tooltip.component';
+import type { Translate } from '../../../../i18n/translation.types';
 import { PendingChangesIndicator } from './pending-changes-indicator.component';
 
-type Translate = (key: string) => string;
 const getCodeEditorOptions = (
-    t: Translate,
+    t: Translate<never>,
     settings: CodeEditorIntegrationSettings[],
     selectedCodeEditorId: CodeEditorId | null,
 ): SelectFieldOption[] => {
@@ -49,7 +49,7 @@ const getCodeEditorOptions = (
 };
 
 type ProjectCodeEditorSectionProps = {
-    t: Translate;
+    t: Translate<never>;
     codeEditorId: CodeEditorId | null;
     settings: CodeEditorIntegrationSettings[];
     loading: boolean;

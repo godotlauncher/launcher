@@ -7,10 +7,10 @@ import {
     SelectField,
     type SelectFieldOption,
 } from '../../../../components/ui/select-field.component';
+import type { Translate } from '../../../../i18n/translation.types';
 
-type Translate = (key: string) => string;
 const getCodeEditorOptions = (
-    t: Translate,
+    t: Translate<never>,
     settings: CodeEditorIntegrationSettings[],
 ): SelectFieldOption[] => [
     { value: '', label: t('otherSettings.codeEditor.none') },
@@ -30,7 +30,7 @@ const getCodeEditorOptions = (
 ];
 
 type CreateProjectToolOptionsSectionProps = {
-    t: Translate;
+    t: Translate<never>;
     loadingCodeEditors: boolean;
     codeEditorLoadFailed: boolean;
     codeEditorSettings: CodeEditorIntegrationSettings[];

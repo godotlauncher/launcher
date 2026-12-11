@@ -30,7 +30,7 @@ function renderPanel(
     return renderToStaticMarkup(
         <ToolsSettingsPanel
             active
-            t={(key, options) =>
+            t={(key, options?: Record<string, unknown>) =>
                 options?.tool ? `${key}: ${String(options.tool)}` : key
             }
             tools={[git]}

@@ -1,6 +1,6 @@
-import type { TFunction } from 'i18next';
 import type { RefObject } from 'react';
 import { PathField } from '../../../components/ui/path-field.component';
+import type { Translate } from '../../../i18n/translation.types';
 
 type RemoteProjectDestinationProps = {
     repositoryDisplay: string;
@@ -11,7 +11,7 @@ type RemoteProjectDestinationProps = {
     showUseDefaultPath: boolean;
     selectingFolder: boolean;
     inputRef: RefObject<HTMLInputElement | null>;
-    t: TFunction;
+    t: Translate;
     onParentDirectoryChange: (value: string) => void;
     onChooseParentDirectory: () => void;
     onStartImport: () => void;
@@ -96,7 +96,7 @@ export function RemoteProjectDestination({
 
 type RemoteProjectDestinationFooterProps = {
     canStart: boolean;
-    t: TFunction;
+    t: Translate;
     onBack: () => void;
     onCancel: () => void;
     onStartImport: () => void;

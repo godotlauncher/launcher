@@ -13,7 +13,9 @@ function render(
 ) {
     return renderToStaticMarkup(
         <CredentialStorageView
-            t={(key, values) => `${key}${values ? JSON.stringify(values) : ''}`}
+            t={(key, values?: Record<string, unknown>) =>
+                `${key}${values ? JSON.stringify(values) : ''}`
+            }
             saved="automatic"
             selected="automatic"
             status={{

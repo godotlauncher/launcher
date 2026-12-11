@@ -1,4 +1,3 @@
-import type { TFunction } from 'i18next';
 import { createRef } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,7 +6,7 @@ import {
     RemoteProjectRepositorySource,
 } from './remote-project-source.component';
 
-const translate = ((key: string) => key) as TFunction;
+const translate = (key: string) => key;
 
 const defaultProps = {
     loading: false,

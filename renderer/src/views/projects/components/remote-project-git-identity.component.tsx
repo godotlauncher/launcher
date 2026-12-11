@@ -7,6 +7,7 @@ import type { RefObject } from 'react';
 import { SelectField } from '../../../components/ui/select-field.component';
 import { TextField } from '../../../components/ui/text-field.component';
 import type { GitIdentitySaveChoice } from '../../../git-identity.model';
+import type { Translate } from '../../../i18n/translation.types';
 
 export type RemoteProjectGitIdentityPage = 'preset' | 'identity';
 
@@ -21,7 +22,7 @@ type RemoteProjectGitIdentityProps = {
     showValidation: boolean;
     saving: boolean;
     primaryActionRef: RefObject<HTMLButtonElement | null>;
-    t: (key: string) => string;
+    t: Translate<never>;
     onNameChange: (name: string) => void;
     onEmailChange: (email: string) => void;
     onScopeChange: (scope: GitIdentityScope) => void;

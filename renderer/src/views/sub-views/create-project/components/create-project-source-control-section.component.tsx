@@ -3,13 +3,12 @@ import clsx from 'clsx';
 import { LockKeyhole } from 'lucide-react';
 import type React from 'react';
 import { HelpTooltip } from '../../../../components/ui/help-tooltip.component';
+import type { Translate } from '../../../../i18n/translation.types';
 import { CreateProjectGitLfsOption } from './create-project-git-lfs-option.component';
 import { CreateProjectUnavailableStatus } from './create-project-unavailable-status.component';
 
-type Translate = (key: string) => string;
-
 type CreateProjectSourceControlSectionProps = {
-    t: Translate;
+    t: Translate<never>;
     duplicate?: boolean;
     loading: boolean;
     gitAvailable: boolean;

@@ -1,11 +1,11 @@
-import type { TFunction } from 'i18next';
 import { PanelTop, Terminal } from 'lucide-react';
 import { SettingsPanel } from '../../../../components/settings/settings-panel.component';
 import { Switch } from '../../../../components/ui/switch.component';
+import type { Translate } from '../../../../i18n/translation.types';
 import { PendingChangesIndicator } from './pending-changes-indicator.component';
 
 type ProjectSettingsLaunchSectionProps = {
-    t: TFunction;
+    t: Translate;
     windowed: boolean;
     windowedChanged: boolean;
     launchWithConsole: boolean;

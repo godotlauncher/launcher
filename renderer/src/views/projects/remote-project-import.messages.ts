@@ -2,6 +2,7 @@ import type {
     RemoteProjectImportProgress,
     RemoteProjectSubmoduleActivity,
 } from '@shared/contracts';
+import type { Translate } from '../../i18n/translation.types';
 import type {
     RemoteProjectPublicSourceFailure,
     RemoteProjectRepositoryFailure,
@@ -64,7 +65,7 @@ export function getRemoteProjectProgressKey(
  */
 export function getRemoteProjectSubmoduleActivityMessage(
     activity: RemoteProjectSubmoduleActivity,
-    translate: (key: string, values?: Record<string, unknown>) => string,
+    translate: Translate,
 ): string {
     const key = `addProject.remote.submodules.activity.${activity.type}`;
     if (activity.type === 'found') {

@@ -22,13 +22,12 @@ import { CopyBadge } from '../../../components/ui/copy-badge.component';
 import { Tooltip } from '../../../components/ui/tooltip.component.tsx';
 import { groupEditorsByBaseVersion } from '../../../editor-version-group.model.ts';
 import { useRelease } from '../../../hooks/release.hook';
+import type { Translate } from '../../../i18n/translation.types';
 import {
     getReleaseActionKey,
     type ReleaseAction,
 } from '../installs-view.model';
 import { CommandLineGodotButton } from './command-line-godot-button.component';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 type InstalledReleaseListProps = {
     rows: InstalledRelease[];

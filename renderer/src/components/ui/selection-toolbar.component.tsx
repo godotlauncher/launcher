@@ -1,5 +1,6 @@
 import { ChevronDown, ListChecks } from 'lucide-react';
 import type { MouseEventHandler } from 'react';
+import type { Translate } from '../../i18n/translation.types';
 import { Tooltip } from './tooltip.component';
 
 type SelectionToolbarProps = {
@@ -7,7 +8,7 @@ type SelectionToolbarProps = {
     selectedCount: number;
     disabled: boolean;
     actionsOpen: boolean;
-    t: (key: string, options?: Record<string, unknown>) => string;
+    t: Translate;
     onToggle: () => void;
     onOpenActions: MouseEventHandler<HTMLButtonElement>;
 };

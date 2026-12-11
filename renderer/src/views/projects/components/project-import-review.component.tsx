@@ -2,6 +2,7 @@ import type { ProjectDetails, ProjectTagSelection } from '@shared/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { Dialog } from '../../../components/dialog.component';
 import { ProjectEntryTagField } from '../../../components/project-tags/project-entry-tag-field.component';
+import type { Translate } from '../../../i18n/translation.types';
 import {
     applyImportDownloadPreference,
     type LocalImportRow,
@@ -16,7 +17,7 @@ type Props = {
     rows: LocalImportRow[];
     existing: ProjectDetails[];
     platform?: string;
-    t: (key: string, options?: Record<string, unknown>) => string;
+    t: Translate;
     onConfirm: (rows: LocalImportRow[]) => void;
     onCancel: () => void;
 };

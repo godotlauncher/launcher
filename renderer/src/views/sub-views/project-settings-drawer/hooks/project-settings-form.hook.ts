@@ -7,7 +7,6 @@ import type {
     ProjectLaunchEnvironment,
     ProjectLspPreference,
 } from '@shared/contracts';
-import type { TFunction } from 'i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     editorEnvironmentKey,
@@ -26,6 +25,7 @@ import {
 import { useCodeEditorIntegrations } from '../../../../hooks/code-editor-integrations.hook';
 import type { ProjectSettingsSave } from '../../../../hooks/project-settings-save.types';
 import { useRelease } from '../../../../hooks/release.hook';
+import type { Translate } from '../../../../i18n/translation.types';
 import { sortReleases } from '../../../../release-sorting.util';
 import { projectsBridge } from '../../../../renderer.bridge';
 import {
@@ -66,7 +66,7 @@ type ProjectSettingsFormOptions = {
     getProjectGodotName: (project: ProjectDetails) => Promise<string | null>;
     settingsSave: ProjectSettingsSave | undefined;
     clearSettingsSave: (path: string) => void;
-    t: TFunction;
+    t: Translate;
 };
 
 /**

@@ -2,9 +2,8 @@ import logger from 'electron-log';
 import { TriangleAlert } from 'lucide-react';
 import type React from 'react';
 import { useRef, useState } from 'react';
+import type { Translate } from '../../../i18n/translation.types';
 import { getPathForFile } from '../../../renderer.bridge.ts';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 type LoadingProgress = {
     current: number;

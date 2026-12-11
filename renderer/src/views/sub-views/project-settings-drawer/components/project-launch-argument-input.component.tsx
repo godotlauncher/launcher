@@ -1,14 +1,14 @@
-import type { TFunction } from 'i18next';
 import {
     GODOT_LAUNCH_OPTIONS,
     getGodotLaunchOption,
 } from '#launch/godot-launch-options.catalogue';
 import { projectLaunchOptionError } from '#launch/project-launch-arguments.util';
+import type { Translate } from '../../../../i18n/translation.types';
 import type { ProjectLaunchArgumentRow } from '../hooks/project-settings-form.hook';
 import { LaunchNameInput } from './launch-name-input.component';
 
 type ProjectLaunchArgumentInputProps = {
-    t: TFunction;
+    t: Translate;
     row: ProjectLaunchArgumentRow;
     position: number;
     spanValueColumn: boolean;

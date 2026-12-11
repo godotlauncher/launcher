@@ -1,4 +1,3 @@
-import type { TFunction } from 'i18next';
 import {
     ChevronDown,
     ChevronUp,
@@ -13,13 +12,14 @@ import {
 } from '#launch/godot-launch-options.catalogue';
 import { Switch } from '../../../../components/ui/switch.component';
 import { useAppNavigation } from '../../../../hooks/app-navigation.hook';
+import type { Translate } from '../../../../i18n/translation.types';
 import type { ProjectLaunchArgumentRow } from '../hooks/project-settings-form.hook';
 import { PendingChangesIndicator } from './pending-changes-indicator.component';
 import { ProjectLaunchArgumentInput } from './project-launch-argument-input.component';
 import { ProjectLaunchArgumentValue } from './project-launch-argument-value.component';
 
 type ProjectLaunchArgumentsProps = {
-    t: TFunction;
+    t: Translate;
     rows: ProjectLaunchArgumentRow[];
     changed: boolean;
     disabled: boolean;

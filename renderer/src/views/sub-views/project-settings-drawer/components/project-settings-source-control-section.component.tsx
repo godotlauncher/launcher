@@ -8,9 +8,8 @@ import { SettingsPanel } from '../../../../components/settings/settings-panel.co
 import { ContentDivider } from '../../../../components/ui/content-divider.component';
 import { CopyButton } from '../../../../components/ui/copy-button.component';
 import { TextField } from '../../../../components/ui/text-field.component';
+import type { Translate } from '../../../../i18n/translation.types';
 import { PendingChangesIndicator } from './pending-changes-indicator.component';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 type ProjectSettingsSourceControlSectionProps = {
     t: Translate;

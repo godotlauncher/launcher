@@ -9,12 +9,11 @@ import {
 import type React from 'react';
 import { useId } from 'react';
 import githubIcon from '../../../assets/icons/github-invertocat-black.svg';
-
-type Translate = (key: string) => string;
+import type { Translate } from '../../../i18n/translation.types';
 
 type ProjectsWelcomeProps = {
     gitAvailable: boolean;
-    t: Translate;
+    t: Translate<never>;
     onCreateProject: () => void;
     onAddFromGodotProjectManager: () => void;
     onScanFolder: () => void;

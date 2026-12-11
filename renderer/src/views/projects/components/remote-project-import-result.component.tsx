@@ -1,4 +1,3 @@
-import type { TFunction } from 'i18next';
 import {
     ArrowRight,
     Check,
@@ -9,6 +8,7 @@ import {
 } from 'lucide-react';
 import { CopyBadge } from '../../../components/ui/copy-badge.component';
 import { CopyButton } from '../../../components/ui/copy-button.component';
+import type { Translate } from '../../../i18n/translation.types';
 import { getProjectDirectoryFromFilePath } from '../remote-project-import.model';
 import type { RemoteProjectRegistrationOutcome } from '../remote-project-import.types';
 
@@ -17,7 +17,7 @@ type RemoteProjectRegistrationResultProps = {
     description?: string;
     editorDownloadsQueued: boolean;
     cloneRecoveryError: string | null;
-    t: TFunction;
+    t: Translate;
 };
 
 /**
@@ -174,7 +174,7 @@ type RemoteProjectImportFailureProps = {
     clonePreservedPath: string | null;
     destinationDisplay: string;
     cloneRecoveryError: string | null;
-    t: TFunction;
+    t: Translate;
 };
 
 /**

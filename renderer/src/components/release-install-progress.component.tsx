@@ -1,6 +1,7 @@
 import type { ReleaseInstallProgress } from '@shared/contracts';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { Translate } from '../i18n/translation.types';
 import { Tooltip } from './ui/tooltip.component';
 
 type ReleaseInstallProgressProps = {
@@ -17,12 +18,15 @@ function formatBytes(bytes: number): string {
     return `${Math.round(bytes / (1024 * 1024))} MB`;
 }
 
-type Translate = (
-    key: string,
-    options?: Record<string, string | number>,
-) => string;
-
-function getStageLabel(progress: ReleaseInstallProgress, t: Translate): string {
+/**
+ * Translates the current install stage and includes the queue position when known.
+ * @param progress - Current editor installation progress.
+ * @param t - Translator for the installEditor namespace.
+ */
+function getStageLabel(
+    progress: ReleaseInstallProgress,
+    t: Translate<Record<string, string | number>>,
+): string {
     switch (progress.stage) {
         case 'queued':
             return progress.queuePosition

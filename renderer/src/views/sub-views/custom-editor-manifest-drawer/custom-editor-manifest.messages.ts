@@ -1,11 +1,10 @@
+import type { Translate } from '../../../i18n/translation.types';
 import type { CustomEditorManifestValidationErrors } from './custom-editor-manifest.model';
 import { validationMessageFieldOrder } from './custom-editor-manifest.model';
 
-type Translate = (key: string) => string;
-
 export function getFirstValidationMessage(
     errors: CustomEditorManifestValidationErrors,
-    t: Translate,
+    t: Translate<never>,
 ): string | undefined {
     const field = validationMessageFieldOrder.find((candidate) =>
         Boolean(errors[candidate]),
@@ -17,7 +16,7 @@ export function getFirstValidationMessage(
 export function getFieldError(
     field: string,
     errors: CustomEditorManifestValidationErrors,
-    t: Translate,
+    t: Translate<never>,
 ): string | undefined {
     const error = errors[field];
 
@@ -34,7 +33,10 @@ export function getFieldError(
     );
 }
 
-export function getPathMissingMessage(field: string, t: Translate): string {
+export function getPathMissingMessage(
+    field: string,
+    t: Translate<never>,
+): string {
     return t(
         `customEditor.creator.validation.${getValidationTranslationField(field)}.pathMissing`,
     );

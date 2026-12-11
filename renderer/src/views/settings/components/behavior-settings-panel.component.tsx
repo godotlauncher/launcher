@@ -7,13 +7,12 @@ import { WindowsSymlinkSetting } from '../../../components/settings/windows-syml
 import { TrayAvailabilityNotice } from '../../../components/tray-availability-notice.component';
 import { ContentDivider } from '../../../components/ui/content-divider.component';
 import { useTrayAvailability } from '../../../hooks/tray-availability.hook';
+import type { Translate } from '../../../i18n/translation.types';
 import { SettingsPanelSection } from './settings-panel-section.component';
-
-type Translate = (key: string) => string;
 
 type BehaviorSettingsPanelProps = {
     active: boolean;
-    t: Translate;
+    t: Translate<never>;
     preferences: UserPreferences | null;
     onPreferencesChange: (preferences: UserPreferences) => void;
 };

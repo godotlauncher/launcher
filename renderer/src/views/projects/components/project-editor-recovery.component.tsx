@@ -7,8 +7,8 @@ import {
     type ActionMenuItem,
     getActionMenuAnchorRect,
 } from '../../../components/ui/action-menu.component';
+import type { Translate } from '../../../i18n/translation.types';
 
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 type Resolution = NonNullable<AddProjectToListResult['editorResolution']>;
 
 /** Shows the requested editor and any compatible fallback.

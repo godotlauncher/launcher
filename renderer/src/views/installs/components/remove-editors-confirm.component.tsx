@@ -8,6 +8,7 @@ import type {
 import { useId, useRef, useState } from 'react';
 import { Trans } from 'react-i18next';
 import type { ConfirmLayout } from '../../../components/confirm.component';
+import type { Translate } from '../../../i18n/translation.types';
 import {
     getEditorProjectUsageCount,
     getReleaseActionKey,
@@ -18,7 +19,7 @@ type RemoveEditorsConfirmProps = {
     commandLineDefaultKey?: string | null;
     commandLineAliases?: CommandLineAlias[];
     projects: ProjectDetails[];
-    t: (key: string, options?: Record<string, unknown>) => string;
+    t: Translate;
     onRemove: (
         selections: EditorRemovalSelection[],
     ) => Promise<RemoveEditorsResult>;

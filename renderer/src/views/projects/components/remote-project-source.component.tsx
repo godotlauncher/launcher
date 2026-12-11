@@ -1,9 +1,9 @@
 import type { RemoteRepositorySummary } from '@shared/contracts';
-import type { TFunction } from 'i18next';
 import { Check, FolderGit2, SearchX, TriangleAlert } from 'lucide-react';
 import type { RefObject } from 'react';
 import { SearchField } from '../../../components/ui/search-field.component';
 import { TextField } from '../../../components/ui/text-field.component';
+import type { Translate } from '../../../i18n/translation.types';
 import {
     getRemoteProjectPublicSourceFailureKey,
     getRemoteProjectRepositoryFailureKey,
@@ -20,7 +20,7 @@ type RemoteProjectPublicSourceProps = {
     error: RemoteProjectPublicSourceFailure | null;
     inspecting: boolean;
     inputRef: RefObject<HTMLInputElement | null>;
-    t: TFunction;
+    t: Translate;
     onUrlChange: (value: string) => void;
     onContinue: () => void;
 };
@@ -87,7 +87,7 @@ type RemoteProjectRepositorySourceProps = {
     search: string;
     cursor: string | null;
     showConnectionsAction: boolean;
-    t: TFunction;
+    t: Translate;
     onSearchChange: (value: string) => void;
     onSelect: (repository: RemoteRepositorySummary) => void;
     onContinue: (repository: RemoteRepositorySummary) => void;

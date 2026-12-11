@@ -9,9 +9,9 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Dialog } from '../../../components/dialog.component';
 import { StatusBadge } from '../../../components/ui/status-badge.component';
 import { usePreferences } from '../../../hooks/preferences.hook';
+import type { Translate } from '../../../i18n/translation.types';
 import { appBridge } from '../../../renderer.bridge';
 
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 type StorageChoice = 'automatic' | 'gnome-libsecret';
 type StorageStatus = NonNullable<
     Awaited<ReturnType<typeof appBridge.getCredentialStorageStatus>>

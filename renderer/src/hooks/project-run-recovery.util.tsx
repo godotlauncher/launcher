@@ -1,4 +1,5 @@
 import type { ProjectDetails, RunProjectResult } from '@shared/contracts';
+import type { Translate } from '../i18n/translation.types';
 import type { useAlerts } from './alerts.hook';
 
 type RunFailureReason = Extract<
@@ -11,7 +12,7 @@ type RunRecoveryOptions = {
     afterStartup?: boolean;
     diagnosticWarning?: boolean;
     diagnostic?: string;
-    t: (key: string, options?: Record<string, unknown>) => string;
+    t: Translate;
     addCustomConfirm: ReturnType<typeof useAlerts>['addCustomConfirm'];
     onEditProject: (project: ProjectDetails) => unknown;
 };

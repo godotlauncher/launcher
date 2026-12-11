@@ -1,9 +1,8 @@
 import type { RegisterCustomEngineResult } from '@shared/contracts';
 import type { useAlerts } from '../../../hooks/alerts.hook';
+import type { Translate } from '../../../i18n/translation.types';
 import { appBridge } from '../../../renderer.bridge.ts';
 import { ReplaceCustomEditorConfirm } from '../components/replace-custom-editor-confirm.component';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 type UseCustomEditorManifestWorkflowArgs = {
     t: Translate;

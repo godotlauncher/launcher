@@ -1,9 +1,8 @@
 import { useRef } from 'react';
 import { Dialog } from '../../../../components/dialog.component';
 import { CopyButton } from '../../../../components/ui/copy-button.component';
+import type { Translate } from '../../../../i18n/translation.types';
 import type { ExistingRepositoryConsequences } from '../create-project-workflow.types';
-
-type Translate = (key: string, values?: Record<string, string>) => string;
 
 export type { ExistingRepositoryConsequences } from '../create-project-workflow.types';
 
@@ -11,7 +10,7 @@ type CreateProjectExistingRepositoryDialogProps = {
     mode: 'confirmation' | 'completion';
     root: string;
     consequences: ExistingRepositoryConsequences;
-    t: Translate;
+    t: Translate<Record<string, string>>;
     returnFocusRef: React.RefObject<HTMLElement | null>;
     onCancel: () => void;
     onContinue: () => void;

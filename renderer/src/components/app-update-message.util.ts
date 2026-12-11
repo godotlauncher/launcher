@@ -1,6 +1,5 @@
 import type { AppUpdateMessage } from '@shared/contracts';
-
-type UpdateTranslator = (key: string, values?: { percent: number }) => string;
+import type { Translate } from '../i18n/translation.types';
 
 /**
  * Describes update progress and failures from structured state in the UI locale.
@@ -11,7 +10,7 @@ type UpdateTranslator = (key: string, values?: { percent: number }) => string;
  */
 export function getAppUpdateMessage(
     update: AppUpdateMessage,
-    translate: UpdateTranslator,
+    translate: Translate<{ percent: number }>,
 ): string | undefined {
     switch (update.type) {
         case 'checking':

@@ -4,14 +4,13 @@ import type {
     ProjectDetails,
 } from '@shared/contracts';
 import type { ProjectEditorRepairRequest } from '../../hooks/projects.hook';
+import type { Translate } from '../../i18n/translation.types';
 import type { LocalImportRow } from './local-import-editor.model';
 import {
     getRemoteAddProjectOptions,
     type RemoteProjectCodeEditorChoice,
 } from './remote-project-import.model';
 import type { RemoteProjectRegistrationOutcome } from './remote-project-import.types';
-
-type Translate = (key: string) => string;
 
 type AddProject = (
     projectPath: string,
@@ -34,7 +33,7 @@ type RegisterResolvedRemoteProjectBatchArgs = {
     codeEditorChoices: Record<string, RemoteProjectCodeEditorChoice>;
     addProject: AddProject;
     handleAddProjectResult: HandleAddProjectResult;
-    t: Translate;
+    t: Translate<never>;
     onProgress: (current: number, total: number) => void;
     onOutcomesChange: (outcomes: RemoteProjectRegistrationOutcome[]) => void;
 };

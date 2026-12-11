@@ -58,7 +58,7 @@ jobs:
           cache: 'npm'
 
       - name: Sync npm version
-        run: npm install --global npm@12.2.1
+        run: npm install --global npm@12.2.3
 
       # Install dependencies
       - name: Install dependencies
@@ -101,7 +101,7 @@ jobs:
           cache: 'npm'
 
       - name: Sync npm version
-        run: npm install --global npm@12.2.1
+        run: npm install --global npm@12.2.3
 
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v3

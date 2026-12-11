@@ -1,12 +1,11 @@
 import type { GitLfsTrackingPolicyDescriptor } from '@shared/contracts';
 import type React from 'react';
 import { HelpTooltip } from '../../../../components/ui/help-tooltip.component';
+import type { Translate } from '../../../../i18n/translation.types';
 import { CreateProjectUnavailableStatus } from './create-project-unavailable-status.component';
 
-type Translate = (key: string) => string;
-
 type CreateProjectGitLfsOptionProps = {
-    t: Translate;
+    t: Translate<never>;
     available: boolean;
     policy: GitLfsTrackingPolicyDescriptor | null;
     selected: boolean;
