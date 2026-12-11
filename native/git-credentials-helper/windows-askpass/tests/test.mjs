@@ -71,22 +71,31 @@ async function testCredentialHelper(executable) {
     await withCredentialServer(
         { expectedTarget: credentialTarget },
         async ({ port, requests }) => {
-            const result = await run(executable, ['get'], {
-                environment: credentialEnvironment(port),
-                input: credentialInput(credentialTarget),
-            });
-            assert.deepEqual(result, {
-                code: 0,
-                stdout: `username=${username}\npassword=${password}\n\n`,
-                stderr: '',
-            });
-            assert.deepEqual(
-                requests.map(({ kind, target }) => ({ kind, target })),
-                [
-                    { kind: 'username', target: credentialTarget },
-                    { kind: 'password', target: credentialTarget },
-                ],
-            );
+            const record = credentialInput(credentialTarget);
+            for (const [input, keepOpen] of [
+                [record, true],
+                [record.replaceAll('\n', '\r\n'), true],
+                [record.trimEnd(), false],
+                [record + 'host=ignored.example\n', false],
+            ]) {
+                const result = await run(executable, ['get'], {
+                    environment: credentialEnvironment(port),
+                    input,
+                    keepOpen,
+                });
+                assert.deepEqual(result, {
+                    code: 0,
+                    stdout: `username=${username}\npassword=${password}\n\n`,
+                    stderr: '',
+                });
+                assert.deepEqual(
+                    requests.splice(0).map(({ kind, target }) => ({ kind, target })),
+                    [
+                        { kind: 'username', target: credentialTarget },
+                        { kind: 'password', target: credentialTarget },
+                    ],
+                );
+            }
         },
     );
 
@@ -109,10 +118,15 @@ async function testCredentialHelper(executable) {
     }
 
     for (const operation of ['store', 'erase']) {
+        assertFailure(await run(executable, [operation], {
+            environment: credentialEnvironment(1),
+            input: 'a'.repeat(20_481),
+        }));
         assert.deepEqual(
             await run(executable, [operation], {
                 environment: credentialEnvironment(1),
-                input: `${credentialInput(credentialTarget)}username=${username}\npassword=${password}\n`,
+                input: `username=${username}\npassword=${password}\n\n`,
+                keepOpen: true,
             }),
             { code: 0, stdout: '', stderr: '' },
         );
@@ -322,9 +336,10 @@ async function testDirectRequests(executable) {
         const usernameResult = await run(executable, ['Username for test:'], {
             environment,
         });
-        const passwordResult = await run(executable, ['Password for test:'], {
+        const passwordResult = await run(executable, ["Password for 'https://github.com/team/username.git': "], {
             environment,
         });
+        assertFailure(await run(executable, ['Account:'], { environment }));
         assert.deepEqual(usernameResult, {
             code: 0,
             stdout: `${username}\n`,
@@ -478,27 +493,42 @@ async function testGitCredentialFill(executable) {
     );
 }
 
-/** Runs a child process with an isolated environment overlay. */
-function run(command, argumentsList, { environment = {}, input = '' } = {}) {
+/**
+ * Runs a child process with an isolated environment overlay.
+ *
+ * @param {string} command Executable to start.
+ * @param {string[]} argumentsList Command arguments.
+ * @param {object} options Input and environment for this invocation.
+ */
+function run(command, argumentsList, { environment = {}, input = '', keepOpen = false } = {}) {
     assert.equal(argumentsList.some((value) => value.includes(password)), false);
     return new Promise((resolve, reject) => {
         const child = spawn(command, argumentsList, {
             env: { ...process.env, ...environment },
             windowsHide: true,
+            timeout: 15_000,
         });
         const stdout = [];
         const stderr = [];
         child.stdout.on('data', (chunk) => stdout.push(chunk));
         child.stderr.on('data', (chunk) => stderr.push(chunk));
         child.once('error', reject);
-        child.once('close', (code) =>
+        child.once('close', (code, signal) => {
+            if (signal || child.killed) {
+                reject(new Error('Helper test process was terminated'));
+                return;
+            }
             resolve({
                 code,
                 stdout: Buffer.concat(stdout).toString('utf8'),
                 stderr: Buffer.concat(stderr).toString('utf8'),
-            }),
-        );
-        child.stdin.end(input);
+            });
+        });
+        if (keepOpen) {
+            child.stdin.write(input);
+        } else {
+            child.stdin.end(input);
+        }
     });
 }
 
@@ -656,7 +686,7 @@ async function copyFileWithParents(source, destination) {
 
 /** Verifies silent rejection. */
 function assertFailure(result) {
-    assert.notEqual(result.code, 0);
+    assert.equal(result.code, 1);
     assert.equal(result.stdout, '');
     assert.equal(result.stderr, '');
 }

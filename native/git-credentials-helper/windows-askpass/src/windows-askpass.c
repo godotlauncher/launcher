@@ -85,24 +85,14 @@ static int parse_port(const char *value, unsigned short *port) {
     return 1;
 }
 
-static int prompt_is_username(const wchar_t *prompt) {
-    static const wchar_t needle[] = L"username";
-    size_t prompt_length = wcslen(prompt);
-    size_t index;
-    size_t offset;
-    for (index = 0; index + 8 <= prompt_length; index++) {
-        for (offset = 0; offset < 8; offset++) {
-            wchar_t character = prompt[index + offset];
-            if (character >= L'A' && character <= L'Z') {
-                character = (wchar_t)(character + (L'a' - L'A'));
-            }
-            if (character != needle[offset]) {
-                break;
-            }
-        }
-        if (offset == 8) {
-            return 1;
-        }
+static unsigned char prompt_kind(const wchar_t *prompt) {
+    if (_wcsnicmp(prompt, L"Username:", 9) == 0 ||
+        _wcsnicmp(prompt, L"Username for ", 13) == 0) {
+        return KIND_USERNAME;
+    }
+    if (_wcsnicmp(prompt, L"Password:", 9) == 0 ||
+        _wcsnicmp(prompt, L"Password for ", 13) == 0) {
+        return KIND_PASSWORD;
     }
     return 0;
 }
@@ -281,12 +271,27 @@ static int set_target_value(char *destination, size_t capacity,
 
 static int read_helper_input(unsigned char *input, size_t capacity,
                              size_t *input_length) {
-    size_t length;
+    size_t length = 0;
+    size_t line_start = 0;
+    int character;
     if (_setmode(_fileno(stdin), _O_BINARY) == -1) {
         return 0;
     }
-    length = fread(input, 1, capacity, stdin);
-    if (ferror(stdin) || length > MAX_HELPER_INPUT_BYTES) {
+    while ((character = fgetc(stdin)) != EOF) {
+        if (length == capacity - 1) {
+            return 0;
+        }
+        input[length++] = (unsigned char)character;
+        if (character == '\n') {
+            if (length == line_start + 1 ||
+                (length == line_start + 2 && input[line_start] == '\r')) {
+                length = line_start;
+                break;
+            }
+            line_start = length;
+        }
+    }
+    if (ferror(stdin)) {
         return 0;
     }
     *input_length = length;
@@ -309,6 +314,9 @@ static int parse_credential_target(unsigned char *input, size_t input_length,
         if (line_end == NULL) {
             line_end = end;
         }
+        if (line_end < end && line_end > cursor && line_end[-1] == '\r') {
+            line_end[-1] = '\0';
+        }
         *line_end = '\0';
         if (*cursor != '\0') {
             separator = strchr(cursor, '=');
@@ -316,7 +324,7 @@ static int parse_credential_target(unsigned char *input, size_t input_length,
                 return 0;
             }
             key_length = (size_t)(separator - cursor);
-            value_length = (size_t)(line_end - separator - 1);
+            value_length = strlen(separator + 1);
             if (key_length == 8 && memcmp(cursor, "protocol", 8) == 0) {
                 if (!set_target_value(target->protocol,
                                       sizeof(target->protocol), separator + 1,
@@ -392,6 +400,7 @@ int wmain(int argc, wchar_t **argv) {
     unsigned char credential[MAX_CREDENTIAL_BYTES];
     int credential_length = 0;
     int success = 0;
+    unsigned char kind;
     if (argc != 2 || argv[1][0] == L'\0' ||
         !read_environment(L"GODOT_LAUNCHER_GIT_CREDENTIAL_PORT", port_text,
                           sizeof(port_text)) ||
@@ -411,10 +420,9 @@ int wmain(int argc, wchar_t **argv) {
     if (wcsnlen(argv[1], MAX_PROMPT_CHARS + 1) > MAX_PROMPT_CHARS) {
         goto cleanup;
     }
-    if (!request_credential(port, session_ref,
-                            prompt_is_username(argv[1]) ? KIND_USERNAME
-                                                       : KIND_PASSWORD,
-                            credential, &credential_length)) {
+    kind = prompt_kind(argv[1]);
+    if (kind == 0 || !request_credential(port, session_ref, kind,
+                                         credential, &credential_length)) {
         goto cleanup;
     }
     if (_setmode(_fileno(stdout), _O_BINARY) == -1 ||
