@@ -7,9 +7,8 @@ import {
     type SelectFieldOption,
 } from '../../../../components/ui/select-field.component';
 import { TextField } from '../../../../components/ui/text-field.component';
+import type { Translate } from '../../../../i18n/translation.types';
 import { getPublicationTargetValue } from '../create-project.model';
-
-type Translate = (key: string, values?: Record<string, string>) => string;
 
 export type RepositoryNameAvailabilityState =
     | 'idle'
@@ -19,7 +18,7 @@ export type RepositoryNameAvailabilityState =
     | 'unknown';
 
 type RepositoryCreationFieldsProps = {
-    t: Translate;
+    t: Translate<Record<string, string>>;
     ownerId: string;
     repositoryNameId: string;
     targets: CreateProjectPublicationTarget[];
@@ -45,7 +44,7 @@ type RepositoryCreationFieldsProps = {
  * @returns Select options with connected-account context when needed.
  */
 export function getRepositoryCreationTargetOptions(
-    t: Translate,
+    t: Translate<Record<string, string>>,
     targets: CreateProjectPublicationTarget[],
 ): SelectFieldOption[] {
     const ownerCounts = new Map<string, number>();
@@ -75,7 +74,7 @@ export function getRepositoryCreationTargetOptions(
  * @param props - Translated availability state and success emphasis.
  */
 const RepositoryAvailability: React.FC<{
-    t: Translate;
+    t: Translate<Record<string, string>>;
     availability: RepositoryNameAvailabilityState;
     quietSuccess?: boolean;
 }> = ({ t, availability, quietSuccess = false }) => {

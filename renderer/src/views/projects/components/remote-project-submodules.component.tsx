@@ -1,6 +1,6 @@
-import type { TFunction } from 'i18next';
 import { TriangleAlert } from 'lucide-react';
 import type { RefObject } from 'react';
+import type { Translate } from '../../../i18n/translation.types';
 import { getRemoteProjectSubmoduleActivityMessage } from '../remote-project-import.messages';
 import type { RemoteProjectSubmoduleActivityEntry } from '../remote-project-import.types';
 
@@ -8,7 +8,7 @@ type RemoteProjectSubmodulesProps = {
     initialising: boolean;
     failure: string | null;
     activities: RemoteProjectSubmoduleActivityEntry[];
-    t: TFunction;
+    t: Translate;
 };
 
 /**
@@ -77,7 +77,7 @@ type RemoteProjectSubmodulesFooterProps = {
     initialising: boolean;
     canCancel: boolean;
     initialiseButtonRef: RefObject<HTMLButtonElement | null>;
-    t: TFunction;
+    t: Translate;
     onCancel: () => void;
     onContinueWithoutSubmodules: () => void;
     onInitialise: () => void;

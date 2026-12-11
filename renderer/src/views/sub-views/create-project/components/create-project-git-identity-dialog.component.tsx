@@ -3,12 +3,11 @@ import type React from 'react';
 import type { RefObject } from 'react';
 import { Dialog } from '../../../../components/dialog.component';
 import { TextField } from '../../../../components/ui/text-field.component';
+import type { Translate } from '../../../../i18n/translation.types';
 import type { CreateProjectGitIdentitySaveChoice } from '../create-project.model';
 import type { GitIdentityDialogPage } from '../create-project-workflow.types';
 
 export type { GitIdentityDialogPage } from '../create-project-workflow.types';
-
-type Translate = (key: string) => string;
 
 type CreateProjectGitIdentityDialogProps = {
     page: GitIdentityDialogPage;
@@ -22,7 +21,7 @@ type CreateProjectGitIdentityDialogProps = {
     saving: boolean;
     saveError: string | null;
     allowSkip?: boolean;
-    t: Translate;
+    t: Translate<never>;
     onNameChange: (name: string) => void;
     onEmailChange: (email: string) => void;
     onScopeChange: (scope: GitIdentityScope) => void;

@@ -8,6 +8,7 @@ import type {
     ReleaseSummary,
 } from '@shared/contracts';
 import type React from 'react';
+import type { Translate } from '../../../i18n/translation.types';
 import type { ProjectViewMode } from '../project-view.types';
 import type { ProjectSections } from '../projects-view.model';
 
@@ -69,7 +70,7 @@ export type ProjectsListProps = {
         event: React.MouseEvent,
         project: ProjectDetails,
     ) => void;
-    t: (key: string, options?: Record<string, unknown>) => string;
+    t: Translate;
 };
 
 export type ProjectListItemProps = Omit<

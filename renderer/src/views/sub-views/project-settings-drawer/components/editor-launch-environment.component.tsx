@@ -1,5 +1,4 @@
 import type { EditorLaunchVariable } from '@shared/contracts';
-import type { TFunction } from 'i18next';
 import { ExternalLink, Plus, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import {
@@ -11,6 +10,7 @@ import {
 } from '#launch/editor-launch-environment.util';
 import { Switch } from '../../../../components/ui/switch.component';
 import { useAppNavigation } from '../../../../hooks/app-navigation.hook';
+import type { Translate } from '../../../../i18n/translation.types';
 import { LaunchNameInput } from './launch-name-input.component';
 import { PendingChangesIndicator } from './pending-changes-indicator.component';
 
@@ -34,7 +34,7 @@ export function createEditorEnvironmentRows(
 }
 
 type EditorLaunchEnvironmentProps = {
-    t: TFunction;
+    t: Translate;
     draft: EditorEnvironmentDraft;
     onChange: (draft: EditorEnvironmentDraft) => void;
     platform: string;

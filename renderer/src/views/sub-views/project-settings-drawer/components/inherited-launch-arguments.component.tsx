@@ -1,11 +1,11 @@
 import type { ProjectLaunchArgument } from '@shared/contracts';
-import type { TFunction } from 'i18next';
 import { getGodotLaunchOptionName } from '#launch/godot-launch-options.catalogue';
 import { readProjectLaunchArguments } from '#launch/project-launch-arguments.util';
 import { Switch } from '../../../../components/ui/switch.component';
+import type { Translate } from '../../../../i18n/translation.types';
 
 type InheritedLaunchArgumentsProps = {
-    t: TFunction;
+    t: Translate;
     defaults?: ProjectLaunchArgument[];
     rows: ProjectLaunchArgument[];
     skipped: string[];

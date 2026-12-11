@@ -17,6 +17,7 @@ import { useState } from 'react';
 import type { ConfirmButton } from '../../../components/confirm.component';
 import type { DialogTone } from '../../../components/dialog.component';
 import { useProjectEntryTags } from '../../../hooks/project-entry-tags.hook';
+import type { Translate } from '../../../i18n/translation.types';
 import { appBridge, projectsBridge } from '../../../renderer.bridge.ts';
 import {
     ProjectEditorRecoveryActions,
@@ -28,8 +29,6 @@ import {
     prepareLocalImportRow,
 } from '../local-import-editor.model';
 import { findDownloadableProjectEditor } from '../project-editor-resolution.model.ts';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 export type ProjectEditorInstallTarget = {
     projectPath: string;

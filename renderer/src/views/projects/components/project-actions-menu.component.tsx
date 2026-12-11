@@ -13,8 +13,7 @@ import {
     type ActionMenuAnchorRect,
     type ActionMenuItem,
 } from '../../../components/ui/action-menu.component';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+import type { Translate } from '../../../i18n/translation.types';
 
 type ProjectActionsMenuProps = {
     project: ProjectDetails | null;

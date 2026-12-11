@@ -5,6 +5,7 @@ import { HelpTooltip } from '../../../../components/ui/help-tooltip.component';
 import { PathField } from '../../../../components/ui/path-field.component';
 import { TextField } from '../../../../components/ui/text-field.component';
 import { Tooltip } from '../../../../components/ui/tooltip.component';
+import type { Translate } from '../../../../i18n/translation.types';
 import { getFieldError } from '../custom-editor-manifest.messages';
 import type {
     CustomEditorManifestField,
@@ -15,12 +16,10 @@ import type {
 import { manifestPlatformNames } from '../custom-editor-manifest.model';
 import { PlatformSection } from './platform-section.component';
 
-type Translate = (key: string) => string;
-
 type ManifestDetailsFormProps = {
     form: CustomEditorManifestFormState;
     errors: CustomEditorManifestValidationErrors;
-    t: Translate;
+    t: Translate<never>;
     onFieldChange: <Field extends CustomEditorManifestField>(
         field: Field,
         value: CustomEditorManifestFormState[Field],

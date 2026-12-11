@@ -4,12 +4,11 @@ import type {
 } from '@shared/contracts';
 import { ExternalLink } from 'lucide-react';
 import { Dialog } from '../../../../components/dialog.component';
+import type { Translate } from '../../../../i18n/translation.types';
 import {
     RepositoryCreationFields,
     type RepositoryNameAvailabilityState,
 } from './repository-creation-fields.component';
-
-type Translate = (key: string, values?: Record<string, string>) => string;
 
 type FailedPublication = Extract<
     CreateProjectPublicationOutcome,
@@ -17,7 +16,7 @@ type FailedPublication = Extract<
 >;
 
 type CreateProjectGitHubPublishingRecoveryDialogProps = {
-    t: Translate;
+    t: Translate<Record<string, string>>;
     failure: FailedPublication;
     targets: CreateProjectPublicationTarget[];
     selectedTargetValue: string;

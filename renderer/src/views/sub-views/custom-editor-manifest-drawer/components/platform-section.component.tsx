@@ -8,19 +8,18 @@ import type React from 'react';
 import { PathField } from '../../../../components/ui/path-field.component';
 import { SelectField } from '../../../../components/ui/select-field.component';
 import { Tooltip } from '../../../../components/ui/tooltip.component';
+import type { Translate } from '../../../../i18n/translation.types';
 import { getFieldError } from '../custom-editor-manifest.messages';
 import type {
     CustomEditorManifestPlatformFormState,
     CustomEditorManifestValidationErrors,
 } from '../custom-editor-manifest.model';
 
-type Translate = (key: string) => string;
-
 type PlatformSectionProps = {
     platform: CustomEngineManifestPlatformName;
     platformForm: CustomEditorManifestPlatformFormState;
     errors: CustomEditorManifestValidationErrors;
-    t: Translate;
+    t: Translate<never>;
     onChange: <Field extends keyof CustomEditorManifestPlatformFormState>(
         platform: CustomEngineManifestPlatformName,
         field: Field,

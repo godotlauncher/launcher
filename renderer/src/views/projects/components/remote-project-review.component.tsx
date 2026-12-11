@@ -2,7 +2,6 @@ import type {
     ProjectTagSelection,
     RemoteDiscoveredProject,
 } from '@shared/contracts';
-import type { TFunction } from 'i18next';
 import { Code2, FolderSearch } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { type RefObject, useEffect, useState } from 'react';
@@ -12,6 +11,7 @@ import {
     SelectField,
     type SelectFieldOption,
 } from '../../../components/ui/select-field.component';
+import type { Translate } from '../../../i18n/translation.types';
 import type { LocalImportRow } from '../local-import-editor.model';
 import type { RemoteProjectCodeEditorChoice } from '../remote-project-import.model';
 import { getProjectDirectoryFromFilePath } from '../remote-project-import.model';
@@ -42,7 +42,7 @@ type RemoteProjectReviewProps = {
     codeEditorChoices: Record<string, RemoteProjectCodeEditorChoice>;
     codeEditorOptions: SelectFieldOption[];
     selectAllRef: RefObject<HTMLInputElement | null>;
-    t: TFunction;
+    t: Translate;
     onToggleAll: (checked: boolean) => void;
     onToggleProject: (file: string, checked: boolean) => void;
     onCodeEditorChange: (

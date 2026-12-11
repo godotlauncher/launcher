@@ -9,6 +9,7 @@ import type {
     ToolIntegrationSummary,
 } from '@shared/contracts';
 import type { SelectFieldOption } from '../../components/ui/select-field.component';
+import type { Translate } from '../../i18n/translation.types';
 import {
     getCreateProjectDirectorySegment,
     normalizeBasePathForJoin,
@@ -28,8 +29,6 @@ type RemoteProjectResultHandler = (
 ) => Promise<boolean>;
 
 export type RemoteProjectCodeEditorChoice = 'auto' | 'none' | CodeEditorId;
-
-type Translate = (key: string) => string;
 
 export type RemoteProjectRegistrationHandoff =
     | {
@@ -75,7 +74,7 @@ export async function handOffRemoteProjectRegistration(
  * @returns Select options with unavailable integrations disabled.
  */
 export function getRemoteCodeEditorOptions(
-    t: Translate,
+    t: Translate<never>,
     settings: CodeEditorIntegrationSettings[],
 ): SelectFieldOption[] {
     return [

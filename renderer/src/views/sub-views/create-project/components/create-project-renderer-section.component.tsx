@@ -4,8 +4,7 @@ import {
     SelectField,
     type SelectFieldOption,
 } from '../../../../components/ui/select-field.component';
-
-type Translate = (key: string) => string;
+import type { Translate } from '../../../../i18n/translation.types';
 
 const rendererOptions: Array<{
     value: RendererType[5];
@@ -30,7 +29,7 @@ const rendererOptions: Array<{
 ];
 
 type CreateProjectRendererSectionProps = {
-    t: Translate;
+    t: Translate<never>;
     renderer: RendererType[5];
     versionNumber: number;
     onRendererChange: (renderer: RendererType[5]) => void;

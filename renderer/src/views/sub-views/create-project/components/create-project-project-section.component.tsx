@@ -1,15 +1,11 @@
 import type React from 'react';
 import { FormField } from '../../../../components/ui/form-field.component';
 import { TextField } from '../../../../components/ui/text-field.component';
+import type { Translate } from '../../../../i18n/translation.types';
 import { CreateProjectPathField } from './create-project-path-field.component';
 
-type Translate = (
-    key: string,
-    options?: { ns?: string; position?: number },
-) => string;
-
 type CreateProjectProjectSectionProps = {
-    t: Translate;
+    t: Translate<{ ns?: string; position?: number }>;
     inputNameRef: React.RefObject<HTMLInputElement | null>;
     editorPicker?: React.ReactNode;
     tagControl?: React.ReactNode;

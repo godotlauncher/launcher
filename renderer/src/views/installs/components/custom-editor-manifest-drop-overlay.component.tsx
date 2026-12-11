@@ -1,9 +1,10 @@
 import { FilePlus2, TriangleAlert } from 'lucide-react';
 import type React from 'react';
+import type { Translate } from '../../../i18n/translation.types';
 
 type CustomEditorManifestDropOverlayProps = {
     supported: boolean;
-    t: (key: string) => string;
+    t: Translate<never>;
 };
 
 /**

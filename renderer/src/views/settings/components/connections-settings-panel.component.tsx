@@ -19,10 +19,9 @@ import { Drawer } from '../../../components/ui/drawer/drawer.component';
 import { StatusBadge } from '../../../components/ui/status-badge.component';
 import { Tooltip } from '../../../components/ui/tooltip.component';
 import { useTheme } from '../../../hooks/theme.hook';
+import type { Translate } from '../../../i18n/translation.types';
 import { CredentialStorageControl } from './credential-storage-control.component';
 import { SettingsPanelSection } from './settings-panel-section.component';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 type ConnectionsSettingsPanelProps = {
     active: boolean;

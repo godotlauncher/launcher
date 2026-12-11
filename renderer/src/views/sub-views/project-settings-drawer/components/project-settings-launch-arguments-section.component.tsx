@@ -1,6 +1,6 @@
 import type { ProjectLaunchArgument } from '@shared/contracts';
-import type { TFunction } from 'i18next';
 import { useState } from 'react';
+import type { Translate } from '../../../../i18n/translation.types';
 import {
     createLaunchArgumentRows,
     type ProjectLaunchArgumentRow,
@@ -9,7 +9,7 @@ import { InheritedLaunchArguments } from './inherited-launch-arguments.component
 import { ProjectLaunchArguments } from './project-launch-arguments.component';
 
 type ProjectSettingsLaunchArgumentsSectionProps = {
-    t: TFunction;
+    t: Translate;
     rows: ProjectLaunchArgumentRow[];
     defaults?: ProjectLaunchArgument[];
     skippedDefaults: string[];

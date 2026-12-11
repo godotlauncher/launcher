@@ -1,5 +1,6 @@
 import { Terminal } from 'lucide-react';
 import { Tooltip } from '../../../components/ui/tooltip.component';
+import type { Translate } from '../../../i18n/translation.types';
 
 /**
  * Selects or clears the terminal default and shows its current operation.
@@ -16,7 +17,7 @@ export function CommandLineGodotButton({
     pending: boolean;
     disabled: boolean;
     onSelect: () => void;
-    t: (key: string) => string;
+    t: Translate<never>;
 }) {
     return (
         <Tooltip

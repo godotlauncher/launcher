@@ -15,8 +15,7 @@ import {
 import type React from 'react';
 import { type SettingsTab, settingsTabGroups } from '../../../app.routes';
 import { VerticalTabMenu } from '../../../components/ui/vertical-tab-menu.component';
-
-type Translate = (key: string) => string;
+import type { Translate } from '../../../i18n/translation.types';
 
 const settingsTabTestIds: Record<SettingsTab, string> = {
     projects: 'tabProjects',
@@ -50,7 +49,7 @@ const settingsTabIcons = {
 
 type SettingsTabsProps = {
     activeTab: SettingsTab;
-    t: Translate;
+    t: Translate<never>;
     onActiveTabChange: (tab: SettingsTab) => void;
 };
 

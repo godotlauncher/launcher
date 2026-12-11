@@ -15,6 +15,7 @@ import { ListGroupHeading } from '../../../components/ui/list-group-heading.comp
 import { SelectField } from '../../../components/ui/select-field.component';
 import { Tooltip } from '../../../components/ui/tooltip.component';
 import { TooltipIconButton } from '../../../components/ui/tooltip-icon-button.component';
+import type { Translate } from '../../../i18n/translation.types';
 import type { LocalImportRow } from '../local-import-editor.model';
 import { ProjectImportBulkTagsAction } from './project-import-bulk-tags-action.component';
 
@@ -45,7 +46,7 @@ type ProjectImportReviewListProps = {
     items: ProjectImportReviewListItem[];
     editingId: string | null;
     draft: string;
-    t: (key: string, options?: Record<string, unknown>) => string;
+    t: Translate;
     selectAll?: SelectAllControl;
     onTagsChange?: (updates: Record<string, ProjectTagSelection[]>) => void;
     groupByAvailability?: boolean;

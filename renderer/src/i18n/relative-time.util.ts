@@ -55,7 +55,7 @@ export function formatRelativeTime(
     let formatter = formatters.get(resolvedLocale);
 
     if (!formatter) {
-        formatter = new TimeAgo(resolvedLocale);
+        formatter = new TimeAgo(resolvedLocale, { polyfill: false });
         formatters.set(resolvedLocale, formatter);
     }
 

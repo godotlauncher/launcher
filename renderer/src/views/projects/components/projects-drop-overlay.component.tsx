@@ -1,8 +1,9 @@
 import { Files } from 'lucide-react';
 import type React from 'react';
+import type { Translate } from '../../../i18n/translation.types';
 
 type ProjectsDropOverlayProps = {
-    t: (key: string) => string;
+    t: Translate<never>;
 };
 
 export const ProjectsDropOverlay: React.FC<ProjectsDropOverlayProps> = ({

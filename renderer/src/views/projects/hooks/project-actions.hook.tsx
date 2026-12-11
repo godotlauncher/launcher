@@ -7,9 +7,8 @@ import {
     getActionMenuAnchorRect,
 } from '../../../components/ui/action-menu.component';
 import type { useAlerts } from '../../../hooks/alerts.hook';
+import type { Translate } from '../../../i18n/translation.types';
 import { RemoveProjectConfirm } from '../components/remove-project-confirm.component';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 type ProjectActionMenuState = {
     project: ProjectDetails;

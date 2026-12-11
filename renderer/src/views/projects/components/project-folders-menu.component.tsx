@@ -10,8 +10,7 @@ import {
     type ActionMenuItem,
 } from '../../../components/ui/action-menu.component';
 import { useTheme } from '../../../hooks/theme.hook';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+import type { Translate } from '../../../i18n/translation.types';
 
 type ProjectFoldersMenuProps = {
     project: ProjectDetails | null;

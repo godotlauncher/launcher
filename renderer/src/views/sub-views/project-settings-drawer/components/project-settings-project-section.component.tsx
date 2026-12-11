@@ -1,16 +1,16 @@
 import type { InstalledRelease } from '@shared/contracts';
 import clsx from 'clsx';
-import type { TFunction } from 'i18next';
 import type { ReactNode } from 'react';
 import { ContentDivider } from '../../../../components/ui/content-divider.component';
 import { TextField } from '../../../../components/ui/text-field.component';
+import type { Translate } from '../../../../i18n/translation.types';
 import { CreateProjectEditorPicker } from '../../create-project/components/create-project-editor-picker.component';
 import type { CreateProjectEditorSelection } from '../../create-project/create-project.model';
 import { canRenameGodotProject } from '../project-settings.model';
 import { PendingChangesIndicator } from './pending-changes-indicator.component';
 
 type ProjectSettingsProjectSectionProps = {
-    t: TFunction;
+    t: Translate;
     tagsField?: ReactNode;
     open: boolean;
     disabled: boolean;

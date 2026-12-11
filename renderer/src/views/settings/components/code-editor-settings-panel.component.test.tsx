@@ -36,7 +36,7 @@ function renderPanel(
     return renderToStaticMarkup(
         <CodeEditorSettingsPanel
             active
-            t={(key, options) =>
+            t={(key, options?: Record<string, unknown>) =>
                 key === 'codeEditors.accessibility.integrationAction'
                     ? `${String(options?.action)}: ${String(options?.editor)}`
                     : key

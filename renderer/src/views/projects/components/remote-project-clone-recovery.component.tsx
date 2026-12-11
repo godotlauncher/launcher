@@ -1,7 +1,7 @@
-import type { TFunction } from 'i18next';
 import { FolderOpen, Trash2 } from 'lucide-react';
 import type { RefObject } from 'react';
 import { CopyButton } from '../../../components/ui/copy-button.component';
+import type { Translate } from '../../../i18n/translation.types';
 
 /** Shows the retained clone and recovery actions.
  * @param props - Clone details and folder action.
@@ -16,7 +16,7 @@ export function RemoteProjectCloneRecovery({
     path: string;
     error: string | null;
     busy: boolean;
-    t: TFunction;
+    t: Translate;
     onOpen: () => void;
 }) {
     return (
@@ -73,7 +73,7 @@ export function RemoteProjectCloneRecoveryFooter({
     busy: boolean;
     canDelete: boolean;
     backRef: RefObject<HTMLButtonElement | null>;
-    t: TFunction;
+    t: Translate;
     onBack: () => void;
     onKeep: () => void;
     onDelete: () => void;

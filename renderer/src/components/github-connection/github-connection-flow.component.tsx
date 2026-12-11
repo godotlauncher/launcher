@@ -15,6 +15,7 @@ import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppIntegrations } from '../../hooks/app-integrations.hook';
+import type { Translate } from '../../i18n/translation.types';
 import {
     GitHubConnectionFlowSessionGuard,
     type GitHubConnectionFlowState,
@@ -653,7 +654,7 @@ const emptyGitHubIntegration: AppIntegrationSummary = {
 };
 
 type WaitingStateProps = {
-    t: (key: string) => string;
+    t: Translate<never>;
 };
 
 /**
@@ -675,7 +676,7 @@ type ConnectionChooserProps = {
     integration: AppIntegrationSummary;
     selectedOptionIds: string[];
     busy: boolean;
-    t: (key: string, options?: Record<string, unknown>) => string;
+    t: Translate;
     failure: AppIntegrationActionFailureReason | null;
     onSelectedOptionIdsChange: (optionIds: string[]) => void;
     onInstall: () => void;
@@ -787,7 +788,7 @@ type ConnectionOptionProps = {
     option: AppIntegrationConnectionOption;
     checked: boolean;
     disabled: boolean;
-    t: (key: string, options?: Record<string, unknown>) => string;
+    t: Translate;
     onCheckedChange: (checked: boolean) => void;
 };
 

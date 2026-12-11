@@ -10,9 +10,8 @@ import {
     type ActionMenuAnchorRect,
     type ActionMenuItem,
 } from '../../../components/ui/action-menu.component';
+import type { Translate } from '../../../i18n/translation.types';
 import type { GitAvailability } from '../remote-project-import.model';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 type AddProjectSourceMenuProps = {
     anchorRect: ActionMenuAnchorRect | null;

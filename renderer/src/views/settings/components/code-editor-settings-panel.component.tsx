@@ -10,9 +10,9 @@ import { StarButton } from '../../../components/ui/star-button.component';
 import { StatusBadge } from '../../../components/ui/status-badge.component';
 import { Switch } from '../../../components/ui/switch.component';
 import { Tooltip } from '../../../components/ui/tooltip.component';
+import type { Translate } from '../../../i18n/translation.types';
 import { SettingsPanelSection } from './settings-panel-section.component';
 
-type Translate = (key: string, options?: Record<string, unknown>) => string;
 const getQualifiedLabel = (
     t: Translate,
     action: string,
@@ -148,7 +148,7 @@ export const CodeEditorSettingsPanel: React.FC<
                                                 projectUsage[
                                                     integrationSettings
                                                         .integration.id
-                                                ],
+                                                ] ?? {},
                                             )}
                                         </p>
                                     )}
