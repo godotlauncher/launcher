@@ -7,12 +7,16 @@ const port = Number.parseInt(
 );
 const sessionRef = process.env.GODOT_LAUNCHER_GIT_CREDENTIAL_SESSION ?? '';
 const prompt = process.argv.length === 3 ? process.argv[2] : undefined;
-const kind = /username/iu.test(prompt ?? '') ? 'username' : 'password';
+const kind = /^username(?: for |:)/i.test(prompt ?? '')
+    ? 'username'
+    : /^password(?: for |:)/i.test(prompt ?? '')
+      ? 'password'
+      : undefined;
 const invocationIssue = getInvocationIssue(port, sessionRef, prompt);
 
-if (invocationIssue) {
+if (invocationIssue || !kind) {
     process.stderr.write(
-        `Godot Launcher Git credential helper rejected ${invocationIssue}.\n`,
+        `Godot Launcher Git credential helper rejected ${invocationIssue ?? 'an invalid prompt'}.\n`,
     );
     process.exitCode = 1;
 } else {

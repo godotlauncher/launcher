@@ -28,6 +28,8 @@ jobs:
         run: |
           if git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- \
               'native/git-credentials-helper/windows-askpass/**' \
+              'main/src/tool-integration/integrations/git/git-credential-*' \
+              'main/src/tool-integration/integrations/git/git-askpass-executable.util.ts' \
               'electron-builder-config.ts' \
               'package.json' \
               'package-lock.json' \
@@ -117,8 +119,14 @@ jobs:
       - name: Test native helper
         run: npm run test:native:git-askpass -- ${{ matrix.arch }}
 
+      - name: Build application sources
+        run: npm run build:sources
+
+      - name: Test Git credential session
+        run: npx vitest run native/git-credentials-helper/windows-askpass/tests/git-credential-session.service.test.mjs
+
       - name: Build Windows application directory
-        run: npm run build:sources && npx electron-builder --dir --config electron-builder-config.ts --win --${{ matrix.arch }} --publish never
+        run: npx electron-builder --dir --config electron-builder-config.ts --win --${{ matrix.arch }} --publish never
 
       - name: Verify packaged helper architecture
         shell: pwsh
