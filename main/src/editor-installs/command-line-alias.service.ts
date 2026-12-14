@@ -47,7 +47,7 @@ export class CommandLineAliasService {
     }
 
     /**
-     * Reconciles unfinished work, then reports verified files or unresolved reservations.
+     * Reconciles unfinished work and reports verification failures per alias.
      * @param installed - Authoritative installed-editor records.
      */
     async getState(
@@ -80,7 +80,10 @@ export class CommandLineAliasService {
             if (
                 !problem &&
                 (entry.operation ||
-                    !(await this.owned(this.destination(binding), binding)))
+                    !(await this.owned(
+                        this.destination(binding),
+                        binding,
+                    ).catch(() => false)))
             )
                 problem = this.recoveryMessage(entry);
             aliases.push({
@@ -853,7 +856,7 @@ export class CommandLineAliasService {
         )
             throw new Error(t('installs:aliases.errors.unavailable'));
         await this.requireExecutable(desired.executable);
-        if (!desired.dev || !desired.ino) {
+        if (!desired.ino) {
             if (
                 (await this.stat(this.witness(desired))) ||
                 (await this.stat(this.destination(desired)))
@@ -887,7 +890,6 @@ export class CommandLineAliasService {
             await file.writeFile(binding.content, 'utf8');
             await file.sync();
             const info = await file.stat({ bigint: true });
-            binding.dev = String(info.dev);
             binding.ino = String(info.ino);
         } finally {
             await file.close();
@@ -937,7 +939,7 @@ export class CommandLineAliasService {
     }
 
     /**
-     * Verifies regular-file identity and contents without adopting a marker-only match.
+     * Checks published commands against their live hard link because device numbers can change across mounts.
      * @param file - Candidate command or witness.
      * @param binding - Persisted identity and contents.
      */
@@ -946,12 +948,20 @@ export class CommandLineAliasService {
         if (
             !info?.isFile() ||
             info.isSymbolicLink() ||
-            !binding.dev ||
             !binding.ino ||
-            String(info.dev) !== binding.dev ||
             String(info.ino) !== binding.ino
         )
             return false;
+        if (file === this.destination(binding)) {
+            const witness = await this.stat(this.witness(binding));
+            if (
+                !witness?.isFile() ||
+                witness.isSymbolicLink() ||
+                witness.dev !== info.dev ||
+                witness.ino !== info.ino
+            )
+                return false;
+        }
         const handle = await fs.open(
             file,
             fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0),
@@ -960,7 +970,7 @@ export class CommandLineAliasService {
             const actual = await handle.stat({ bigint: true });
             return (
                 actual.isFile() &&
-                String(actual.dev) === binding.dev &&
+                actual.dev === info.dev &&
                 String(actual.ino) === binding.ino &&
                 (await handle.readFile('utf8')) === binding.content
             );

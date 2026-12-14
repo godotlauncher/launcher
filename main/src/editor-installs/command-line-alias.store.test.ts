@@ -69,6 +69,17 @@ describe('alias registry parsing', () => {
             operation: { kind: 'rename', phase: 'commit', previous: binding },
         };
         expect(await read([entry])).toHaveLength(1);
+        await expect(
+            read([
+                {
+                    binding: { ...replacement, dev: undefined },
+                    operation: {
+                        ...entry.operation,
+                        previous: { ...binding, dev: undefined },
+                    },
+                },
+            ]),
+        ).resolves.toHaveLength(1);
         for (const operation of [
             { ...entry.operation, phase: undefined },
             { ...entry.operation, phase: 'unknown' },
