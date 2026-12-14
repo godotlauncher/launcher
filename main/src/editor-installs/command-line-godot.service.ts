@@ -358,6 +358,22 @@ export class CommandLineGodotService extends JsonFileStore<CommandLineGodotSelec
     }
 
     /**
+     * Handles a recovery action for an existing named command.
+     * @param release - Registered editor identity.
+     * @param id - Registration shown to the user.
+     * @param action - Requested recovery action.
+     */
+    recoverAlias(
+        release: InstalledRelease,
+        id: string,
+        action: 'reveal' | 'forget',
+    ) {
+        return this.serialise(() =>
+            this.aliases.recoverAlias(release, id, action),
+        );
+    }
+
+    /**
      * Checks a proposed alias without changing registrations.
      * @param release - Authoritative target editor.
      * @param name - Literal draft name.

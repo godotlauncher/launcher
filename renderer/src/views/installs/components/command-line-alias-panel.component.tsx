@@ -52,6 +52,8 @@ export function CommandLineAliasPanel({
     errorId,
     onEnabledChange,
     onNameChange,
+    onRetry,
+    onRecover,
     onApply,
 }: {
     release: InstalledRelease;
@@ -67,6 +69,8 @@ export function CommandLineAliasPanel({
     errorId?: string;
     onEnabledChange: (enabled: boolean) => void;
     onNameChange: (name: string) => void;
+    onRetry: () => Promise<void>;
+    onRecover: (alias: CommandLineAlias, action: 'reveal' | 'forget') => void;
     onApply: () => Promise<boolean>;
 }) {
     const { t } = useTranslation(['installs', 'common']);
@@ -240,12 +244,42 @@ export function CommandLineAliasPanel({
                         </p>
                     )}
                     {saved?.state === 'unresolved' && (
-                        <p
-                            role="alert"
-                            className="w-full break-words text-error-content dark:text-error"
-                        >
-                            {saved.problem ?? t('aliases.errors.recovery')}
-                        </p>
+                        <div className="flex w-full min-w-0 flex-wrap gap-2">
+                            <p
+                                role="alert"
+                                className="w-full break-words text-error-content dark:text-error"
+                            >
+                                {saved.problem ?? t('aliases.errors.recovery')}
+                            </p>
+                            <button
+                                type="button"
+                                className="btn btn-sm btn-primary"
+                                disabled={disabled || pending}
+                                onClick={() => void onRetry()}
+                            >
+                                {t('common:buttons.retry')}
+                            </button>
+                            {saved.recovery?.canReveal && (
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-ghost"
+                                    disabled={disabled || pending}
+                                    onClick={() => onRecover(saved, 'reveal')}
+                                >
+                                    {t('aliases.reveal')}
+                                </button>
+                            )}
+                            {saved.recovery?.canForget && (
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-ghost"
+                                    disabled={disabled || pending}
+                                    onClick={() => onRecover(saved, 'forget')}
+                                >
+                                    {t('aliases.forget')}
+                                </button>
+                            )}
+                        </div>
                     )}
                     {enabled && (!saved || editing) && (
                         <>

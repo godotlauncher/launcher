@@ -58,6 +58,12 @@ export type EditorInstallsBridge = {
     ): Promise<AutomaticAliasChangeResult>;
     /** Gets registrations after reconciling interrupted command operations. */
     getCommandLineAliases(): Promise<CommandLineAliasesState>;
+    /** Reveals a registered command or forgets only its unresolved registration. */
+    recoverCommandLineAlias(
+        release: Pick<InstalledRelease, 'version' | 'mono'>,
+        id: string,
+        action: 'reveal' | 'forget',
+    ): Promise<void>;
     /** Checks a candidate without reserving it or changing PATH. */
     checkCommandLineAlias(
         release: Pick<InstalledRelease, 'version' | 'mono'>,

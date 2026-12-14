@@ -1,6 +1,8 @@
+// biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import {
     BridgeController,
     createIpcHandleTyped,
+    ElectronAppService,
 } from '@mariodebono/di-electron';
 import type {
     AutomaticAliasChangeRequest,
@@ -26,10 +28,12 @@ export class EditorInstallsController implements EditorInstallsBridge {
      *
      * @param installedEditors - Registered editor lifecycle service.
      * @param installer - Official editor installation service.
+     * @param electronAppService - Reveals alias files in the system file manager.
      */
     constructor(
         private readonly installedEditors: InstalledEditorService,
         private readonly installer: EditorInstallService,
+        private readonly electronAppService: ElectronAppService,
     ) {}
 
     /** Gets the registered default command-line editor. */
@@ -86,6 +90,26 @@ export class EditorInstallsController implements EditorInstallsBridge {
     @EditorInstallsHandler('getCommandLineAliases')
     getCommandLineAliases() {
         return this.installedEditors.getCommandLineAliases();
+    }
+
+    /**
+     * Handles a recovery action for an existing named command.
+     * @param release - Registered editor identity.
+     * @param id - Registration shown to the user.
+     * @param action - Requested recovery action.
+     */
+    @EditorInstallsHandler('recoverCommandLineAlias')
+    async recoverCommandLineAlias(
+        release: Pick<InstalledRelease, 'version' | 'mono'>,
+        id: string,
+        action: 'reveal' | 'forget',
+    ) {
+        const file = await this.installedEditors.recoverCommandLineAlias(
+            release,
+            id,
+            action,
+        );
+        if (file) this.electronAppService.revealPath(file);
     }
 
     /**

@@ -469,6 +469,70 @@ test('confirms switch-off removal, preserves cancellation and failure, and remov
     await expect(drawer().getByRole('checkbox', { name: 'Default terminal editor', exact: true })).not.toBeChecked();
 });
 
+test('retries a missing alias and forgets only its registration after confirmation', async () => {
+    const registry = path.join(home, '.gd-launcher', 'command-line-aliases.json');
+    const editor = SAMPLE_INSTALLED_RELEASES_WITH_CUSTOM[0];
+    const name = 'godot-recovery';
+    const command = aliasFile(name);
+    if (await drawer().isVisible()) await drawer().getByRole('button', { name: 'Close', exact: true }).last().click();
+    const forget = drawer().getByRole('button', { name: 'Forget alias', exact: true });
+    const reveal = drawer().getByRole('button', { name: 'Show in folder', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Forget this alias?' });
+    for (const theme of THEMES) {
+        await applyTheme(page, theme);
+        await page.getByTestId('btnInstalls').click();
+        await page.evaluate(async ({ editor, name }) => {
+            const bridge = window.__di_electron__;
+            if (!bridge) throw new Error('Missing bridge');
+            const result = await bridge.invoke('editorInstalls.setCommandLineAlias', editor, name);
+            if (!result.success) throw new Error(result.error.message);
+        }, { editor, name });
+        const before = await fs.readFile(registry, 'utf8');
+        await fs.chmod(command, 0o644);
+        await firstRow.getByRole('button', { name: 'Settings', exact: true }).click();
+        await expect(drawer().getByRole('alert')).toContainText('Access denied');
+        await expect(reveal).toBeVisible();
+        await expect(forget).toHaveCount(0);
+        await fs.chmod(command, 0o755);
+        await fs.unlink(command);
+        await drawer().getByRole('button', { name: 'Retry', exact: true }).click();
+        await expect(drawer().getByRole('alert')).toContainText('command file is missing');
+        await expect(reveal).toHaveCount(0);
+        await fs.writeFile(command, 'replacement');
+        await drawer().getByRole('button', { name: 'Retry', exact: true }).click();
+        await expect(drawer().getByRole('alert')).toContainText('different file');
+        await app.evaluate(({ shell }) => {
+            Object.assign(globalThis, { revealedAlias: undefined });
+            const original = shell.showItemInFolder;
+            shell.showItemInFolder = (file) => {
+                shell.showItemInFolder = original;
+                Object.assign(globalThis, { revealedAlias: file });
+            };
+        });
+        await reveal.click();
+        await expect.poll(() => app.evaluate(() => (globalThis as typeof globalThis & { revealedAlias?: string }).revealedAlias)).toBe(command);
+        await expect(forget).toBeEnabled();
+        await forget.focus();
+        await expect(forget).toBeFocused();
+        if (process.env.GODOT_LAUNCHER_PREVIEW_DIR) await drawer().screenshot({ path: path.join(process.env.GODOT_LAUNCHER_PREVIEW_DIR, `alias-recovery-${theme.name}.png`) });
+        await forget.click();
+        await expect(dialog).toContainText(name);
+        await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        expect(await fs.readFile(registry, 'utf8')).toBe(before);
+        await forget.click();
+        await dialog.getByRole('button', { name: 'Forget alias', exact: true }).click();
+        await expect(toggle()).not.toBeChecked();
+        await expect(toggle()).toBeEnabled();
+        expect(JSON.parse(await fs.readFile(registry, 'utf8'))).toEqual([]);
+        expect(await fs.readFile(command, 'utf8')).toBe('replacement');
+        await drawer().getByRole('button', { name: 'Close', exact: true }).last().click();
+        await fs.unlink(command);
+    }
+    await firstRow.getByRole('button', { name: 'Settings', exact: true }).click();
+});
+
 test('names both commands in removal confirmations and refuses foreign alias cleanup before deleting files', async () => {
     await drawer().getByRole('checkbox', { name: 'Default terminal editor', exact: true }).click();
     await page.getByRole('dialog', { name: 'Set as terminal default?', exact: true }).getByRole('button', { name: 'Set as default', exact: true }).click();

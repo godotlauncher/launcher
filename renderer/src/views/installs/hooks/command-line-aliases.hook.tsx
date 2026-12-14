@@ -132,6 +132,72 @@ export function useCommandLineAliases(installed: InstalledRelease[]) {
     };
 
     /**
+     * Reveals the command or confirms forgetting its registration without deleting files.
+     * @param alias - Unresolved command displayed in the drawer.
+     * @param action - Requested recovery action.
+     */
+    const recover = (alias: CommandLineAlias, action: 'reveal' | 'forget') => {
+        const id = alias.recovery?.id;
+        if (!id || writing.current || confirming.current) return;
+        const run = async () => {
+            if (writing.current) return false;
+            writing.current = true;
+            generation.current++;
+            setLoading(false);
+            setPending(true);
+            setPendingKey(getReleaseActionKey(alias));
+            setError('');
+            setStatus('');
+            try {
+                await editorInstallsBridge.recoverCommandLineAlias(
+                    { version: alias.version, mono: alias.mono },
+                    id,
+                    action,
+                );
+                if (action === 'forget') {
+                    setAliases((items) =>
+                        items.filter((item) => item.recovery?.id !== id),
+                    );
+                    setStatus(t('aliases.forgotten', { command: alias.name }));
+                }
+            } catch (cause) {
+                setError(
+                    cause instanceof Error ? cause.message : String(cause),
+                );
+            } finally {
+                writing.current = false;
+                setPending(false);
+                setPendingKey(null);
+            }
+            return true;
+        };
+        if (action === 'reveal') {
+            void run();
+            return;
+        }
+        confirming.current = true;
+        addCustomConfirm(
+            t('aliases.forgetTitle'),
+            (renderLayout, close) => (
+                <CommandLineGodotConfirm
+                    message={t('aliases.forgetExplanation', {
+                        command: alias.name,
+                    })}
+                    okLabel={t('aliases.forget')}
+                    cancelLabel={t('common:buttons.cancel')}
+                    onConfirm={run}
+                    renderLayout={renderLayout}
+                    close={() => {
+                        confirming.current = false;
+                        close();
+                    }}
+                />
+            ),
+            [],
+        );
+    };
+
+    /**
      * Confirms removal or acknowledges direct-editor preferences before initial creation.
      * @param release - Target registered editor.
      * @param name - New command, or null to remove.
@@ -222,6 +288,7 @@ export function useCommandLineAliases(installed: InstalledRelease[]) {
         error,
         status,
         refresh,
+        recover,
         apply,
     };
 }
