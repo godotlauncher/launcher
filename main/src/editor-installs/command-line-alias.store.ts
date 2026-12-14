@@ -43,7 +43,6 @@ const entrySchema = z
             if (
                 !previous ||
                 !operation.phase ||
-                !previous.dev ||
                 !previous.ino ||
                 previous.id === binding.id ||
                 previous.name === binding.name ||
@@ -51,7 +50,7 @@ const entrySchema = z
                 previous.mono !== binding.mono ||
                 previous.editorPath !== binding.editorPath ||
                 previous.executable !== binding.executable ||
-                (operation.phase === 'commit' && (!binding.dev || !binding.ino))
+                (operation.phase === 'commit' && !binding.ino)
             ) {
                 context.addIssue({
                     code: 'custom',

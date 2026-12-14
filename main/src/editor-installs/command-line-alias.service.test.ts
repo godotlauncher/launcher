@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import type { InstalledRelease } from '@shared/contracts';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandLineAliasService } from './command-line-alias.service.js';
 import type { AliasEntry } from './command-line-alias.store.js';
 import {
@@ -980,7 +980,9 @@ describe('exclusive alias transactions', () => {
     it('rejects a matching inode on a different live device', async () => {
         await service.apply(editor(), 'godot48', [editor()]);
         const file = destination('godot48');
-        const other = { ...files.get(file)!, dev: 2n };
+        const original = files.get(file);
+        assert.isDefined(original);
+        const other = { ...original, dev: 2n };
         files.set(file, other);
         expect((await service.getState([editor()])).aliases[0].state).toBe(
             'unresolved',
