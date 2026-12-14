@@ -47,7 +47,7 @@ export class CommandLineAliasService {
     }
 
     /**
-     * Reconciles unfinished work, then reports verified files or unresolved reservations.
+     * Reconciles unfinished work and reports verification failures per alias.
      * @param installed - Authoritative installed-editor records.
      */
     async getState(
@@ -80,7 +80,10 @@ export class CommandLineAliasService {
             if (
                 !problem &&
                 (entry.operation ||
-                    !(await this.owned(this.destination(binding), binding)))
+                    !(await this.owned(
+                        this.destination(binding),
+                        binding,
+                    ).catch(() => false)))
             )
                 problem = this.recoveryMessage(entry);
             aliases.push({
