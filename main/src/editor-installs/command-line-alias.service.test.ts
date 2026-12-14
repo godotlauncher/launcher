@@ -93,8 +93,8 @@ describe('exclusive alias transactions', () => {
     };
     const missing = () =>
         Object.assign(new Error('Missing'), { code: 'ENOENT' });
-    const info = (node: { ino: bigint; symlink?: boolean }) => ({
-        dev: 1n,
+    const info = (node: { dev?: bigint; ino: bigint; symlink?: boolean }) => ({
+        dev: node.dev ?? 1n,
         ino: node.ino,
         isFile: () => !node.symlink,
         isSymbolicLink: () => !!node.symlink,
@@ -965,8 +965,35 @@ describe('exclusive alias transactions', () => {
         expect((await service.getState([editor()])).aliases).toEqual([]);
         expect(files.size).toBe(0);
     });
+    it('accepts a legacy device number after a remount without rewriting the registry', async () => {
+        await service.apply(editor(), 'godot48', [editor()]);
+        entries[0].binding.dev = '99';
+        coordinator.write.mockClear();
+        expect((await service.getState([editor()])).aliases[0].state).toBe(
+            'active',
+        );
+        expect(coordinator.write).not.toHaveBeenCalled();
+        await service.apply(editor(), null, [editor()]);
+        expect(files.size).toBe(0);
+    });
+
+    it('rejects a matching inode on a different live device', async () => {
+        await service.apply(editor(), 'godot48', [editor()]);
+        const file = destination('godot48');
+        const other = { ...files.get(file)!, dev: 2n };
+        files.set(file, other);
+        expect((await service.getState([editor()])).aliases[0].state).toBe(
+            'unresolved',
+        );
+        await expect(service.apply(editor(), null, [editor()])).rejects.toThrow(
+            'recovery',
+        );
+        expect(files.get(file)).toBe(other);
+    });
+
     it('finishes interrupted owned publication on restart', async () => {
         await service.apply(editor(), 'godot48', [editor()]);
+        expect(entries[0].binding.dev).toBeUndefined();
         entries[0].operation = { kind: 'create' };
         files.delete(destination('godot48'));
         const restarted = new CommandLineAliasService(
