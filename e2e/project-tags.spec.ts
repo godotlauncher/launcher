@@ -287,16 +287,16 @@ test('shows the tag action in all views and opens its popover', async () => {
     });
     await page.getByTestId('btnProjects').click();
     await page.setViewportSize({ width: 1024, height: 600 });
-    await page.getByTestId('tabProjectCards').click();
     const rows = page.locator('[data-project-path]');
-    const projectPath = await rows.first().getAttribute('data-project-path');
     const row = rows.first();
-    // Record the row height before adding tag dots.
-    const cardHeight = (await row.boundingBox())!.height;
-    await page.getByTestId('tabProjectList').click();
-    const listHeight = (await row.boundingBox())!.height;
-    await page.getByTestId('tabProjectDenseList').click();
-    const denseHeight = (await row.boundingBox())!.height;
+    const views = { Cards: 'cards', List: 'list', DenseList: 'dense' };
+    const heights = new Map<string, number>();
+    for (const [mode, view] of Object.entries(views)) {
+        await page.getByTestId(`tabProject${mode}`).click();
+        await expect(row).toHaveAttribute('data-project-view', view);
+        heights.set(mode, (await row.boundingBox())!.height);
+    }
+    const projectPath = await row.getAttribute('data-project-path');
     let drawer = await openSettings();
     // Keep this test independent of earlier tag scenarios in the same file.
     const removals = drawer.getByRole('button', { name: /^Remove / });
@@ -320,15 +320,16 @@ test('shows the tag action in all views and opens its popover', async () => {
     await expect(emptyIndicator).toBeVisible();
     await expect(emptyIndicator.getByTestId('projectTagDot')).toHaveCount(0);
     await expect(emptyIndicator).toHaveAccessibleName('Tags');
-    for (const mode of ['Cards', 'List', 'DenseList']) {
+    for (const [mode, view] of Object.entries(views)) {
         await page.getByTestId(`tabProject${mode}`).click();
+        await expect(row).toHaveAttribute('data-project-view', view);
         expect(await row.getAttribute('data-project-path')).toBe(projectPath);
         const indicator = row.getByTestId('btnProjectTags');
         await expect(indicator.getByTestId('projectTagDot')).toHaveCount(3);
         await expect(indicator).toHaveText('+2');
         await expect(indicator).toBeInViewport({ ratio: 1 });
         await expect(indicator).toHaveAccessibleName(`Tags: ${names.join(', ')}`);
-        expect((await row.boundingBox())!.height).toBe(mode === 'Cards' ? cardHeight : mode === 'List' ? listHeight : denseHeight);
+        expect((await row.boundingBox())!.height).toBe(heights.get(mode));
         for (const theme of ['dark', 'light']) {
             await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
             await page.mouse.move(0, 0);

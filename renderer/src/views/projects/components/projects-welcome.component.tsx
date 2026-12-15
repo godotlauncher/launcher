@@ -128,14 +128,13 @@ export const ProjectsWelcome: React.FC<ProjectsWelcomeProps> = ({
                         unavailableReasonId={gitReasonId}
                     />
                 </div>
-                {!gitAvailable && (
-                    <p
-                        id={gitReasonId}
-                        className="mt-3 text-center text-sm text-base-content/70"
-                    >
-                        {t('emptyState.welcome.tiles.gitRequired')}
-                    </p>
-                )}
+                <p
+                    id={gitReasonId}
+                    aria-hidden={gitAvailable}
+                    className={`mt-3 text-center text-sm text-base-content/70${gitAvailable ? ' invisible' : ''}`}
+                >
+                    {t('emptyState.welcome.tiles.gitRequired')}
+                </p>
             </div>
         </section>
     );

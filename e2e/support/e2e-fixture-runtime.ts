@@ -823,13 +823,17 @@ export async function prepareAppWithStubbedData(
     electronApp: ElectronApplication,
     options: StubbedAppDataOptions = {},
 ) {
-    await stubCodeEditorIntegrationSettings(
-        electronApp,
-        options.codeEditorSettings ?? [SAMPLE_VSCODE_SETTINGS_AVAILABLE],
+    await retryCollectedElectronPromise(() =>
+        stubCodeEditorIntegrationSettings(
+            electronApp,
+            options.codeEditorSettings ?? [SAMPLE_VSCODE_SETTINGS_AVAILABLE],
+        ),
     );
-    await stubProjectLaunchResult(
-        electronApp,
-        options.projectLaunchResult ?? { launched: true },
+    await retryCollectedElectronPromise(() =>
+        stubProjectLaunchResult(
+            electronApp,
+            options.projectLaunchResult ?? { launched: true },
+        ),
     );
     await retryCollectedElectronPromise(() =>
         stubAppData(

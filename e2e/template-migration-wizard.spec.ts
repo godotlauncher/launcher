@@ -336,8 +336,18 @@ test('checking covers the entire modal and blocks editing and Escape until Revie
     await expect(cover.getByRole('progressbar')).toHaveAttribute('value', '25');
     await page.screenshot({ path: test.info().outputPath('checking-modal.png') });
     const bounds = await cover.boundingBox();
-    const panel = await wizard.locator('section').first().boundingBox();
-    if (!bounds || !panel) throw new Error('Expected visible modal and cover');
+    // The cover fills the inside of the panel border.
+    const panel = await wizard.locator('section').first().evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        return {
+            x: rect.left + element.clientLeft,
+            y: rect.top + element.clientTop,
+            width: element.clientWidth,
+            height: element.clientHeight,
+        };
+    });
+    if (!bounds) throw new Error('Expected visible cover');
+    expect(Math.abs(bounds.x - panel.x)).toBeLessThan(2);
     expect(Math.abs(bounds.height - panel.height)).toBeLessThan(2);
     expect(Math.abs(bounds.width - panel.width)).toBeLessThan(2);
     expect(Math.abs(bounds.y - panel.y)).toBeLessThan(2);
@@ -766,7 +776,12 @@ test('choice help reuses Options and Escape returns focus without closing the wi
 });
 
 test('help popover follows resize and scrolling with its arrow inside the window', async () => {
-    await resizeWindow(1440, 900);
+    const start = await page.evaluate(() => ({
+        width: Math.min(1440, screen.availWidth),
+        height: Math.min(900, screen.availHeight),
+    }));
+    expect(start.width > 1024 || start.height > 600).toBe(true);
+    await resizeWindow(start.width, start.height);
     try {
         const wizard = await openWizard();
         await chooseStep(wizard);
