@@ -1,3 +1,4 @@
+import { lstatSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -692,7 +693,7 @@ test('empty projects connect automatically and do not trigger the upgrade offer'
     await launch();
     await page.getByTestId('btnExportTemplates').click();
     await expect
-        .poll(async () => (await fs.lstat(local())).isSymbolicLink())
+        .poll(() => lstatSync(local(), { throwIfNoEntry: false })?.isSymbolicLink())
         .toBe(true);
     await expect
         .poll(
