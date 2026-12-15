@@ -58,6 +58,7 @@ function renderDrawer(
                 error: '',
                 status: '',
                 refresh: vi.fn(async () => {}),
+                recover: vi.fn(),
                 apply: vi.fn(async () => true),
             }}
             commandLine={{

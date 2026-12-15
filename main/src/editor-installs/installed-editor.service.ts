@@ -231,6 +231,22 @@ export class InstalledEditorService {
     }
 
     /**
+     * Handles a recovery action for an existing named command.
+     * @param release - Registered editor identity.
+     * @param id - Registration shown to the user.
+     * @param action - Requested recovery action.
+     */
+    recoverCommandLineAlias(
+        release: Pick<InstalledRelease, 'version' | 'mono'>,
+        id: string,
+        action: 'reveal' | 'forget',
+    ) {
+        return this.withAliasEditor(release, (current) =>
+            this.commandLine.recoverAlias(current, id, action),
+        );
+    }
+
+    /**
      * Reserves an installation before applying its alias operation.
      * @param identity - Registered editor identity.
      * @param name - Literal new command or null for removal.
@@ -239,6 +255,20 @@ export class InstalledEditorService {
         identity: Pick<InstalledRelease, 'version' | 'mono'>,
         name: string | null,
     ) {
+        return this.withAliasEditor(identity, (release) =>
+            this.commandLine.setAlias(release, name, () => this.store.list()),
+        );
+    }
+
+    /**
+     * Reserves the editor for a single alias action.
+     * @param identity - Target editor identity.
+     * @param apply - Action using the current registration.
+     */
+    private async withAliasEditor<T>(
+        identity: Pick<InstalledRelease, 'version' | 'mono'>,
+        apply: (release: InstalledRelease) => Promise<T>,
+    ): Promise<T> {
         const key = getInstalledEditorIdentity(identity);
         if (
             this.activeRemovals.has(key) ||
@@ -255,9 +285,7 @@ export class InstalledEditorService {
             );
             if (!release)
                 throw new Error('The selected editor is no longer registered.');
-            return await this.commandLine.setAlias(release, name, () =>
-                this.store.list(),
-            );
+            return await apply(release);
         } finally {
             this.activeCommandLineSelections.delete(key);
         }

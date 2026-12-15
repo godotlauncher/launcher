@@ -1,5 +1,6 @@
 import { Module } from '@mariodebono/di';
 import { ConfigService } from '@mariodebono/di-config';
+import { ElectronModule } from '@mariodebono/di-electron';
 import { ArchivesModule } from '../archives/archives.module.js';
 import { CodeEditorIntegrationModule } from '../codeEditorIntegration/codeEditorIntegration.module.js';
 import type { AppConfig } from '../config/index.js';
@@ -17,6 +18,7 @@ import { InstalledEditorStore } from './installed-editor.store.js';
 
 @Module({
     imports: [
+        ElectronModule,
         ArchivesModule,
         JsonStoreModule,
         EditorCatalogModule,

@@ -965,6 +965,99 @@ describe('exclusive alias transactions', () => {
         expect((await service.getState([editor()])).aliases).toEqual([]);
         expect(files.size).toBe(0);
     });
+    it('offers recovery for missing commands and rejects a stale confirmation after restoration', async () => {
+        await service.apply(editor(), 'godot48', [editor()]);
+        const { id } = entries[0].binding;
+        const file = destination('godot48');
+        const original = files.get(file);
+        assert.isDefined(original);
+        files.delete(file);
+        expect((await service.getState([editor()])).aliases[0]).toMatchObject({
+            problem: 'installs:aliases.errors.missing',
+            recovery: { id, canForget: true, canReveal: false },
+        });
+        await expect(
+            service.recoverAlias(editor(), id, 'reveal'),
+        ).rejects.toThrow('stale');
+        files.set(file, original);
+        await expect(
+            service.recoverAlias(editor(), id, 'forget'),
+        ).rejects.toThrow('stale');
+        expect(entries).toHaveLength(1);
+    });
+
+    it('reveals only the registered path and preserves all files when forgetting a replaced command', async () => {
+        await service.apply(editor(), 'godot48', [editor()]);
+        const { id } = entries[0].binding;
+        const file = destination('godot48');
+        files.set(file, { ino: 888n, content: 'other' });
+        expect(
+            (await service.getState([editor()])).aliases[0].problem,
+        ).toContain('changed');
+        await expect(
+            service.recoverAlias(editor(), id, 'reveal'),
+        ).resolves.toBe(file);
+        await expect(
+            service.recoverAlias(editor(), 'old', 'forget'),
+        ).rejects.toThrow('stale');
+        await service.recoverAlias(editor(), id, 'forget');
+        expect(entries).toEqual([]);
+        expect(files.size).toBe(2);
+        expect(io.unlink).not.toHaveBeenCalled();
+    });
+
+    it('forgets only the selected editor when a pending registration shares its ID', async () => {
+        await service.apply(editor(), 'godot48', [editor()]);
+        const { binding } = entries[0];
+        const pending: AliasEntry = {
+            binding: { ...binding, name: 'godot49', version: '4.9-stable' },
+            operation: { kind: 'remove' },
+        };
+        entries.push(pending);
+        files.delete(destination(binding.name));
+        await service.recoverAlias(editor(), binding.id, 'forget');
+        expect(entries).toEqual([pending]);
+        expect(io.unlink).not.toHaveBeenCalled();
+    });
+
+    it('offers Forget when a directory replaces the editor executable', async () => {
+        await service.apply(editor(), 'godot48', [editor()]);
+        io.stat.mockResolvedValue({ isFile: () => false });
+        expect((await service.getState([editor()])).aliases[0]).toMatchObject({
+            problem: 'installs:aliases.errors.unavailable',
+            recovery: { canForget: true, canReveal: false },
+        });
+        await service.recoverAlias(editor(), entries[0].binding.id, 'forget');
+        expect(entries).toEqual([]);
+        expect(io.unlink).not.toHaveBeenCalled();
+    });
+
+    it('keeps denied and pending aliases registered and diagnoses a missing editor', async () => {
+        await service.apply(editor(), 'godot48', [editor()]);
+        const { id } = entries[0].binding;
+        io.stat.mockRejectedValue(missing());
+        expect((await service.getState([editor()])).aliases[0]).toMatchObject({
+            problem: 'installs:aliases.errors.unavailable',
+            recovery: { canForget: true, canReveal: false },
+        });
+        io.lstat.mockRejectedValue(
+            Object.assign(new Error('Denied'), { code: 'EACCES' }),
+        );
+        expect((await service.getState([editor()])).aliases[0]).toMatchObject({
+            problem: 'installs:aliases.errors.denied',
+            recovery: { canForget: false, canReveal: true },
+        });
+        await expect(
+            service.recoverAlias(editor(), id, 'forget'),
+        ).rejects.toThrow('stale');
+        entries[0].operation = { kind: 'remove' };
+        io.lstat.mockRejectedValue(missing());
+        await expect(
+            service.recoverAlias(editor(), id, 'forget'),
+        ).rejects.toThrow('stale');
+        expect(entries).toHaveLength(1);
+    });
+
     it('accepts a legacy device number after a remount without rewriting the registry', async () => {
         await service.apply(editor(), 'godot48', [editor()]);
         entries[0].binding.dev = '99';

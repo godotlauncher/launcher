@@ -9,6 +9,7 @@ export type CommandLineAlias = {
     management?: 'automatic' | 'manual' | 'unknown';
     state: 'active' | 'unresolved';
     problem?: string;
+    recovery?: { id: string; canReveal: boolean; canForget: boolean };
 };
 /** Reports registered commands, including reservations needing recovery. */
 export type CommandLineAliasesState = { aliases: CommandLineAlias[] };

@@ -27,6 +27,9 @@ import {
 } from './command-line-godot.util.js';
 import type { CommandLinePathAdapter } from './command-line-path.adapter.js';
 
+/** A non-file target is unavailable, but does not prove an uninstall completed. */
+class InvalidEditorFileError extends Error {}
+
 /** Owns alias intents and exclusive files, called only inside the command service queue. */
 export class CommandLineAliasService {
     private readonly store: CommandLineAliasStore;
@@ -76,26 +79,114 @@ export class CommandLineAliasService {
                 entry.operation.previous
                     ? entry.operation.previous
                     : entry.binding;
-            let problem = problems.get(entry.binding.name);
-            if (
-                !problem &&
-                (entry.operation ||
-                    !(await this.owned(
-                        this.destination(binding),
-                        binding,
-                    ).catch(() => false)))
-            )
-                problem = this.recoveryMessage(entry);
+            const issue = entry.operation
+                ? {
+                      problem:
+                          problems.get(entry.binding.name) ??
+                          this.recoveryMessage(entry),
+                  }
+                : await this.inspectAlias(
+                      binding,
+                      installed.find((item) => this.sameEditor(binding, item)),
+                  );
             aliases.push({
                 name: binding.name,
                 version: binding.version,
                 mono: binding.mono,
                 management: binding.management ?? 'unknown',
-                state: problem ? 'unresolved' : 'active',
-                ...(problem ? { problem } : {}),
+                state: issue ? 'unresolved' : 'active',
+                ...issue,
             });
         }
         return { aliases };
+    }
+
+    /**
+     * Diagnoses settled aliases without changing their files or registration.
+     * @param binding - Saved command and target.
+     * @param release - Current editor registration, if available.
+     */
+    private async inspectAlias(
+        binding: AliasBinding,
+        release?: InstalledRelease,
+    ) {
+        const file = this.destination(binding);
+        const recovery = { id: binding.id, canReveal: true, canForget: true };
+        try {
+            if (!(await this.owned(file, binding))) {
+                const current = await this.stat(file);
+                if (!current)
+                    return {
+                        problem: t('installs:aliases.errors.missing'),
+                        recovery: { ...recovery, canReveal: false },
+                    };
+                const changed =
+                    !current.isFile() || String(current.ino) !== binding.ino;
+                return {
+                    problem: t(
+                        changed
+                            ? 'installs:aliases.errors.changed'
+                            : 'installs:aliases.errors.unverified',
+                    ),
+                    recovery,
+                };
+            }
+            if (this.platform !== 'win32')
+                await fs.access(file, fs.constants.X_OK);
+            if (
+                !release ||
+                release.editor_path !== binding.editorPath ||
+                getCommandLineExecutable(release, this.platform) !==
+                    binding.executable ||
+                !(await this.executableAvailable(binding.executable))
+            )
+                return {
+                    problem: t('installs:aliases.errors.unavailable'),
+                    recovery: { ...recovery, canReveal: false },
+                };
+        } catch (error) {
+            if (error instanceof InvalidEditorFileError)
+                return {
+                    problem: error.message,
+                    recovery: { ...recovery, canReveal: false },
+                };
+            const denied = ['EACCES', 'EPERM'].includes(
+                (error as NodeJS.ErrnoException).code ?? '',
+            );
+            return {
+                problem: t(
+                    denied
+                        ? 'installs:aliases.errors.denied'
+                        : 'installs:aliases.errors.recovery',
+                ),
+                recovery: { ...recovery, canForget: false },
+            };
+        }
+    }
+
+    /**
+     * Rechecks the exact registration under the command queue before acting.
+     * @param release - Reserved editor.
+     * @param id - Registration shown to the user.
+     * @param action - Reveal the command or drop only the saved entry.
+     */
+    async recoverAlias(
+        release: InstalledRelease,
+        id: string,
+        action: 'reveal' | 'forget',
+    ) {
+        const entry = (await this.store.read()).find(
+            ({ binding }) =>
+                binding.id === id && this.sameEditor(binding, release),
+        );
+        if (!entry || entry.operation)
+            throw new Error(t('installs:aliases.errors.stale'));
+        const issue = await this.inspectAlias(entry.binding, release);
+        if (action === 'reveal' && issue?.recovery.canReveal)
+            return this.destination(entry.binding);
+        if (action !== 'forget' || !issue?.recovery.canForget)
+            throw new Error(t('installs:aliases.errors.stale'));
+        await this.forget(entry.binding);
     }
 
     /**
@@ -1000,7 +1091,9 @@ export class CommandLineAliasService {
      */
     private async requireExecutable(file: string): Promise<void> {
         if (!(await fs.stat(file)).isFile())
-            throw new Error(t('installs:aliases.errors.unavailable'));
+            throw new InvalidEditorFileError(
+                t('installs:aliases.errors.unavailable'),
+            );
         await fs.access(
             file,
             this.platform === 'win32' ? fs.constants.F_OK : fs.constants.X_OK,
@@ -1091,7 +1184,9 @@ export class CommandLineAliasService {
     private async forget(binding: AliasBinding): Promise<void> {
         await this.store.save(
             (await this.store.read()).filter(
-                (entry) => entry.binding.id !== binding.id,
+                (entry) =>
+                    entry.binding.id !== binding.id ||
+                    !this.sameEditor(entry.binding, binding),
             ),
         );
     }

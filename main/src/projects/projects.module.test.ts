@@ -3,10 +3,19 @@ import { createApplication, Module } from '@mariodebono/di';
 import { ConfigModule } from '@mariodebono/di-config';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@mariodebono/di-electron', () => ({
-    BridgeController: () => () => undefined,
-    createIpcHandleTyped: () => () => () => undefined,
-}));
+vi.mock('@mariodebono/di-electron', async () => {
+    const { Injectable, Module } = await import('@mariodebono/di');
+    @Injectable()
+    class ElectronAppService {}
+    @Module({ providers: [ElectronAppService], exports: [ElectronAppService] })
+    class ElectronModule {}
+    return {
+        ElectronAppService,
+        ElectronModule,
+        BridgeController: () => () => undefined,
+        createIpcHandleTyped: () => () => () => undefined,
+    };
+});
 vi.mock('electron', () => ({
     app: {
         getAppPath: vi.fn(() => '/app'),

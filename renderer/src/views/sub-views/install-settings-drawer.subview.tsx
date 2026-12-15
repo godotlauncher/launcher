@@ -294,8 +294,8 @@ export function InstallSettingsDrawer({
                             </p>
                         )}
                         {(!aliasState.loaded ||
-                            aliasState.error ||
-                            saved?.state === 'unresolved') && (
+                            (aliasState.error &&
+                                saved?.state !== 'unresolved')) && (
                             <button
                                 type="button"
                                 className="btn btn-sm btn-ghost self-start"
@@ -311,6 +311,8 @@ export function InstallSettingsDrawer({
                             <CommandLineAliasPanel
                                 release={current}
                                 saved={saved}
+                                onRetry={refreshAliases}
+                                onRecover={aliasState.recover}
                                 enabled={enabled}
                                 editing={editing}
                                 onEdit={() => {
