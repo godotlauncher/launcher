@@ -27,6 +27,9 @@ import {
 } from './command-line-godot.util.js';
 import type { CommandLinePathAdapter } from './command-line-path.adapter.js';
 
+/** A non-file target is unavailable, but does not prove an uninstall completed. */
+class InvalidEditorFileError extends Error {}
+
 /** Owns alias intents and exclusive files, called only inside the command service queue. */
 export class CommandLineAliasService {
     private readonly store: CommandLineAliasStore;
@@ -142,6 +145,11 @@ export class CommandLineAliasService {
                     recovery: { ...recovery, canReveal: false },
                 };
         } catch (error) {
+            if (error instanceof InvalidEditorFileError)
+                return {
+                    problem: error.message,
+                    recovery: { ...recovery, canReveal: false },
+                };
             const denied = ['EACCES', 'EPERM'].includes(
                 (error as NodeJS.ErrnoException).code ?? '',
             );
@@ -1083,7 +1091,9 @@ export class CommandLineAliasService {
      */
     private async requireExecutable(file: string): Promise<void> {
         if (!(await fs.stat(file)).isFile())
-            throw new Error(t('installs:aliases.errors.unavailable'));
+            throw new InvalidEditorFileError(
+                t('installs:aliases.errors.unavailable'),
+            );
         await fs.access(
             file,
             this.platform === 'win32' ? fs.constants.F_OK : fs.constants.X_OK,
@@ -1174,7 +1184,9 @@ export class CommandLineAliasService {
     private async forget(binding: AliasBinding): Promise<void> {
         await this.store.save(
             (await this.store.read()).filter(
-                (entry) => entry.binding.id !== binding.id,
+                (entry) =>
+                    entry.binding.id !== binding.id ||
+                    !this.sameEditor(entry.binding, binding),
             ),
         );
     }

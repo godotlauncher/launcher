@@ -156,7 +156,12 @@ export function useCommandLineAliases(installed: InstalledRelease[]) {
                 );
                 if (action === 'forget') {
                     setAliases((items) =>
-                        items.filter((item) => item.recovery?.id !== id),
+                        items.filter(
+                            (item) =>
+                                item.recovery?.id !== id ||
+                                item.version !== alias.version ||
+                                item.mono !== alias.mono,
+                        ),
                     );
                     setStatus(t('aliases.forgotten', { command: alias.name }));
                 }

@@ -1006,6 +1006,32 @@ describe('exclusive alias transactions', () => {
         expect(io.unlink).not.toHaveBeenCalled();
     });
 
+    it('forgets only the selected editor when a pending registration shares its ID', async () => {
+        await service.apply(editor(), 'godot48', [editor()]);
+        const { binding } = entries[0];
+        const pending: AliasEntry = {
+            binding: { ...binding, name: 'godot49', version: '4.9-stable' },
+            operation: { kind: 'remove' },
+        };
+        entries.push(pending);
+        files.delete(destination(binding.name));
+        await service.recoverAlias(editor(), binding.id, 'forget');
+        expect(entries).toEqual([pending]);
+        expect(io.unlink).not.toHaveBeenCalled();
+    });
+
+    it('offers Forget when a directory replaces the editor executable', async () => {
+        await service.apply(editor(), 'godot48', [editor()]);
+        io.stat.mockResolvedValue({ isFile: () => false });
+        expect((await service.getState([editor()])).aliases[0]).toMatchObject({
+            problem: 'installs:aliases.errors.unavailable',
+            recovery: { canForget: true, canReveal: false },
+        });
+        await service.recoverAlias(editor(), entries[0].binding.id, 'forget');
+        expect(entries).toEqual([]);
+        expect(io.unlink).not.toHaveBeenCalled();
+    });
+
     it('keeps denied and pending aliases registered and diagnoses a missing editor', async () => {
         await service.apply(editor(), 'godot48', [editor()]);
         const { id } = entries[0].binding;
