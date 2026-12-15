@@ -5,6 +5,7 @@ import {
     useCallback,
     useEffect,
     useId,
+    useLayoutEffect,
     useRef,
     useState,
 } from 'react';
@@ -60,7 +61,8 @@ export function SettingsSearch({
             activeOption.current?.scrollIntoView({ block: 'nearest' });
     }, [selectedId]);
 
-    useEffect(() => {
+    // Register the shortcut before the field advertises it on screen.
+    useLayoutEffect(() => {
         /** Focuses search unless a dialog or popover owns the keyboard.
          * @param event - Keyboard event from the active window.
          */
