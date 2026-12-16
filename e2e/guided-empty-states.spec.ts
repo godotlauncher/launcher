@@ -403,7 +403,8 @@ test('Projects welcome supports creation and local import without an installed e
     });
     await expect(mainPage).toHaveURL(/#\/projects\/new$/);
     await expect(createDrawer).toBeVisible();
-    await expect(createDrawer.locator(':focus')).toHaveCount(1);
+    const drawerTitle = createDrawer.getByRole('heading', { name: 'New Project' });
+    await expect(drawerTitle).toBeFocused();
     await expect(
         createDrawer.getByTestId('selectCreateProjectRenderer'),
     ).toBeVisible();
@@ -432,17 +433,23 @@ test('Projects welcome supports creation and local import without an installed e
     await expect(
         createDrawer.getByTestId('selectCreateProjectGodotEditor'),
     ).toBeFocused();
-    await createDrawer
-        .getByTestId('selectCreateProjectGodotEditor')
-        .click();
-    await editorPopover
-        .locator('[data-testid^="createProjectCatalogueEditor_"]')
-        .first()
-        .click();
-    await expect(editorPopover).not.toBeVisible();
-    await expect(
-        createDrawer.getByTestId('createProjectEditorSelection'),
-    ).not.toHaveText('Choose an editor');
+    await test.step('Reopen the editor picker and select a catalogue editor', async () => {
+        await createDrawer
+            .getByTestId('selectCreateProjectGodotEditor')
+            .click();
+        await expect(editorPopover).toBeVisible();
+        await expect(
+            editorPopover.getByTestId('inputCreateProjectEditorSearch'),
+        ).toBeFocused();
+        await editorPopover
+            .locator('[data-testid^="createProjectCatalogueEditor_"]')
+            .first()
+            .click();
+        await expect(editorPopover).not.toBeVisible();
+        await expect(
+            createDrawer.getByTestId('createProjectEditorSelection'),
+        ).not.toHaveText('Choose an editor');
+    });
     await mainPage.keyboard.press('Escape');
     await expect(createDrawer).not.toBeVisible();
     await expect(mainPage).toHaveURL(/#\/projects$/);
@@ -452,6 +459,7 @@ test('Projects welcome supports creation and local import without an installed e
         window.location.hash = '#/projects/new';
     });
     await expect(createDrawer).toBeVisible();
+    await expect(drawerTitle).toBeFocused();
     await createDrawer.getByTestId('btnCloseCreateProject').click();
     await expect(mainPage).toHaveURL(/#\/projects$/);
     await expect(createDrawer).not.toBeVisible();
@@ -459,6 +467,7 @@ test('Projects welcome supports creation and local import without an installed e
     await prepareEmptyApp(SAMPLE_INSTALLED_RELEASES_WITH_CUSTOM);
     await mainPage.getByTestId('btnProjects').click();
     await mainPage.getByTestId('btnWelcomeCreateProject').click();
+    await expect(drawerTitle).toBeFocused();
     await expect(
         createDrawer.getByTestId('selectCreateProjectRenderer'),
     ).toBeVisible();
