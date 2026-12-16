@@ -263,7 +263,7 @@ export class AppController implements AppBridge {
     @AppHandler('relaunchApp')
     async relaunchApp(): Promise<void> {
         app.relaunch();
-        app.exit();
+        this.electronAppService.exit();
     }
 
     @AppHandler('installUpdateAndRestart')
@@ -324,7 +324,9 @@ export class AppController implements AppBridge {
     async changeLanguage(lang: string): Promise<string> {
         const preference = normalizeLocalePreference(lang);
         const runtimeLocale =
-            preference === 'system' ? app.getLocale() : preference;
+            preference === 'system'
+                ? this.electronAppService.getLocale()
+                : preference;
         await this.i18nService.setLocale(runtimeLocale);
 
         if (isDev()) {

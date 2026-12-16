@@ -7,12 +7,12 @@ const mocks = vi.hoisted(() => ({
         }),
     ),
     setApplicationMenu: vi.fn(),
+    revealPath: vi.fn(),
 }));
 
 vi.mock('electron', () => ({
     Menu: {
         buildFromTemplate: mocks.buildFromTemplate,
-        setApplicationMenu: mocks.setApplicationMenu,
     },
 }));
 
@@ -34,7 +34,7 @@ describe('menu helpers', () => {
     });
 
     it('includes native editing commands in the development menu', () => {
-        createMenu({ revealPath: vi.fn() });
+        createMenu(mocks);
 
         expect(mocks.buildFromTemplate).toHaveBeenCalledWith(
             expect.arrayContaining([{ role: 'editMenu' }]),
@@ -42,8 +42,7 @@ describe('menu helpers', () => {
     });
 
     it('reveals the preferences file from the development menu', async () => {
-        const revealPath = vi.fn();
-        createMenu({ revealPath });
+        createMenu(mocks);
         const [items] = mocks.buildFromTemplate.mock.calls[0];
         const action = items
             .flatMap((item) =>
@@ -51,13 +50,15 @@ describe('menu helpers', () => {
             )
             .find((item) => item.label === 'menus:developer.openConfigFolder');
         await action?.click?.({} as never, undefined, {} as never);
-        expect(revealPath).toHaveBeenCalledWith('/config/preferences.json');
+        expect(mocks.revealPath).toHaveBeenCalledWith(
+            '/config/preferences.json',
+        );
     });
 
     it('installs a minimal native editing menu on macOS', () => {
         vi.spyOn(process, 'platform', 'get').mockReturnValue('darwin');
 
-        createEditingMenu();
+        createEditingMenu(mocks);
 
         expect(mocks.buildFromTemplate).toHaveBeenCalledWith([
             { role: 'appMenu' },
@@ -71,7 +72,7 @@ describe('menu helpers', () => {
     it('keeps the application menu hidden on Windows and Linux', () => {
         vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
 
-        createEditingMenu();
+        createEditingMenu(mocks);
 
         expect(mocks.buildFromTemplate).not.toHaveBeenCalled();
         expect(mocks.setApplicationMenu).toHaveBeenCalledWith(null);

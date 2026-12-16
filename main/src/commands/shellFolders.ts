@@ -3,6 +3,10 @@ import * as path from 'node:path';
 
 import type { ElectronAppService } from '@mariodebono/di-electron';
 
+/** Opens the requested path or its nearest existing parent.
+ * @param electronApp - Native path opener.
+ * @param pathToOpen - Requested file or folder.
+ */
 export async function openShellFolder(
     electronApp: Pick<ElectronAppService, 'openPath'>,
     pathToOpen: string,
@@ -23,6 +27,13 @@ export async function openShellFolder(
     await electronApp.openPath(pathToOpen);
 }
 
+/** Opens the file picker at the resolved starting path.
+ * @param electronApp - Native dialog service.
+ * @param defaultPath - Starting path.
+ * @param title - Dialog title.
+ * @param filters - File types to display.
+ * @param properties - Selection options.
+ */
 export async function openFileDialog(
     electronApp: Pick<ElectronAppService, 'showOpenDialog'>,
     defaultPath: string,
@@ -40,6 +51,13 @@ export async function openFileDialog(
     });
 }
 
+/** Opens the directory picker, falling back to an existing parent if creation fails.
+ * @param electronApp - Native dialog service.
+ * @param defaultPath - Preferred starting directory.
+ * @param title - Dialog title.
+ * @param filters - File types to display.
+ * @param properties - Selection options.
+ */
 export async function openDirectoryDialog(
     electronApp: Pick<ElectronAppService, 'showOpenDialog'>,
     defaultPath: string,

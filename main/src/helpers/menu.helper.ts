@@ -5,10 +5,10 @@ import { getPrefsPath } from '../utils/prefs.utils.js';
 import { isDev } from '../utils.js';
 
 /** Installs the development menu with labels in the current language.
- * @param electronApp - Native file reveal operation.
+ * @param electronApp - Native menu and file reveal operations.
  */
 export function createMenu(
-    electronApp: Pick<ElectronAppService, 'revealPath'>,
+    electronApp: Pick<ElectronAppService, 'revealPath' | 'setApplicationMenu'>,
 ) {
     const menu = Menu.buildFromTemplate([
         {
@@ -66,11 +66,15 @@ export function createMenu(
             ],
         },
     ]);
-    Menu.setApplicationMenu(menu);
+    electronApp.setApplicationMenu(menu);
 }
 
-/** Installs native editing commands without exposing an application menu elsewhere. */
-export function createEditingMenu(): void {
+/** Installs native editing commands without exposing an application menu elsewhere.
+ * @param electronApp - Native menu operations.
+ */
+export function createEditingMenu(
+    electronApp: Pick<ElectronAppService, 'setApplicationMenu'>,
+): void {
     const menu =
         process.platform === 'darwin'
             ? Menu.buildFromTemplate([
@@ -78,5 +82,5 @@ export function createEditingMenu(): void {
                   { role: 'editMenu' },
               ])
             : null;
-    Menu.setApplicationMenu(menu);
+    electronApp.setApplicationMenu(menu);
 }
