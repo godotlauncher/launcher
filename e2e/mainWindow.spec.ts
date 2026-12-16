@@ -149,7 +149,15 @@ test('Can navigate the main window', async () => {
         const hoverTooltip = async (action: Locator) => {
             await mainPage.mouse.move(0, 0);
             await expect(mainPage.getByRole('tooltip')).toBeHidden();
-            await action.locator('xpath=ancestor::*[@data-tooltip-trigger][1]').hover();
+            const trigger = action.locator('xpath=ancestor::*[@data-tooltip-trigger][1]');
+            await trigger.hover();
+            // A pointer leaving during the tooltip delay cancels its opening.
+            await expect.poll(async () => {
+                if (!(await trigger.evaluate(element => element.matches(':hover')))) {
+                    await trigger.hover();
+                }
+                return mainPage.getByRole('tooltip').isVisible();
+            }).toBe(true);
         };
         await hoverTooltip(reloadButton);
         await expect(mainPage.getByRole('tooltip')).toHaveText(
