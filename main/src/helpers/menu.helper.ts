@@ -1,24 +1,16 @@
-import { type BrowserWindow, Menu, shell } from 'electron';
+import type { ElectronAppService } from '@mariodebono/di-electron';
+import { Menu } from 'electron';
 import { t } from '../i18n/index.js';
 import { getPrefsPath } from '../utils/prefs.utils.js';
 import { isDev } from '../utils.js';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-let _mainWindow: BrowserWindow;
-
-export function createMenu(window: BrowserWindow) {
-    _mainWindow = window;
-    const menu = buildMenu();
-    Menu.setApplicationMenu(menu);
-}
-
-export function refreshMenu() {
-    const menu = buildMenu();
-    Menu.setApplicationMenu(menu);
-}
-
-function buildMenu(): Electron.Menu {
-    return Menu.buildFromTemplate([
+/** Installs the development menu with labels in the current language.
+ * @param electronApp - Native file reveal operation.
+ */
+export function createMenu(
+    electronApp: Pick<ElectronAppService, 'revealPath'>,
+) {
+    const menu = Menu.buildFromTemplate([
         {
             label:
                 process.platform === 'darwin'
@@ -68,12 +60,13 @@ function buildMenu(): Electron.Menu {
                     label: t('menus:developer.openConfigFolder'),
                     click: async () => {
                         const prefsPath = await getPrefsPath();
-                        shell.showItemInFolder(prefsPath);
+                        electronApp.revealPath(prefsPath);
                     },
                 },
             ],
         },
     ]);
+    Menu.setApplicationMenu(menu);
 }
 
 /** Installs native editing commands without exposing an application menu elsewhere. */

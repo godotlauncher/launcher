@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-    buildFromTemplate: vi.fn(() => ({ id: 'application-menu' })),
+    buildFromTemplate: vi.fn(
+        (_items: Electron.MenuItemConstructorOptions[]) => ({
+            id: 'application-menu',
+        }),
+    ),
     setApplicationMenu: vi.fn(),
 }));
 
@@ -10,7 +14,6 @@ vi.mock('electron', () => ({
         buildFromTemplate: mocks.buildFromTemplate,
         setApplicationMenu: mocks.setApplicationMenu,
     },
-    shell: { showItemInFolder: vi.fn() },
 }));
 
 vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
@@ -31,11 +34,24 @@ describe('menu helpers', () => {
     });
 
     it('includes native editing commands in the development menu', () => {
-        createMenu({} as never);
+        createMenu({ revealPath: vi.fn() });
 
         expect(mocks.buildFromTemplate).toHaveBeenCalledWith(
             expect.arrayContaining([{ role: 'editMenu' }]),
         );
+    });
+
+    it('reveals the preferences file from the development menu', async () => {
+        const revealPath = vi.fn();
+        createMenu({ revealPath });
+        const [items] = mocks.buildFromTemplate.mock.calls[0];
+        const action = items
+            .flatMap((item) =>
+                Array.isArray(item.submenu) ? item.submenu : [],
+            )
+            .find((item) => item.label === 'menus:developer.openConfigFolder');
+        await action?.click?.({} as never, undefined, {} as never);
+        expect(revealPath).toHaveBeenCalledWith('/config/preferences.json');
     });
 
     it('installs a minimal native editing menu on macOS', () => {

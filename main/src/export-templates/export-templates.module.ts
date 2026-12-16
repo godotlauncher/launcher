@@ -1,4 +1,5 @@
 import { Module } from '@mariodebono/di';
+import { ElectronModule } from '@mariodebono/di-electron';
 import { ArchivesModule } from '../archives/archives.module.js';
 import { EditorCatalogModule } from '../editor-catalog/editor-catalog.module.js';
 import { ProjectsStoreModule } from '../projects/projects-store.module.js';
@@ -7,7 +8,12 @@ import { ExportTemplatesService } from './export-templates.service.js';
 import { TemplateArchiveAdapter } from './template-archive.adapter.js';
 /** Provides shared-template inventory and management. */
 @Module({
-    imports: [ArchivesModule, EditorCatalogModule, ProjectsStoreModule],
+    imports: [
+        ElectronModule,
+        ArchivesModule,
+        EditorCatalogModule,
+        ProjectsStoreModule,
+    ],
     providers: [
         TemplateArchiveAdapter,
         ExportTemplatesService,

@@ -1,6 +1,8 @@
+// biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import {
     BridgeController,
     createIpcHandleTyped,
+    ElectronAppService,
 } from '@mariodebono/di-electron';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { I18nService } from '@mariodebono/di-electron-i18n';
@@ -15,7 +17,7 @@ import type {
     ProjectLaunchArgument,
     UserPreferences,
 } from '@shared/contracts';
-import { app, safeStorage, shell } from 'electron';
+import { app, safeStorage } from 'electron';
 import semver from 'semver';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { AppLifecycleService } from './app-lifecycle.service.js';
@@ -48,7 +50,7 @@ import {
 import { getCurrentAppConfig } from './config/index.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { EditorCatalogService } from './editor-catalog/editor-catalog.service.js';
-import { refreshMenu } from './helpers/menu.helper.js';
+import { createMenu } from './helpers/menu.helper.js';
 import { getLinuxCredentialStorageStatus } from './linux-credential-storage.utils.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { TrayAvailabilityService } from './services/tray-availability.service.js';
@@ -71,12 +73,14 @@ export class AppController implements AppBridge {
      * @param appLifecycleService - Application lifecycle coordinator.
      * @param trayAvailabilityService - System tray availability service.
      * @param editorCatalog - Active editor catalogue and safe rebuild operations.
+     * @param electronAppService - Native application operations.
      */
     constructor(
         private readonly i18nService: I18nService,
         private readonly appLifecycleService: AppLifecycleService,
         private readonly trayAvailabilityService: TrayAvailabilityService,
         private readonly editorCatalog: EditorCatalogService,
+        private readonly electronAppService: ElectronAppService,
     ) {}
     @AppHandler('getUserPreferences')
     getUserPreferences() {
@@ -160,7 +164,13 @@ export class AppController implements AppBridge {
         filters?: AppFileFilter[],
         properties?: AppOpenDialogProperty[],
     ) {
-        return openFileDialog(defaultPath, title, filters, properties);
+        return openFileDialog(
+            this.electronAppService,
+            defaultPath,
+            title,
+            filters,
+            properties,
+        );
     }
 
     @AppHandler('openDirectoryDialog')
@@ -170,17 +180,23 @@ export class AppController implements AppBridge {
         filters?: AppFileFilter[],
         properties?: AppOpenDialogProperty[],
     ) {
-        return openDirectoryDialog(defaultPath, title, filters, properties);
+        return openDirectoryDialog(
+            this.electronAppService,
+            defaultPath,
+            title,
+            filters,
+            properties,
+        );
     }
 
     @AppHandler('openShellFolder')
     openShellFolder(pathToOpen: string) {
-        return openShellFolder(pathToOpen);
+        return openShellFolder(this.electronAppService, pathToOpen);
     }
 
     @AppHandler('openExternal')
     async openExternal(url: string): Promise<void> {
-        await shell.openExternal(url);
+        await this.electronAppService.openExternal(url);
     }
 
     @AppHandler('pathExists')
@@ -312,7 +328,7 @@ export class AppController implements AppBridge {
         await this.i18nService.setLocale(runtimeLocale);
 
         if (isDev()) {
-            refreshMenu();
+            createMenu(this.electronAppService);
         }
 
         const prefs = await getUserPreferences();

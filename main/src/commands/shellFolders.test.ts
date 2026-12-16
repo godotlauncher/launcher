@@ -1,14 +1,17 @@
 import path from 'node:path';
-import { dialog } from 'electron';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { openDirectoryDialog, openFileDialog } from './shellFolders.js';
+import {
+    openDirectoryDialog,
+    openFileDialog,
+    openShellFolder,
+} from './shellFolders.js';
 
 const fsMocks = vi.hoisted(() => ({
     existsSync: vi.fn(),
     mkdir: vi.fn(),
 }));
 
-const mainWindowMock = {};
+const electronApp = { showOpenDialog: vi.fn(), openPath: vi.fn() };
 
 vi.mock('node:fs', () => ({
     existsSync: fsMocks.existsSync,
@@ -17,23 +20,10 @@ vi.mock('node:fs', () => ({
     },
 }));
 
-vi.mock('../mainWindow.js', () => ({
-    getMainWindow: () => mainWindowMock,
-}));
-
-vi.mock('electron', () => ({
-    dialog: {
-        showOpenDialog: vi.fn(),
-    },
-    shell: {
-        openPath: vi.fn(),
-    },
-}));
-
 describe('shellFolders dialog helpers', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        vi.mocked(dialog.showOpenDialog).mockResolvedValue({
+        electronApp.showOpenDialog.mockResolvedValue({
             canceled: true,
             filePaths: [],
         });
@@ -41,12 +31,24 @@ describe('shellFolders dialog helpers', () => {
         fsMocks.mkdir.mockResolvedValue(undefined);
     });
 
-    it('opens file dialogs with the main window as owner', async () => {
-        await openFileDialog('/tmp', 'Select File', [
+    it('opens the nearest existing parent of a missing path', async () => {
+        const parent = path.resolve('projects');
+        fsMocks.existsSync.mockImplementation(
+            (candidate) => candidate === parent,
+        );
+        await openShellFolder(
+            electronApp,
+            path.join(parent, 'missing', 'file'),
+        );
+        expect(electronApp.openPath).toHaveBeenCalledWith(parent);
+    });
+
+    it('opens file dialogs through the app service', async () => {
+        await openFileDialog(electronApp, '/tmp', 'Select File', [
             { name: 'JSON', extensions: ['json'] },
         ]);
 
-        expect(dialog.showOpenDialog).toHaveBeenCalledWith(mainWindowMock, {
+        expect(electronApp.showOpenDialog).toHaveBeenCalledWith({
             defaultPath: path.resolve('/tmp'),
             filters: [{ name: 'JSON', extensions: ['json'] }],
             title: 'Select File',
@@ -54,10 +56,10 @@ describe('shellFolders dialog helpers', () => {
         });
     });
 
-    it('opens directory dialogs with the main window as owner', async () => {
-        await openDirectoryDialog('/tmp', 'Select Folder');
+    it('opens directory dialogs through the app service', async () => {
+        await openDirectoryDialog(electronApp, '/tmp', 'Select Folder');
 
-        expect(dialog.showOpenDialog).toHaveBeenCalledWith(mainWindowMock, {
+        expect(electronApp.showOpenDialog).toHaveBeenCalledWith({
             defaultPath: path.resolve('/tmp'),
             filters: [],
             title: 'Select Folder',
@@ -73,12 +75,12 @@ describe('shellFolders dialog helpers', () => {
         );
         fsMocks.mkdir.mockRejectedValueOnce(new Error('permission denied'));
 
-        await openDirectoryDialog(preferredPath, 'Select Folder');
+        await openDirectoryDialog(electronApp, preferredPath, 'Select Folder');
 
         expect(fsMocks.mkdir).toHaveBeenCalledWith(preferredPath, {
             recursive: true,
         });
-        expect(dialog.showOpenDialog).toHaveBeenCalledWith(mainWindowMock, {
+        expect(electronApp.showOpenDialog).toHaveBeenCalledWith({
             defaultPath: fallbackPath,
             filters: [],
             title: 'Select Folder',

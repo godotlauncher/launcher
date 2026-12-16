@@ -213,7 +213,7 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
             () => this.projectsService.getProjectsDetails(),
         );
         if (this.config.isDev && !this.config.disableDevMenu) {
-            createMenu(mainWindow);
+            createMenu(this.electronAppService);
         } else {
             createEditingMenu();
         }

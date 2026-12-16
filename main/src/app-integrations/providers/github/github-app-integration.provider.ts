@@ -2,7 +2,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Injectable } from '@mariodebono/di';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ConfigService } from '@mariodebono/di-config';
-import { shell } from 'electron';
+// biome-ignore lint/style/useImportType: Required for DI constructor metadata
+import { ElectronAppService } from '@mariodebono/di-electron';
 import { ZodError } from 'zod';
 import type { AppConfig } from '../../../config/index.js';
 import { revealMainWindow } from '../../../mainWindow.js';
@@ -53,12 +54,14 @@ export class GitHubAppIntegrationProvider implements AppIntegrationProvider {
      * @param broker - GitHub authentication broker client.
      * @param loopback - Ephemeral local callback listener.
      * @param github - GitHub API identity client.
+     * @param electronAppService - Native application operations.
      */
     constructor(
         private readonly configService: ConfigService<AppConfig>,
         private readonly broker: GitHubAuthBrokerClient,
         private readonly loopback: GitHubAuthLoopbackListenerService,
         private readonly github: GitHubApiClient,
+        private readonly electronAppService: ElectronAppService,
     ) {}
 
     /**
@@ -135,7 +138,9 @@ export class GitHubAppIntegrationProvider implements AppIntegrationProvider {
                 signal,
             );
             const activeAttempt = attempt;
-            await shell.openExternal(activeAttempt.browserUrl);
+            await this.electronAppService.openExternal(
+                activeAttempt.browserUrl,
+            );
 
             oauthCompletion = await listener.waitForCompletion();
             const redemption = await this.broker.redeemOAuth(
@@ -195,7 +200,9 @@ export class GitHubAppIntegrationProvider implements AppIntegrationProvider {
                         }
                         installationStarted = true;
                         try {
-                            await shell.openExternal(installationUrl);
+                            await this.electronAppService.openExternal(
+                                installationUrl,
+                            );
                             setupCompletion =
                                 await listener.waitForCompletion();
                             const installationId = (
@@ -624,7 +631,9 @@ export class GitHubAppIntegrationProvider implements AppIntegrationProvider {
     async openManageAccess(
         accessTarget: AppIntegrationAccessTarget,
     ): Promise<void> {
-        await shell.openExternal(validatedManageAccessUrl(accessTarget));
+        await this.electronAppService.openExternal(
+            validatedManageAccessUrl(accessTarget),
+        );
     }
 }
 
