@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, expect, test } from './support/electron.fixture';
+import { _electron, expect, type Locator, test } from './support/electron.fixture';
 import type { ReleaseInstallProgress } from '@shared/contracts';
 import {
     createFixtureHome,
@@ -143,20 +143,32 @@ test('Can navigate the main window', async () => {
         const reloadButton = drawer.getByTestId(
             'btnRefreshInstallEditorCatalog',
         );
-        const reloadTooltipTrigger = reloadButton.locator('..');
-        await mainPage.mouse.move(0, 0);
-        await reloadTooltipTrigger.hover();
+        /** Enter the tooltip wrapper from outside, including for disabled buttons.
+         * @param action - Button inside the tooltip trigger.
+         */
+        const hoverTooltip = async (action: Locator) => {
+            await mainPage.mouse.move(0, 0);
+            await expect(mainPage.getByRole('tooltip')).toBeHidden();
+            const trigger = action.locator('xpath=ancestor::*[@data-tooltip-trigger][1]');
+            await trigger.hover();
+            // A pointer leaving during the tooltip delay cancels its opening.
+            await expect.poll(async () => {
+                if (!(await trigger.evaluate(element => element.matches(':hover')))) {
+                    await trigger.hover();
+                }
+                return mainPage.getByRole('tooltip').isVisible();
+            }).toBe(true);
+        };
+        await hoverTooltip(reloadButton);
         await expect(mainPage.getByRole('tooltip')).toHaveText(
             'Reload Release List',
         );
-        await mainPage.mouse.move(0, 0);
-        await expect(mainPage.getByRole('tooltip')).toBeHidden();
 
         const installedAction = drawer
             .locator('button[data-testid^="btnDownload"][disabled]')
             .first();
         await expect(installedAction).toBeVisible();
-        await installedAction.locator('..').hover();
+        await hoverTooltip(installedAction);
         await expect(mainPage.getByRole('tooltip')).toContainText('installed');
         await drawer.getByTestId('tabInstallsLatest').hover();
         await expect(mainPage.getByRole('tooltip')).toBeHidden();
@@ -175,7 +187,7 @@ test('Can navigate the main window', async () => {
             ? actionIdentity.slice(0, -'-mono'.length)
             : actionIdentity;
 
-        await installAction.hover();
+        await hoverTooltip(installAction);
         await expect(mainPage.getByRole('tooltip')).toContainText(
             'Install Godot',
         );

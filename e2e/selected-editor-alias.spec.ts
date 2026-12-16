@@ -117,7 +117,7 @@ test('cancels and creates a selected manual alias without changing other command
     await expect(modal).toBeVisible();
     await expect(modal).toBeHidden();
     await expect(row(0).getByRole('img', { name: 'Named alias: godot47', exact: true })).toBeVisible();
-    await expect(fs.access(path.join(bin, 'godot451'))).rejects.toThrow();
+    await expect(fs.access(path.join(bin, 'godot451-dotnet'))).rejects.toThrow();
     const state = JSON.parse(await fs.readFile(path.join(home, '.gd-launcher', 'command-line-aliases.json'), 'utf8'));
     expect(state.find((entry: { binding: { name: string } }) => entry.binding.name === 'godot47').binding.management).toBe('manual');
     await expect(fs.access(path.join(bin, 'godot'))).resolves.toBeUndefined();
@@ -134,7 +134,7 @@ test('refuses a new collision after review and retries with a fresh selected pre
     await action('Create missing aliases (1)');
     const modal = page.getByRole('dialog', { name: 'Create named aliases?', exact: true });
     await expect(modal.getByRole('button', { name: 'Create missing aliases (1)', exact: true })).toBeEnabled();
-    const foreign = path.join(bin, 'godot451');
+    const foreign = path.join(bin, 'godot451-dotnet');
     await fs.writeFile(foreign, 'foreign command', { flag: 'wx' });
     try {
         await modal.getByRole('button', { name: 'Create missing aliases (1)', exact: true }).click();
@@ -175,7 +175,7 @@ test('removes only selected named aliases and keeps the default and preference',
 });
 
 test('preserves existing names and foreign files and reports only problems', async () => {
-    await fs.writeFile(path.join(bin, 'godot451'), 'foreign');
+    await fs.writeFile(path.join(bin, 'godot451-dotnet'), 'foreign');
     await action('Select all');
     await action('Create missing aliases (1)');
     const modal = page.getByRole('dialog', { name: 'Create named aliases?', exact: true });
@@ -183,14 +183,14 @@ test('preserves existing names and foreign files and reports only problems', asy
     await modal.getByRole('button', { name: 'Create missing aliases (1)', exact: true }).click();
     await expect(modal.getByText('Failed: 0. Skipped: 1.', { exact: true })).toBeVisible();
     await expect(modal.getByText('View details')).toBeVisible();
-    expect(await fs.readFile(path.join(bin, 'godot451'), 'utf8')).toBe('foreign');
+    expect(await fs.readFile(path.join(bin, 'godot451-dotnet'), 'utf8')).toBe('foreign');
     await modal.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(fs.access(path.join(bin, 'studio'))).resolves.toBeUndefined();
     await row(1).getByRole('checkbox').check();
     await page.getByRole('button', { name: 'Actions', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Create missing aliases (0)', exact: true })).toBeDisabled();
     await page.keyboard.press('Escape');
-    await fs.unlink(path.join(bin, 'godot451'));
+    await fs.unlink(path.join(bin, 'godot451-dotnet'));
     await action('Create missing aliases (1)');
     await modal.getByRole('button', { name: 'Create missing aliases (1)', exact: true }).click();
     await expect(modal).toBeHidden();
@@ -219,6 +219,6 @@ test('bulk editor removal clears its default and aliases, keeps custom files and
     await expect(fs.access(path.join(bin, 'studio'))).rejects.toThrow();
     await expect(fs.access(editors[0].install_path)).rejects.toThrow();
     await expect(fs.access(editors[2].editor_path)).resolves.toBeUndefined();
-    await expect(fs.access(path.join(bin, 'godot451'))).resolves.toBeUndefined();
+    await expect(fs.access(path.join(bin, 'godot451-dotnet'))).resolves.toBeUndefined();
     expect(await fs.readFile(path.join(home, '.gd-launcher', 'prefs.json'), 'utf8')).toBe(preferenceBefore);
 });

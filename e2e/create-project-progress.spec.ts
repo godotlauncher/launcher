@@ -68,7 +68,8 @@ test('keeps welcome actions in place when GitHub import becomes available', asyn
     const heading = mainPage.getByRole('heading', { name: 'Add or create a project' });
     const createButton = mainPage.getByTestId('btnWelcomeCreateProject');
     await expect(createButton).toBeVisible();
-    await expect(mainPage.getByTestId('btnWelcomeAddFromGitHub')).toBeDisabled();
+    const githubButton = mainPage.getByTestId('btnWelcomeAddFromGitHub');
+    await expect(githubButton).toBeDisabled();
     const headingBox = await heading.boundingBox();
     const createBox = await createButton.boundingBox();
 
@@ -77,7 +78,8 @@ test('keeps welcome actions in place when GitHub import becomes available', asyn
         installedReleases: [],
     });
     await mainPage.getByTestId('btnProjects').click();
-    await expect(mainPage.getByTestId('btnWelcomeAddFromGitHub')).toBeVisible();
+    await expect(githubButton).toBeVisible();
+    await expect(githubButton).toBeEnabled();
     expect(await heading.boundingBox()).toEqual(headingBox);
     expect(await createButton.boundingBox()).toEqual(createBox);
 });

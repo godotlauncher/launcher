@@ -45,7 +45,7 @@ test.afterAll(async () => {
 
 test('reviews editor requirements without name conflicts and restores a saved Launcher name', async () => {
     await page.getByTestId('btnProjects').click();
-    await page.getByRole('button', { name: 'From this computer', exact: true }).click();
+    await page.getByTestId('btnWelcomeAddFromComputer').click();
     await page.getByRole('dialog', { name: 'Review project imports' }).locator('button[aria-haspopup="listbox"]').click();
     await page.getByRole('option', { name: 'Add With Missing Editor', exact: true }).click();
     await page.getByRole('dialog', { name: 'Review project imports' }).getByRole('button', { name: 'Add projects', exact: true }).click();
@@ -53,7 +53,7 @@ test('reviews editor requirements without name conflicts and restores a saved La
     await expect(page.getByRole('dialog', { name: 'Review project imports' })).not.toBeVisible();
     const metadata = path.join(path.dirname(projectFile), '.godotlauncher');
     await fs.writeFile(metadata, '[config]\nversion=1\n[launcher]\nversion=1.11.1\nproject_name="Saved alias"\n[editor]\nchannel=official\nflavor=gdscript\nbase_version=4.5\nversion=4.5-stable\n');
-    await page.getByRole('button', { name: 'From this computer', exact: true }).click();
+    await page.getByTestId('btnWelcomeAddFromComputer').click();
     await page.getByRole('dialog', { name: 'Review project imports' }).locator('button[aria-haspopup="listbox"]').click();
     await page.getByRole('option', { name: 'Add With Missing Editor', exact: true }).click();
     await page.getByRole('dialog', { name: 'Review project imports' }).getByRole('button', { name: 'Add projects', exact: true }).click();

@@ -33,6 +33,7 @@ export function ProjectTagColourPicker({
     const id = useId();
     const trigger = useRef<HTMLButtonElement>(null);
     const panel = useRef<HTMLDivElement>(null);
+    const restoreAfterSave = useRef(false);
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(colour);
     const [position, setPosition] = useState({ left: 0, top: 0 });
@@ -65,6 +66,12 @@ export function ProjectTagColourPicker({
     useEffect(() => {
         if (disabled) close(false);
     }, [close, disabled]);
+    useLayoutEffect(() => {
+        if (!restoreAfterSave.current || open || disabled) return;
+        restoreAfterSave.current = false;
+        if (document.activeElement === document.body)
+            trigger.current?.focus({ preventScroll: true });
+    }, [open, disabled]);
     useLayoutEffect(() => {
         if (!open) return;
         reposition();
@@ -190,19 +197,10 @@ export function ProjectTagColourPicker({
                                 className="flex size-7 items-center justify-center rounded-md border border-black/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content"
                                 style={{ backgroundColor: value }}
                                 onFocus={() => setActive(index)}
-                                onClick={async () => {
-                                    const result = onChange(index);
+                                onClick={() => {
+                                    restoreAfterSave.current = true;
                                     close(true);
-                                    await result;
-                                    window.requestAnimationFrame(() => {
-                                        if (
-                                            trigger.current?.checkVisibility() &&
-                                            !trigger.current.disabled
-                                        )
-                                            trigger.current.focus({
-                                                preventScroll: true,
-                                            });
-                                    });
+                                    void onChange(index);
                                 }}
                             >
                                 {index === colour && (
