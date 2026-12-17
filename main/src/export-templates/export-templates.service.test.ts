@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import type { ElectronAppService } from '@mariodebono/di-electron';
 import type { EditorCatalogRelease, ProjectDetails } from '@shared/contracts';
-import { shell } from 'electron';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditorCatalogService } from '../editor-catalog/editor-catalog.service.js';
 import type { ProjectsStore } from '../projects/projects.store.js';
@@ -92,6 +92,7 @@ vi.mock('../editor-catalog/editor-catalog.service.js', () => ({
 }));
 vi.mock('../projects/projects.store.js', () => ({ ProjectsStore: class {} }));
 vi.mock('@mariodebono/di-electron', () => ({
+    ElectronAppService: class {},
     AppReady: () => () => {},
     BeforeAppQuit: () => () => {},
     BeforeMainWindowClose: () => () => {},
@@ -100,7 +101,8 @@ vi.mock('@mariodebono/di-electron', () => ({
 vi.mock('./template-editor-running.util.js', () => ({
     assertTemplateEditorsClosed: vi.fn(),
 }));
-vi.mock('electron', () => ({ dialog: {}, shell: { openPath: vi.fn() } }));
+vi.mock('electron', () => ({ dialog: {} }));
+const openPath = vi.fn();
 vi.mock('electron-log', () => ({ default: { warn: vi.fn() } }));
 vi.mock('./template-archive.adapter.js', () => ({
     TemplateArchiveAdapter: class {},
@@ -172,6 +174,7 @@ beforeEach(() => {
         {
             extract: extractTemplateArchive,
         } as unknown as TemplateArchiveAdapter,
+        { openPath } as unknown as ElectronAppService,
     );
 });
 
@@ -200,11 +203,11 @@ describe('export template operations', () => {
             isDirectory: () => true,
             isSymbolicLink: () => false,
         } as fs.Stats);
-        vi.mocked(shell.openPath).mockResolvedValue('');
+        openPath.mockResolvedValue('');
 
         await service.openImportedTemplateFolder(build.id);
 
-        expect(shell.openPath).toHaveBeenCalledWith(
+        expect(openPath).toHaveBeenCalledWith(
             path.resolve(
                 'fixture-imports',
                 'imported',
@@ -215,7 +218,7 @@ describe('export template operations', () => {
         await expect(
             service.openImportedTemplateFolder('unknown'),
         ).rejects.toThrow('exportTemplates:library.missing');
-        expect(shell.openPath).toHaveBeenCalledOnce();
+        expect(openPath).toHaveBeenCalledOnce();
     });
     it('forwards reviewed imported-build replacement under the library mutation guard', async () => {
         const options = {

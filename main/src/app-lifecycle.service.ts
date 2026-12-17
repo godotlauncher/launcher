@@ -104,6 +104,7 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
         }
     }
 
+    /** Validates the platform and restores preferences before window creation. */
     @AppReady({ order: AppReadyOrder.BeforeWindow })
     async beforeWindowReady(): Promise<void> {
         if (!['darwin', 'win32', 'linux'].includes(process.platform)) {
@@ -114,7 +115,7 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
                 detail: `Godot Launcher is not supported on ${process.platform} platform. If you want to help us support this platform, see our contribution guide.`,
                 buttons: ['OK'],
             });
-            app.quit();
+            this.electronAppService.quit();
             return;
         }
 
@@ -124,7 +125,9 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
         const userPrefs = await getUserPreferences();
         const requestedLocale = userPrefs.language || 'system';
         await this.i18nService.setLocale(
-            requestedLocale === 'system' ? app.getLocale() : requestedLocale,
+            requestedLocale === 'system'
+                ? this.electronAppService.getLocale()
+                : requestedLocale,
         );
 
         logger.debug('App ready, checking projects and releases');
@@ -146,7 +149,7 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
         }
 
         const iconPath = getAppIconPath();
-        app.dock?.setIcon(iconPath);
+        this.electronAppService.setDockIcon(iconPath);
         mainWindow.setIcon(iconPath);
         setMainWindow(mainWindow);
 
@@ -213,9 +216,9 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
             () => this.projectsService.getProjectsDetails(),
         );
         if (this.config.isDev && !this.config.disableDevMenu) {
-            createMenu(mainWindow);
+            createMenu(this.electronAppService);
         } else {
-            createEditingMenu();
+            createEditingMenu(this.electronAppService);
         }
 
         const prefs = await getUserPreferences();
@@ -268,6 +271,7 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
         }
     }
 
+    /** Applies the close-to-tray preference before the main window closes. */
     @OnMainWindowClose({ order: LifecycleHookOrder.Before })
     async onMainWindowClose(): Promise<void> {
         if (this.willClose) {
@@ -279,7 +283,7 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
 
         if (onboardingIncomplete) {
             logger.debug('Incomplete onboarding, quitting instead of hiding');
-            app.quit();
+            this.electronAppService.quit();
             return;
         }
 
@@ -303,6 +307,7 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
         }
     }
 
+    /** Restores the Dock and window icons when the main window appears. */
     @OnMainWindowShow({ order: LifecycleHookOrder.After })
     onMainWindowShow(): void {
         logger.debug('Showing window');
@@ -311,7 +316,7 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
         const mainWindow = this.windowManager.getMainWindow();
         if (mainWindow) {
             const iconPath = getAppIconPath();
-            app.dock?.setIcon(iconPath);
+            this.electronAppService.setDockIcon(iconPath);
             mainWindow.setIcon(iconPath);
             logger.log(`Showing Window, setting dock icon to ${iconPath}`);
         }
@@ -423,17 +428,19 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
         return true;
     }
 
+    /** Hides the macOS Dock icon while the window is hidden. */
     private hideDockIcon(): void {
         if (process.platform === 'darwin') {
-            app.dock?.hide();
+            this.electronAppService.hideDock();
             app.setActivationPolicy('accessory');
         }
     }
 
+    /** Restores the macOS Dock icon when the window is shown. */
     private showDockIcon(): void {
         if (process.platform === 'darwin') {
             app.setActivationPolicy('regular');
-            app.dock?.show();
+            void this.electronAppService.showDock();
         }
     }
 }

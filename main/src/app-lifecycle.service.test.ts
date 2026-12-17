@@ -80,14 +80,12 @@ vi.mock('@mariodebono/di-electron-i18n', () => ({
 
 vi.mock('electron', () => ({
     app: {
-        getLocale: mocks.getLocale,
         getLoginItemSettings: vi.fn(() => ({ wasOpenedAtLogin: false })),
         getVersion: vi.fn(() => '1.10.0'),
         quit: mocks.appQuit,
         on: mocks.appOn,
         removeListener: mocks.appRemoveListener,
         setActivationPolicy: vi.fn(),
-        dock: { hide: vi.fn(), show: vi.fn(), setIcon: vi.fn() },
     },
     autoUpdater: {
         on: mocks.autoUpdaterOn,
@@ -176,7 +174,10 @@ describe('AppLifecycleService', () => {
         })),
     };
     const electronAppService = {
-        clearApplicationMenu: vi.fn(),
+        getLocale: mocks.getLocale,
+        setDockIcon: vi.fn(),
+        hideDock: vi.fn(),
+        showDock: vi.fn().mockResolvedValue(undefined),
         offActivate,
         onActivate,
         quit: vi.fn(),
@@ -490,6 +491,17 @@ describe('AppLifecycleService', () => {
         expect(windowManager.revealMainWindow).toHaveBeenCalledOnce();
     });
 
+    it('quits when the window closes during onboarding', async () => {
+        mocks.getUserPreferences.mockResolvedValue({
+            ...defaultPreferences,
+            first_run: true,
+        });
+        const service = createService();
+        await initializeLifecycle(service);
+        await service.onMainWindowClose();
+        expect(electronAppService.quit).toHaveBeenCalledOnce();
+    });
+
     it('lets the framework quit on close when the tray is unavailable', async () => {
         trayAvailabilityService.isAvailable.mockResolvedValue(false);
         const service = createService();
@@ -501,7 +513,7 @@ describe('AppLifecycleService', () => {
         expect(logger.info).toHaveBeenCalledWith(
             'System tray is unavailable; quitting when the main window closes',
         );
-        expect(mocks.appQuit).not.toHaveBeenCalled();
+        expect(electronAppService.quit).not.toHaveBeenCalled();
     });
 
     it.each([undefined, true])(
@@ -519,7 +531,7 @@ describe('AppLifecycleService', () => {
             expect(electronAppService.setHideOnClose).toHaveBeenCalledWith(
                 true,
             );
-            expect(mocks.appQuit).not.toHaveBeenCalled();
+            expect(electronAppService.quit).not.toHaveBeenCalled();
         },
     );
 
@@ -541,7 +553,7 @@ describe('AppLifecycleService', () => {
         expect(logger.info).not.toHaveBeenCalledWith(
             'System tray is unavailable; quitting when the main window closes',
         );
-        expect(mocks.appQuit).not.toHaveBeenCalled();
+        expect(electronAppService.quit).not.toHaveBeenCalled();
     });
 
     it('routes tray launches through the code editor aware project command', async () => {
@@ -585,7 +597,7 @@ describe('AppLifecycleService', () => {
                     new Error('Translated terminal launch failure'),
                 );
                 await initializeLifecycle(service);
-                vi.mocked(app.dock?.show)?.mockClear();
+                electronAppService.showDock.mockClear();
                 vi.mocked(app.setActivationPolicy).mockClear();
                 const launchFromTray = mocks.createTray.mock.calls[0][1] as (
                     selectedProject: typeof project,
@@ -613,12 +625,12 @@ describe('AppLifecycleService', () => {
                 );
                 expect(mocks.ipcWebContentsSend).not.toHaveBeenCalled();
                 if (platform === 'darwin') {
-                    expect(app.dock?.show).toHaveBeenCalledOnce();
+                    expect(electronAppService.showDock).toHaveBeenCalledOnce();
                     expect(app.setActivationPolicy).toHaveBeenCalledWith(
                         'regular',
                     );
                 } else {
-                    expect(app.dock?.show).not.toHaveBeenCalled();
+                    expect(electronAppService.showDock).not.toHaveBeenCalled();
                     expect(app.setActivationPolicy).not.toHaveBeenCalled();
                 }
             } finally {

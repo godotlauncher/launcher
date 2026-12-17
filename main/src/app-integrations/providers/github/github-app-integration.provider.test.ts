@@ -1,4 +1,5 @@
 import type { ConfigService } from '@mariodebono/di-config';
+import type { ElectronAppService } from '@mariodebono/di-electron';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppConfig } from '../../../config/index.js';
 import type { GitHubApiClient } from './github-api.client.js';
@@ -19,12 +20,16 @@ const mocks = vi.hoisted(() => ({
 vi.mock('electron-log/main.js', () => ({
     default: { debug: mocks.loggerDebug, warn: mocks.loggerWarn },
 }));
-vi.mock('electron', () => ({ shell: { openExternal: mocks.openExternal } }));
+vi.mock('@mariodebono/di-electron', () => ({ ElectronAppService: class {} }));
 vi.mock('../../../mainWindow.js', () => ({
     revealMainWindow: mocks.revealMainWindow,
 }));
 
 describe('GitHubAppIntegrationProvider', () => {
+    const electronApp = {
+        openExternal: mocks.openExternal,
+    } as unknown as ElectronAppService;
+
     beforeEach(() => {
         vi.clearAllMocks();
     });
@@ -89,6 +94,7 @@ describe('GitHubAppIntegrationProvider', () => {
             broker as unknown as GitHubAuthBrokerClient,
             loopback,
             github as unknown as GitHubApiClient,
+            electronApp,
         );
 
         const result = await provider.connect(new AbortController().signal, {
@@ -213,6 +219,7 @@ describe('GitHubAppIntegrationProvider', () => {
                 start: vi.fn(async () => listener),
             } as unknown as GitHubAuthLoopbackListenerService,
             github as unknown as GitHubApiClient,
+            electronApp,
         );
 
         const result = await provider.connect(new AbortController().signal, {
@@ -294,6 +301,7 @@ describe('GitHubAppIntegrationProvider', () => {
                 start: vi.fn(async () => listener),
             } as unknown as GitHubAuthLoopbackListenerService,
             github as unknown as GitHubApiClient,
+            electronApp,
         );
 
         await expect(
@@ -330,6 +338,7 @@ describe('GitHubAppIntegrationProvider', () => {
             broker as unknown as GitHubAuthBrokerClient,
             {} as never,
             github as unknown as GitHubApiClient,
+            electronApp,
         );
         const credential = JSON.stringify({
             version: 1,
@@ -387,6 +396,7 @@ describe('GitHubAppIntegrationProvider', () => {
             broker as unknown as GitHubAuthBrokerClient,
             {} as never,
             {} as never,
+            electronApp,
         );
         const credential = JSON.stringify({
             version: 1,
@@ -440,6 +450,7 @@ describe('GitHubAppIntegrationProvider', () => {
             broker as unknown as GitHubAuthBrokerClient,
             {} as never,
             {} as never,
+            electronApp,
         );
         const credential = JSON.stringify({
             version: 1,
@@ -482,6 +493,7 @@ describe('GitHubAppIntegrationProvider', () => {
             broker as unknown as GitHubAuthBrokerClient,
             {} as never,
             {} as never,
+            electronApp,
         );
         const credential = JSON.stringify({
             version: 1,
@@ -515,6 +527,7 @@ describe('GitHubAppIntegrationProvider', () => {
             {} as never,
             {} as never,
             {} as never,
+            electronApp,
         );
 
         await provider.openManageAccess({

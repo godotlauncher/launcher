@@ -2,11 +2,13 @@ import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Injectable } from '@mariodebono/di';
+// biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import {
     AppReady,
     AppReadyOrder,
     BeforeAppQuit,
     BeforeMainWindowClose,
+    ElectronAppService,
 } from '@mariodebono/di-electron';
 import type {
     ExportTemplateAsset,
@@ -26,7 +28,6 @@ import type {
     TemplateProjectAssessment,
     TemplateStorageKind,
 } from '@shared/contracts';
-import { shell } from 'electron';
 import logger from 'electron-log';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { EditorCatalogService } from '../editor-catalog/editor-catalog.service.js';
@@ -178,11 +179,13 @@ export class ExportTemplatesService {
      * @param catalog - Official release catalogue.
      * @param projects - Current registered projects.
      * @param templateArchives - Godot template package validation and extraction.
+     * @param electronAppService - Native application operations.
      */
     constructor(
         private readonly catalog: EditorCatalogService,
         private readonly projects: ProjectsStore,
         private readonly templateArchives: TemplateArchiveAdapter,
+        private readonly electronAppService: ElectronAppService,
     ) {}
 
     private importedService?: ImportedTemplatesService;
@@ -882,7 +885,7 @@ export class ExportTemplatesService {
         const stat = await templateLstat(folder);
         if (!stat?.isDirectory() || stat.isSymbolicLink())
             throw new Error('exportTemplates:library.missing');
-        const result = await shell.openPath(folder);
+        const result = await this.electronAppService.openPath(folder);
         if (result) throw new Error('exportTemplates:errors.read');
     }
     /** Replaces reviewed project references and deletes the imported build.
@@ -2073,7 +2076,9 @@ export class ExportTemplatesService {
 
     /** Opens the conventional shared folder without creating it. */
     async openFolder(): Promise<void> {
-        const result = await shell.openPath(getSharedTemplateRoot());
+        const result = await this.electronAppService.openPath(
+            getSharedTemplateRoot(),
+        );
         if (result) throw new Error('exportTemplates:errors.read');
     }
 

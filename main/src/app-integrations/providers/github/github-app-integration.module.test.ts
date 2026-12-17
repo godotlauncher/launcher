@@ -7,10 +7,22 @@ import { AppIntegrationsModule } from '../../app-integrations.module.js';
 import { AppIntegrationsService } from '../../app-integrations.service.js';
 import { GitHubAppIntegrationModule } from './github-app-integration.module.js';
 
-vi.mock('@mariodebono/di-electron', () => ({
-    BridgeController: () => () => undefined,
-    createIpcHandleTyped: () => () => () => undefined,
-}));
+vi.mock('@mariodebono/di-electron', async () => {
+    const di = await import('@mariodebono/di');
+    class ElectronAppService {}
+    class ElectronModule {}
+    di.Injectable()(ElectronAppService);
+    di.Module({
+        providers: [ElectronAppService],
+        exports: [ElectronAppService],
+    })(ElectronModule);
+    return {
+        ElectronAppService,
+        ElectronModule,
+        BridgeController: () => () => undefined,
+        createIpcHandleTyped: () => () => () => undefined,
+    };
+});
 
 vi.mock('electron', () => ({
     safeStorage: {
@@ -19,7 +31,6 @@ vi.mock('electron', () => ({
         encryptString: vi.fn((value: string) => Buffer.from(value)),
         decryptString: vi.fn((value: Buffer) => value.toString()),
     },
-    shell: { openExternal: vi.fn() },
 }));
 
 @Module({

@@ -1,24 +1,16 @@
-import { type BrowserWindow, Menu, shell } from 'electron';
+import type { ElectronAppService } from '@mariodebono/di-electron';
+import { Menu } from 'electron';
 import { t } from '../i18n/index.js';
 import { getPrefsPath } from '../utils/prefs.utils.js';
 import { isDev } from '../utils.js';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-let _mainWindow: BrowserWindow;
-
-export function createMenu(window: BrowserWindow) {
-    _mainWindow = window;
-    const menu = buildMenu();
-    Menu.setApplicationMenu(menu);
-}
-
-export function refreshMenu() {
-    const menu = buildMenu();
-    Menu.setApplicationMenu(menu);
-}
-
-function buildMenu(): Electron.Menu {
-    return Menu.buildFromTemplate([
+/** Installs the development menu with labels in the current language.
+ * @param electronApp - Native menu and file reveal operations.
+ */
+export function createMenu(
+    electronApp: Pick<ElectronAppService, 'revealPath' | 'setApplicationMenu'>,
+) {
+    const menu = Menu.buildFromTemplate([
         {
             label:
                 process.platform === 'darwin'
@@ -68,16 +60,21 @@ function buildMenu(): Electron.Menu {
                     label: t('menus:developer.openConfigFolder'),
                     click: async () => {
                         const prefsPath = await getPrefsPath();
-                        shell.showItemInFolder(prefsPath);
+                        electronApp.revealPath(prefsPath);
                     },
                 },
             ],
         },
     ]);
+    electronApp.setApplicationMenu(menu);
 }
 
-/** Installs native editing commands without exposing an application menu elsewhere. */
-export function createEditingMenu(): void {
+/** Installs native editing commands without exposing an application menu elsewhere.
+ * @param electronApp - Native menu operations.
+ */
+export function createEditingMenu(
+    electronApp: Pick<ElectronAppService, 'setApplicationMenu'>,
+): void {
     const menu =
         process.platform === 'darwin'
             ? Menu.buildFromTemplate([
@@ -85,5 +82,5 @@ export function createEditingMenu(): void {
                   { role: 'editMenu' },
               ])
             : null;
-    Menu.setApplicationMenu(menu);
+    electronApp.setApplicationMenu(menu);
 }

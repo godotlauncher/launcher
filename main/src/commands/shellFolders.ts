@@ -1,10 +1,16 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-import { dialog, shell } from 'electron';
-import { getMainWindow } from '../mainWindow.js';
+import type { ElectronAppService } from '@mariodebono/di-electron';
 
-export async function openShellFolder(pathToOpen: string): Promise<void> {
+/** Opens the requested path or its nearest existing parent.
+ * @param electronApp - Native path opener.
+ * @param pathToOpen - Requested file or folder.
+ */
+export async function openShellFolder(
+    electronApp: Pick<ElectronAppService, 'openPath'>,
+    pathToOpen: string,
+): Promise<void> {
     // make sure the path is resolved
     pathToOpen = path.resolve(pathToOpen);
 
@@ -18,10 +24,18 @@ export async function openShellFolder(pathToOpen: string): Promise<void> {
         pathToOpen = parentPath;
     }
 
-    await shell.openPath(pathToOpen);
+    await electronApp.openPath(pathToOpen);
 }
 
+/** Opens the file picker at the resolved starting path.
+ * @param electronApp - Native dialog service.
+ * @param defaultPath - Starting path.
+ * @param title - Dialog title.
+ * @param filters - File types to display.
+ * @param properties - Selection options.
+ */
 export async function openFileDialog(
+    electronApp: Pick<ElectronAppService, 'showOpenDialog'>,
     defaultPath: string,
     title: string = 'Select File',
     filters: Electron.FileFilter[] = [
@@ -29,7 +43,7 @@ export async function openFileDialog(
     ],
     properties: Electron.OpenDialogOptions['properties'] = ['openFile'],
 ): Promise<Electron.OpenDialogReturnValue> {
-    return await dialog.showOpenDialog(getMainWindow(), {
+    return await electronApp.showOpenDialog({
         defaultPath: path.resolve(defaultPath),
         filters,
         title,
@@ -37,7 +51,15 @@ export async function openFileDialog(
     });
 }
 
+/** Opens the directory picker, falling back to an existing parent if creation fails.
+ * @param electronApp - Native dialog service.
+ * @param defaultPath - Preferred starting directory.
+ * @param title - Dialog title.
+ * @param filters - File types to display.
+ * @param properties - Selection options.
+ */
 export async function openDirectoryDialog(
+    electronApp: Pick<ElectronAppService, 'showOpenDialog'>,
     defaultPath: string,
     title: string = 'Select Folder',
     filters: Electron.FileFilter[] = [],
@@ -65,7 +87,7 @@ export async function openDirectoryDialog(
         }
     }
 
-    return await dialog.showOpenDialog(getMainWindow(), {
+    return await electronApp.showOpenDialog({
         defaultPath,
         filters,
         title,
