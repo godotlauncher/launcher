@@ -104,6 +104,7 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
         }
     }
 
+    /** Validates the platform and restores preferences before window creation. */
     @AppReady({ order: AppReadyOrder.BeforeWindow })
     async beforeWindowReady(): Promise<void> {
         if (!['darwin', 'win32', 'linux'].includes(process.platform)) {
@@ -270,6 +271,7 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
         }
     }
 
+    /** Applies the close-to-tray preference before the main window closes. */
     @OnMainWindowClose({ order: LifecycleHookOrder.Before })
     async onMainWindowClose(): Promise<void> {
         if (this.willClose) {
@@ -305,6 +307,7 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
         }
     }
 
+    /** Restores the Dock and window icons when the main window appears. */
     @OnMainWindowShow({ order: LifecycleHookOrder.After })
     onMainWindowShow(): void {
         logger.debug('Showing window');
@@ -425,6 +428,7 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
         return true;
     }
 
+    /** Hides the macOS Dock icon while the window is hidden. */
     private hideDockIcon(): void {
         if (process.platform === 'darwin') {
             this.electronAppService.hideDock();
@@ -432,6 +436,7 @@ export class AppLifecycleService implements OnModuleInit, OnModuleDestroy {
         }
     }
 
+    /** Restores the macOS Dock icon when the window is shown. */
     private showDockIcon(): void {
         if (process.platform === 'darwin') {
             app.setActivationPolicy('regular');

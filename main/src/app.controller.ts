@@ -157,6 +157,12 @@ export class AppController implements AppBridge {
         return applied ? enabled : (prefs.receive_beta_updates ?? false);
     }
 
+    /** Opens the native file picker.
+     * @param defaultPath - Starting path.
+     * @param title - Dialog title.
+     * @param filters - File types to display.
+     * @param properties - Selection options.
+     */
     @AppHandler('openFileDialog')
     openFileDialog(
         defaultPath: string,
@@ -173,6 +179,12 @@ export class AppController implements AppBridge {
         );
     }
 
+    /** Opens the native directory picker.
+     * @param defaultPath - Preferred starting directory.
+     * @param title - Dialog title.
+     * @param filters - File types to display.
+     * @param properties - Selection options.
+     */
     @AppHandler('openDirectoryDialog')
     openDirectoryDialog(
         defaultPath: string,
@@ -189,11 +201,17 @@ export class AppController implements AppBridge {
         );
     }
 
+    /** Opens a path or its nearest existing parent.
+     * @param pathToOpen - Requested file or folder.
+     */
     @AppHandler('openShellFolder')
     openShellFolder(pathToOpen: string) {
         return openShellFolder(this.electronAppService, pathToOpen);
     }
 
+    /** Opens a URL in the default browser.
+     * @param url - URL to open.
+     */
     @AppHandler('openExternal')
     async openExternal(url: string): Promise<void> {
         await this.electronAppService.openExternal(url);
@@ -260,6 +278,7 @@ export class AppController implements AppBridge {
         return app.getVersion();
     }
 
+    /** Relaunches the application and exits the current process. */
     @AppHandler('relaunchApp')
     async relaunchApp(): Promise<void> {
         app.relaunch();
@@ -320,6 +339,9 @@ export class AppController implements AppBridge {
         return result;
     }
 
+    /** Applies and saves the selected language.
+     * @param lang - Language preference or system default.
+     */
     @AppHandler('changeLanguage')
     async changeLanguage(lang: string): Promise<string> {
         const preference = normalizeLocalePreference(lang);
