@@ -48,9 +48,7 @@ export type TemplateConnection = {
 };
 /** Project-level behaviour selected before preparing a migration review. */
 export type TemplateMigrationChoice =
-    | 'share-project'
-    | 'use-shared'
-    | 'save-imported';
+    'share-project' | 'use-shared' | 'save-imported';
 /** Legacy execution supports only Share and Use shared per version. */
 export type TemplateMigrationVersionChoices = Record<
     string,

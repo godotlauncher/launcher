@@ -4,12 +4,7 @@ import type {
 } from '@shared/contracts';
 
 export type GitHubConnectionFlowState =
-    | 'intro'
-    | 'authorising'
-    | 'saving'
-    | 'choosing'
-    | 'installing'
-    | 'error';
+    'intro' | 'authorising' | 'saving' | 'choosing' | 'installing' | 'error';
 
 /**
  * Keeps asynchronous connection responses scoped to the active flow session.

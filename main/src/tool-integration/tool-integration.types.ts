@@ -46,11 +46,7 @@ export type ToolIntegrationStoreFile = {
 };
 
 export type ToolInstallationStatus =
-    | 'available'
-    | 'disabled'
-    | 'invalid'
-    | 'missing'
-    | 'unchecked';
+    'available' | 'disabled' | 'invalid' | 'missing' | 'unchecked';
 
 export type ToolResolution = {
     installation: ToolInstallation | null;
@@ -82,11 +78,7 @@ export type ToolExecutionSuccess = {
 };
 
 export type ToolExecutionFailureReason =
-    | 'command-failed'
-    | 'disabled'
-    | 'invalid'
-    | 'timed-out'
-    | 'unavailable';
+    'command-failed' | 'disabled' | 'invalid' | 'timed-out' | 'unavailable';
 
 export type ToolExecutionFailure = {
     success: false;

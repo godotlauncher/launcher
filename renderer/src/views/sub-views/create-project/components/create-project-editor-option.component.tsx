@@ -50,8 +50,7 @@ type CatalogueEditorOptionProps = {
 };
 
 export type CreateProjectEditorOptionProps =
-    | InstalledEditorOptionProps
-    | CatalogueEditorOptionProps;
+    InstalledEditorOptionProps | CatalogueEditorOptionProps;
 
 /**
  * Renders one installed or catalogue editor choice with its current state.

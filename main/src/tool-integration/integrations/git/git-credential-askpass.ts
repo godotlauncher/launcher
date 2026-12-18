@@ -33,9 +33,7 @@ if (invocationIssue || !kind) {
 }
 
 type GitCredentialInvocationIssue =
-    | 'an invalid port'
-    | 'an invalid prompt'
-    | 'an invalid session reference';
+    'an invalid port' | 'an invalid prompt' | 'an invalid session reference';
 
 /**
  * Identifies an invalid askpass invocation without exposing supplied values.
