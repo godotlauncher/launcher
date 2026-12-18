@@ -22,12 +22,7 @@ import {
 
 export type { TooltipPlacement } from './tooltip-position.model';
 export type TooltipTone =
-    | 'default'
-    | 'primary'
-    | 'secondary'
-    | 'error'
-    | 'warning'
-    | 'info';
+    'default' | 'primary' | 'secondary' | 'error' | 'warning' | 'info';
 
 type TooltipProps = {
     tip: ReactNode;

@@ -23,8 +23,7 @@ export type ConfirmLayout = (
 ) => ReactNode;
 
 export type ConfirmContent =
-    | ReactNode
-    | ((renderLayout: ConfirmLayout, close: () => void) => ReactNode);
+    ReactNode | ((renderLayout: ConfirmLayout, close: () => void) => ReactNode);
 
 export type ConfirmButtonClick = () => boolean | Promise<boolean | undefined>;
 

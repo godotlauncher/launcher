@@ -19,9 +19,7 @@ export const projectDebugPortRoles = [
 export const projectPortRoles = ['lsp', ...projectDebugPortRoles] as const;
 type ProjectPortRole = (typeof projectPortRoles)[number];
 export type ProjectPortIssue =
-    | 'invalidPort'
-    | 'alternateLspPort'
-    | 'distinctPorts';
+    'invalidPort' | 'alternateLspPort' | 'distinctPorts';
 
 /** Checks the range, reserved LSP port and distinctness of Custom ports.
  * @param ports - Candidate values in their numeric form.

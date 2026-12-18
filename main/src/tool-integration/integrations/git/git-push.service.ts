@@ -30,12 +30,10 @@ const GIT_LOCAL_COMMAND_TIMEOUT_MS = 15_000;
 const GIT_REMOTE_REFS_MAX_BYTES = 4 * 1024;
 
 type GitRemoteEmptyInspectionResult =
-    | { ok: true; empty: boolean }
-    | { ok: false; reason: GitPushFailureReason };
+    { ok: true; empty: boolean } | { ok: false; reason: GitPushFailureReason };
 
 type GitRemoteMainExpectation =
-    | { state: 'absent' }
-    | { state: 'exact'; commit: string };
+    { state: 'absent' } | { state: 'exact'; commit: string };
 
 type GitRemoteMainInspectionResult =
     | { ok: true; expectation: GitRemoteMainExpectation }

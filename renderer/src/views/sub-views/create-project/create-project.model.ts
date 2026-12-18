@@ -565,9 +565,7 @@ export type CreateProjectGitIdentityDecision =
     | { action: 'require-identity'; globalIdentity: GitIdentity };
 
 export type CreateProjectGitIdentitySaveChoice =
-    | 'ask'
-    | 'local-default'
-    | 'global-default';
+    'ask' | 'local-default' | 'global-default';
 
 export type CreateProjectGitIdentitySaveResolution = {
     scope: GitIdentityScope;

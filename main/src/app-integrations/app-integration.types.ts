@@ -11,8 +11,7 @@ export type AppIntegrationModuleOptions = {
 };
 
 export type AppIntegrationAccessTargetCapability =
-    | 'repository-browsing'
-    | 'repository-creation';
+    'repository-browsing' | 'repository-creation';
 
 export type AppIntegrationAccessTarget = {
     id: string;

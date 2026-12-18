@@ -65,11 +65,7 @@ const windowPosition = /^-?\d+,-?\d+$/;
 
 type LegacyArgument = Omit<ProjectLaunchArgument, 'option'>;
 type OptionError =
-    | 'required'
-    | 'optionFormat'
-    | 'reserved'
-    | 'unsupported'
-    | 'invalid';
+    'required' | 'optionFormat' | 'reserved' | 'unsupported' | 'invalid';
 type ValueError =
     | 'valueRequired'
     | 'valueNotAccepted'

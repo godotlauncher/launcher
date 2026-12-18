@@ -1,9 +1,5 @@
 export type ToolIntegrationStatus =
-    | 'available'
-    | 'disabled'
-    | 'invalid'
-    | 'missing'
-    | 'unchecked';
+    'available' | 'disabled' | 'invalid' | 'missing' | 'unchecked';
 
 export type ToolIntegrationSummary = {
     id: string;

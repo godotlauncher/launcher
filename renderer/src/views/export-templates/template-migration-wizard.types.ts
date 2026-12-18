@@ -10,12 +10,7 @@ import type {
 } from '@shared/contracts';
 
 export type MigrationStep =
-    | 'about'
-    | 'options'
-    | 'choose'
-    | 'review'
-    | 'move'
-    | 'done';
+    'about' | 'options' | 'choose' | 'review' | 'move' | 'done';
 export type MigrationProjectChoice = {
     mode: 'all-versions' | 'per-version';
     allChoice: TemplateMigrationDecision;

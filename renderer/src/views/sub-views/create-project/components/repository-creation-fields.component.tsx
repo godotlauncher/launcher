@@ -11,11 +11,7 @@ import type { Translate } from '../../../../i18n/translation.types';
 import { getPublicationTargetValue } from '../create-project.model';
 
 export type RepositoryNameAvailabilityState =
-    | 'idle'
-    | 'checking'
-    | 'available'
-    | 'unavailable'
-    | 'unknown';
+    'idle' | 'checking' | 'available' | 'unavailable' | 'unknown';
 
 type RepositoryCreationFieldsProps = {
     t: Translate<Record<string, string>>;

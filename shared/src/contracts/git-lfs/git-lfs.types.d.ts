@@ -1,11 +1,7 @@
 export type GitLfsTrackingPolicy = 'godot-documentation-defaults';
 
 export type GitLfsTrackingGroupId =
-    | 'models'
-    | 'images'
-    | 'audio'
-    | 'fontsAndIcons'
-    | 'godot';
+    'models' | 'images' | 'audio' | 'fontsAndIcons' | 'godot';
 
 export type GitLfsTrackingPolicyDescriptor = {
     id: GitLfsTrackingPolicy;

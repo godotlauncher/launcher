@@ -7,10 +7,7 @@ export type AppIntegrationState =
     | 'secure-storage-unavailable';
 
 export type AppIntegrationConnectionStage =
-    | 'authorising'
-    | 'choosing'
-    | 'installing'
-    | null;
+    'authorising' | 'choosing' | 'installing' | null;
 
 export type AppIntegrationActionFailureReason =
     | 'account-mismatch'

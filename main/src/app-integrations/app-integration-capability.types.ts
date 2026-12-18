@@ -175,8 +175,7 @@ export interface RepositoryCreationCapability {
 }
 
 export type AppIntegrationCapability =
-    | RepositoryBrowsingCapability
-    | RepositoryCreationCapability;
+    RepositoryBrowsingCapability | RepositoryCreationCapability;
 
 export type AppIntegrationCredentialRoute = {
     connectionId: string;

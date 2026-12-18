@@ -19,9 +19,6 @@ export type NotificationOptions = {
 };
 
 export type NotificationPosition =
-    | 'bottom-left'
-    | 'bottom-right'
-    | 'top-left'
-    | 'top-right';
+    'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
 
 export type NotificationMessage = NotificationOptions & { id: number };

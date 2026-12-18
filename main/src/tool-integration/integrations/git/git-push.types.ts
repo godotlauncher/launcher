@@ -25,8 +25,7 @@ export type GitRemoteEmptyCheckRequest = Pick<
 >;
 
 export type GitRemoteEmptyCheckResult =
-    | { ok: true; empty: boolean }
-    | { ok: false; reason: GitPushFailureReason };
+    { ok: true; empty: boolean } | { ok: false; reason: GitPushFailureReason };
 
 export type GitPushResult =
     | { ok: true; canonicalUrl: string }

@@ -102,8 +102,7 @@ export type CreateProjectParentRepositoryConsent = {
 };
 
 export type CreateProjectDestinationInspection =
-    | { status: 'available' }
-    | { status: 'blocked'; error: string };
+    { status: 'available' } | { status: 'blocked'; error: string };
 
 export type CreateProjectPublicationTarget = {
     providerId: string;
@@ -178,8 +177,7 @@ export type PublishedGitHubRepository = {
 };
 
 export type ProjectPublicationRecoveryAction =
-    | 'check-and-retry'
-    | 'confirm-recovered-repository';
+    'check-and-retry' | 'confirm-recovered-repository';
 
 export type CreateProjectPublicationOutcome =
     | { status: 'not-requested' }
@@ -389,8 +387,7 @@ export type ProjectInferredEditorRequest = {
 };
 
 export type ProjectEditorRequest =
-    | ProjectLauncherEditorRequest
-    | ProjectInferredEditorRequest;
+    ProjectLauncherEditorRequest | ProjectInferredEditorRequest;
 
 export type ProjectImportInspection = {
     editorResolution?: AddProjectEditorResolution;

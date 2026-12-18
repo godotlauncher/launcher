@@ -20,10 +20,7 @@ export type CreateProjectProgressStepId =
     | 'launching';
 
 type CreateProjectProgressStepState =
-    | 'pending'
-    | 'active'
-    | 'complete'
-    | 'skipped';
+    'pending' | 'active' | 'complete' | 'skipped';
 
 export type CreateProjectProgressLabels = {
     title: string;

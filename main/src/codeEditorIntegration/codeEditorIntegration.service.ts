@@ -30,9 +30,7 @@ import type {
 } from './codeEditorIntegration.types.js';
 
 export type CodeEditorSelectionEligibility =
-    | 'eligible'
-    | 'disabled'
-    | 'unavailable';
+    'eligible' | 'disabled' | 'unavailable';
 
 @Injectable()
 export class CodeEditorIntegrationService {
