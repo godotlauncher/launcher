@@ -48,7 +48,7 @@ Releases follow [Semantic Versioning](https://semver.org/), with suffixes such a
 
 ## Contributing
 
-See the [contribution guide](CONTRIBUTING.md) for pull request guidance, the [translation guide](CONTRIBUTING_TRANSLATIONS.md) to help with languages, or the [documentation repository](https://github.com/godotlauncher/launcher-docs) to improve the docs.
+Read the [contribution guide](CONTRIBUTING.md) before opening a pull request. You can also [help translate Godot Launcher](https://docs.godotlauncher.org/contributing/translations/) or [improve the documentation](https://github.com/godotlauncher/launcher-docs).
 
 AI-assisted contributions are welcome. Contributors remain responsible for understanding, reviewing and testing everything they submit. See the [AI-Assisted Contributions Policy](AI_POLICY.md) for the full requirements.
 
