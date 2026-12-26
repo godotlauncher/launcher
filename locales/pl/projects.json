@@ -164,7 +164,7 @@
             "invalidPath": "Nieprawidłowa ścieżka projektu",
             "invalidProjectFile": "Nieprawidłowy plik project.godot",
             "nameExists": "Projekt o nazwie '{{name}}' już istnieje\nZmień nazwę projektu w 'project.godot' lub usuń istniejący.",
-            "invalidRenderer": "Nieprawidłowy plik projektu",
+            "invalidRenderer": "Sprawdź format projektu i metodę renderowania w pliku project.godot, a następnie spróbuj ponownie.",
             "invalidConfigVersion": "Nieprawidłowa wersja konfiguracji project.godot.\nObsługiwana jest tylko wersja konfiguracji 5",
             "noStableReleases": "Nie znaleziono zainstalowanych stabilnych wydań dla Godot {{version}}.x\nZainstaluj stabilne wydanie dla Godot {{version}}.x, a następnie spróbuj ponownie dodać projekt.",
             "noDotNetRelease": "Projekt wydaje się być projektem .NET, ale nie znaleziono edytora z wydaniem .NET",

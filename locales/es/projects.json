@@ -164,7 +164,7 @@
             "invalidPath": "Ruta del proyecto inválida",
             "invalidProjectFile": "Archivo project.godot inválido",
             "nameExists": "Ya existe un proyecto con el nombre '{{name}}'\nPor favor renombra el proyecto en 'project.godot' o elimina el existente.",
-            "invalidRenderer": "Archivo del proyecto inválido",
+            "invalidRenderer": "Comprueba el formato del proyecto y el método de renderizado en project.godot y vuelve a intentarlo.",
             "invalidConfigVersion": "Versión de configuración de project.godot inválida.\nSolo se admite la versión de configuración 5",
             "noStableReleases": "No se encontraron versiones estables instaladas para Godot {{version}}.x\nPor favor instala una versión estable para Godot {{version}}.x, luego intenta añadir el proyecto de nuevo.",
             "noDotNetRelease": "El proyecto parece ser un proyecto .NET pero no se encontró ningún editor con versión .NET",

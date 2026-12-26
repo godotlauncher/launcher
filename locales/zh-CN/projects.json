@@ -164,7 +164,7 @@
             "invalidPath": "无效的项目路径",
             "invalidProjectFile": "无效的 project.godot 文件",
             "nameExists": "名为 '{{name}}' 的项目已存在\n请在 'project.godot' 中重命名项目或移除已存在的项目。",
-            "invalidRenderer": "无效的项目文件",
+            "invalidRenderer": "请检查 project.godot 中的项目格式和渲染方法，然后重试。",
             "invalidConfigVersion": "无效的 project.godot 配置版本。\n仅支持配置版本 5",
             "noStableReleases": "未找到适用于 Godot {{version}}.x 的已安装稳定版本\n请为 Godot {{version}}.x 安装稳定版本，然后重试添加项目。",
             "noDotNetRelease": "该项目似乎是 .NET 项目，但未找到包含 .NET 的编辑器发布版本",

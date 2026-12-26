@@ -164,7 +164,7 @@
             "invalidPath": "無効なプロジェクトパス",
             "invalidProjectFile": "無効なproject.godotファイル",
             "nameExists": "名前 '{{name}}' のプロジェクトは既に存在します\n'project.godot'でプロジェクト名を変更するか、既存のプロジェクトを削除してください。",
-            "invalidRenderer": "無効なプロジェクトファイル",
+            "invalidRenderer": "project.godot のプロジェクト形式とレンダリング方式を確認して、もう一度お試しください。",
             "invalidConfigVersion": "project.godotのconfig_versionが無効です。\nconfig version 5のみサポートされています",
             "noStableReleases": "Godot {{version}}.xの安定版リリースがインストールされていません\nGodot {{version}}.xの安定版をインストールしてから、再度プロジェクトを追加してください。",
             "noDotNetRelease": "プロジェクトは.NETプロジェクトのようですが、.NET対応エディタが見つかりません",

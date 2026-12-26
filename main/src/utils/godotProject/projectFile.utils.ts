@@ -70,16 +70,25 @@ export async function writeProjectFile(
     await fs.promises.writeFile(projectPath, serialized, 'utf-8');
 }
 
+// Godot 4.5+ can use the dummy renderer in builds without graphics support.
+type ProjectFileRenderer = RendererType[5] | 'DUMMY' | 'Unknown';
+
+/** Reads the rendering method from a project file.
+ * @param projectPath - Path to project.godot.
+ */
 export async function getProjectRendererFromPath(
     projectPath: string,
-): Promise<RendererType[5] | 'Unknown'> {
+): Promise<ProjectFileRenderer> {
     const projectFile = await fs.promises.readFile(projectPath, 'utf-8');
     return getProjectRendererFromParsed(parseGodotProjectFile(projectFile));
 }
 
+/** Resolves the rendering method, defaulting to Forward+ when omitted.
+ * @param parsedProject - Parsed project.godot sections.
+ */
 export async function getProjectRendererFromParsed(
     parsedProject: GodotProjectFile,
-): Promise<RendererType[5] | 'Unknown'> {
+): Promise<ProjectFileRenderer> {
     const version = parsedProject.get('ROOT')?.get('config_version');
 
     if (version !== '5') {
@@ -88,16 +97,18 @@ export async function getProjectRendererFromParsed(
 
     const rawMethod =
         parsedProject.get('rendering')?.get('renderer/rendering_method') ??
-        'Unknown';
+        'forward_plus';
     const method = rawMethod.replaceAll('"', '').trim();
 
     switch (method) {
-        case 'Unknown':
+        case 'forward_plus':
             return 'FORWARD_PLUS';
         case 'mobile':
             return 'MOBILE';
         case 'gl_compatibility':
             return 'COMPATIBLE';
+        case 'dummy':
+            return 'DUMMY';
         default:
             return 'Unknown';
     }
