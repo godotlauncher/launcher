@@ -312,44 +312,55 @@ export function ProjectImportReviewList({
                             </TooltipIconButton>
                         </div>
                     )}
-                    <SelectField
-                        size="sm"
-                        id={`import-editor-${item.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`}
-                        ariaLabel={`${t('editProject.godotEditor.title')}: ${item.name}`}
-                        fitOptionContent
-                        disabled={
-                            !item.selected ||
-                            !!row.error ||
-                            item.conflict === 'folder' ||
-                            !row.editorResolution
-                        }
-                        value={item.editorActionId}
-                        onChange={(value) => onEditorChange(item.id, value)}
-                        options={row.editorActions.map((candidate) => ({
-                            value: candidate.id,
-                            selectedLabel: candidate.version
-                                ? `${candidate.version}${candidate.flavor ? ` · ${t(`installEditor:table.${candidate.flavor}`)}` : ''}`
-                                : undefined,
-                            label:
-                                candidate.kind === 'missing'
-                                    ? candidate.version
-                                        ? t(
-                                              'addProject.editorReview.addWithoutDownload',
-                                              { version: candidate.version },
-                                          )
+                    {row.error ? (
+                        <p
+                            role="alert"
+                            className="break-words text-sm text-base-content"
+                        >
+                            {row.error}
+                        </p>
+                    ) : (
+                        <SelectField
+                            size="sm"
+                            id={`import-editor-${item.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`}
+                            ariaLabel={`${t('editProject.godotEditor.title')}: ${item.name}`}
+                            fitOptionContent
+                            disabled={
+                                !item.selected ||
+                                item.conflict === 'folder' ||
+                                !row.editorResolution
+                            }
+                            value={item.editorActionId}
+                            onChange={(value) => onEditorChange(item.id, value)}
+                            options={row.editorActions.map((candidate) => ({
+                                value: candidate.id,
+                                selectedLabel: candidate.version
+                                    ? `${candidate.version}${candidate.flavor ? ` · ${t(`installEditor:table.${candidate.flavor}`)}` : ''}`
+                                    : undefined,
+                                label:
+                                    candidate.kind === 'missing'
+                                        ? candidate.version
+                                            ? t(
+                                                  'addProject.editorReview.addWithoutDownload',
+                                                  {
+                                                      version:
+                                                          candidate.version,
+                                                  },
+                                              )
+                                            : t(
+                                                  'addProject.editorResolution.addMissing',
+                                              )
                                         : t(
-                                              'addProject.editorResolution.addMissing',
-                                          )
-                                    : t(
-                                          candidate.kind === 'download'
-                                              ? 'addProject.editorResolution.download'
-                                              : 'addProject.editorResolution.useFallback',
-                                          {
-                                              version: `${candidate.name && candidate.name !== candidate.version ? `${candidate.name} (${candidate.version})` : (candidate.version ?? '')}${candidate.flavor ? ` · ${t(`installEditor:table.${candidate.flavor}`)}` : ''}${candidate.recommended ? ` - ${t('welcome:onboarding.setup.recommended')}` : ''}`,
-                                          },
-                                      ),
-                        }))}
-                    />
+                                              candidate.kind === 'download'
+                                                  ? 'addProject.editorResolution.download'
+                                                  : 'addProject.editorResolution.useFallback',
+                                              {
+                                                  version: `${candidate.name && candidate.name !== candidate.version ? `${candidate.name} (${candidate.version})` : (candidate.version ?? '')}${candidate.flavor ? ` · ${t(`installEditor:table.${candidate.flavor}`)}` : ''}${candidate.recommended ? ` - ${t('welcome:onboarding.setup.recommended')}` : ''}`,
+                                              },
+                                          ),
+                            }))}
+                        />
+                    )}
                     {item.secondaryControl}
                 </div>
                 <Tooltip

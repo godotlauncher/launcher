@@ -43,6 +43,22 @@ test.afterAll(async () => {
     await fs.rm(fixtureHome, { recursive: true, force: true });
 });
 
+test('shows an inspection error instead of an empty editor choice', async () => {
+    const original = await fs.readFile(projectFile, 'utf8');
+    try {
+        await fs.writeFile(projectFile, original.replace('gl_compatibility', 'unsupported'));
+        await page.getByTestId('btnProjects').click();
+        await page.getByTestId('btnWelcomeAddFromComputer').click();
+        const dialog = page.getByRole('dialog', { name: 'Review project imports' });
+        await expect(dialog.getByRole('alert')).toContainText('rendering method in project.godot');
+        await expect(dialog.locator('button[aria-haspopup="listbox"]')).toHaveCount(0);
+        await expect(dialog.getByRole('button', { name: 'Add projects', exact: true })).toBeDisabled();
+        await dialog.getByRole('button', { name: 'Cancel' }).click();
+    } finally {
+        await fs.writeFile(projectFile, original);
+    }
+});
+
 test('reviews editor requirements without name conflicts and restores a saved Launcher name', async () => {
     await page.getByTestId('btnProjects').click();
     await page.getByTestId('btnWelcomeAddFromComputer').click();

@@ -164,7 +164,7 @@
             "invalidPath": "Indirizz tal-proġett invalidu",
             "invalidProjectFile": "Fajl project.godot invalidu",
             "nameExists": "Proġett bl-isem '{{name}}' diġà jeżisti\nJekk jogħġbok ibdel l-isem tal-proġett fi 'project.godot' jew neħħi dak li jeżisti.",
-            "invalidRenderer": "Fajl tal-proġett invalidu",
+            "invalidRenderer": "Iċċekkja l-format tal-proġett u l-metodu tar-rendering f'project.godot, imbagħad erġa' pprova.",
             "invalidConfigVersion": "Verżjoni ta' config_version f'project.godot invalida.\nBiss config version 5 hija supportata",
             "noStableReleases": "Ebda releases Stabbli installati ma nstabu għal Godot {{version}}.x\nJekk jogħġbok installa stable release għal Godot {{version}}.x, u mbagħad erġa' ipprova żid il-proġett.",
             "noDotNetRelease": "Il-proġett jidher li huwa proġett .NET iżda ebda Editur b'release .NET ma nstab",

@@ -164,7 +164,7 @@
             "invalidPath": "Geçersiz proje yolu",
             "invalidProjectFile": "Geçersiz project.godot dosyası",
             "nameExists": "'{{name}}' isimli proje zaten mevcut\nLütfen projeyi 'project.godot' içinde yeniden adlandırın veya mevcut olanı kaldırın.",
-            "invalidRenderer": "Geçersiz proje dosyası",
+            "invalidRenderer": "project.godot dosyasındaki proje biçimini ve işleme yöntemini kontrol edip tekrar deneyin.",
             "invalidConfigVersion": "Geçersiz project.godot config_version.\nSadece config version 5 destekleniyor",
             "noStableReleases": "Godot {{version}}.x için kurulu Kararlı sürüm bulunamadı\nLütfen Godot {{version}}.x için kararlı bir sürüm yükleyin, ardından projeyi tekrar eklemeyi deneyin.",
             "noDotNetRelease": "Proje bir .NET projesi gibi görünüyor ancak .NET sürümüne sahip Editör bulunamadı",
