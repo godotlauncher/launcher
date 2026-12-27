@@ -3,6 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { showProjectRunRecovery } from './project-run-recovery.util';
 
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({ t: (key: string) => key }),
+}));
+
 const project = { name: 'Example', path: '/example' } as ProjectDetails;
 
 /** Creates translated recovery feedback with observable dialog actions. */
@@ -34,6 +38,7 @@ describe('showProjectRunRecovery', () => {
         const markup = renderToStaticMarkup(content);
         expect(markup).toContain('runProject.diagnosticWarning');
         expect(markup).toContain('ERROR: &lt;script&gt;bad&lt;/script&gt;');
+        expect(markup).toContain('aria-label="buttons.copy"');
         expect(buttons.map((button: { text: string }) => button.text)).toEqual([
             'runProject.close',
             'card.editInGodot',
@@ -75,8 +80,8 @@ describe('showProjectRunRecovery', () => {
             options.addCustomConfirm.mock.calls[0];
         expect(title).toBe('runProject.failureTitle');
         expect(tone).toBe('error');
-        expect(renderToStaticMarkup(content)).toContain(
-            'runProject.reasons.launch_failed',
-        );
+        const markup = renderToStaticMarkup(content);
+        expect(markup).toContain('runProject.reasons.launch_failed');
+        expect(markup).not.toContain('aria-label="buttons.copy"');
     });
 });
