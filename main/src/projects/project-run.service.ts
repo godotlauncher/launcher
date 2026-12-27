@@ -105,7 +105,7 @@ export class ProjectRunService {
                     detached: true,
                     stdio: ['ignore', 'pipe', 'pipe'],
                     shell: false,
-                    windowsHide: true,
+                    windowsHide: false,
                 },
             );
             let spawned = false;
