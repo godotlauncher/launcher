@@ -185,8 +185,15 @@ test('shows Godot error output even with exit code zero and offers Edit recovery
         await menu.getByRole('button', { name: 'Run project', exact: true }).click();
         const failure = page.getByRole('dialog', { name: 'Godot reported an error', exact: true });
         await expect(failure.getByText('The project may still be running. Godot can recover from some errors automatically. Open the project in Godot to check it.')).toBeVisible();
-        await expect(failure.getByText('ERROR: Resource imports are missing. Open the project in Godot.')).toBeVisible();
+        const diagnostic = 'ERROR: Resource imports are missing. Open the project in Godot.';
+        const output = failure.getByText(diagnostic, { exact: true });
+        await expect(output).toBeVisible();
         await page.screenshot({ path: testInfo.outputPath('godot-error-output.png') });
+        await output.dblclick({ position: { x: 5, y: 5 } });
+        expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('ERROR');
+        await failure.getByRole('button', { name: 'Copy', exact: true }).click();
+        await expect.poll(() => application.evaluate(({ clipboard }) => clipboard.readText())).toBe(diagnostic);
+        await expect(failure.getByRole('button', { name: 'Success', exact: true })).toBeVisible();
         await failure.getByRole('button', { name: 'Edit in Godot', exact: true }).click();
         await expect(failure).not.toBeVisible();
         await expect.poll(() => application.evaluate(() => (globalThis as typeof globalThis & { runRecoveryEdits?: string[] }).runRecoveryEdits)).toEqual([project.path]);

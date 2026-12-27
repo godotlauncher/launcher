@@ -1,4 +1,5 @@
 import type { ProjectDetails, RunProjectResult } from '@shared/contracts';
+import { CopyButton } from '../components/ui/copy-button.component';
 import type { Translate } from '../i18n/translation.types';
 import type { useAlerts } from './alerts.hook';
 
@@ -17,7 +18,7 @@ type RunRecoveryOptions = {
     onEditProject: (project: ProjectDetails) => unknown;
 };
 
-/** Offers editor recovery for diagnostics, failed or unprepared game launches.
+/** Offers copyable diagnostics and editor recovery for project runs.
  * @param options - Failed project, translated feedback and editor recovery.
  */
 export function showProjectRunRecovery({
@@ -50,9 +51,12 @@ export function showProjectRunRecovery({
                 )}
             </p>
             {diagnostic && (
-                <pre className="max-h-48 overflow-auto whitespace-pre-wrap wrap-break-word rounded-box bg-base-200 p-3 text-sm">
-                    {diagnostic}
-                </pre>
+                <div className="flex items-start gap-2 rounded-box bg-base-200 p-2">
+                    <pre className="min-w-0 flex-1 max-h-48 select-text overflow-auto whitespace-pre-wrap wrap-break-word p-1 text-sm">
+                        <code>{diagnostic}</code>
+                    </pre>
+                    <CopyButton value={diagnostic} />
+                </div>
             )}
         </div>,
         [
