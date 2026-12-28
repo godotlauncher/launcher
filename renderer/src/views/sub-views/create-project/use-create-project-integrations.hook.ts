@@ -25,7 +25,7 @@ export function useCreateProjectIntegrations(
     sourceCodeEditorId?: CodeEditorId | null,
 ) {
     const [tools, setTools] = useState<ToolIntegrationSummary[]>([]);
-    const [withGit, setWithGit] = useState(true);
+    const [gitSelected, setWithGit] = useState(true);
     const [withGitLfs, setWithGitLfs] = useState(false);
     const [gitLfsPolicy, setGitLfsPolicy] =
         useState<GitLfsTrackingPolicyDescriptor | null>(null);
@@ -41,6 +41,7 @@ export function useCreateProjectIntegrations(
     const { listIntegrationSettings } = useCodeEditorIntegrations();
     const { listIntegrations } = useToolIntegrations();
     const gitAvailable = isToolIntegrationAvailable(tools, 'git');
+    const withGit = gitAvailable && gitSelected;
     const gitLfsAvailable =
         isToolIntegrationAvailable(tools, 'git-lfs') && gitLfsPolicy !== null;
 
@@ -109,21 +110,13 @@ export function useCreateProjectIntegrations(
     }, [listIntegrationSettings, open]);
 
     useEffect(() => {
-        if (loadingTools || loadingCodeEditors) return;
-
-        setWithGit(gitAvailable);
+        if (loadingCodeEditors) return;
         setCodeEditorId(
             sourceCodeEditorId === undefined
                 ? resolveCreateProjectCodeEditorId(codeEditorSettings)
                 : sourceCodeEditorId,
         );
-    }, [
-        codeEditorSettings,
-        gitAvailable,
-        loadingCodeEditors,
-        loadingTools,
-        sourceCodeEditorId,
-    ]);
+    }, [codeEditorSettings, loadingCodeEditors, sourceCodeEditorId]);
 
     useEffect(() => {
         if (!withGit || !gitLfsAvailable) setWithGitLfs(false);

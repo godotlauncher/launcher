@@ -176,7 +176,7 @@
             "publicGit": "Clonar repositorio Git público",
             "github": "Desde GitHub",
             "checkingGit": "Comprobando la disponibilidad de Git...",
-            "gitUnavailable": "Git no está disponible. Configúralo en Ajustes > Herramientas."
+            "gitUnavailable": "Git no está disponible. Consulte Configuración > Herramientas."
         },
         "remote": {
             "gitIdentity": {
@@ -314,7 +314,7 @@
             "errors": {
                 "invalidSource": "El origen del repositorio ya no es válido.",
                 "alreadyRunning": "Ya hay otra importación de proyecto remoto en curso.",
-                "gitUnavailable": "Git no está disponible. Configúralo en Ajustes > Herramientas.",
+                "gitUnavailable": "Git no está disponible. <tools>Revisar la configuración de Git</tools>",
                 "connectionRequired": "Se necesita una conexión de repositorio válida.",
                 "repositoryUnavailable": "El repositorio seleccionado ya no está disponible.",
                 "temporarilyUnavailable": "El proveedor del repositorio o la red no está disponible temporalmente.",
@@ -532,7 +532,7 @@
             "identityRequired": "Introduzca un nombre y un correo electrónico.",
             "identityLoadFailed": "No se pudo cargar la identidad de Git.",
             "identityUnavailable": "Indisponible",
-            "identityUnavailableHelp": "Instale Git o vuelva a escanearlo en Configuración > Herramientas > Git para ver y actualizar esta identidad.",
+            "identityUnavailableHelp": "<tools>Revisa la configuración de Git</tools> para ver o editar esta identidad.",
             "updateFailed": "No se pudo actualizar la identidad de Git.",
             "updateNotAllowed": "La identidad de Git no se puede actualizar para este proyecto.",
             "parentRepositoryReadOnly": "Este proyecto utiliza el repositorio principal en {{root}}. Su identidad es de sólo lectura aquí.",
@@ -563,7 +563,7 @@
                 "remove": "Quitar variable {{position}}",
                 "invalidName": "Introduce un nombre único que empiece con una letra o un guion bajo. Después puedes usar números.",
                 "invalidValue": "Introduce un valor de una sola línea que respete el límite de la plataforma.",
-                "invalid": "Revisa las variables en Ajustes > Variables de entorno y Ajustes del proyecto > Variables de entorno."
+                "invalid": "Revisa las variables en Configuración > Variables de entorno y Configuración del proyecto > Variables de entorno."
             },
             "arguments": {
                 "title": "Argumentos adicionales de Godot",
@@ -598,7 +598,7 @@
                 "valueSize": "Introduce el ancho y el alto, por ejemplo, 1440x900.",
                 "reserved": "Godot Launcher gestiona esta opción. Quítala para continuar.",
                 "unsupported": "Esta opción no está disponible al iniciar el editor de un proyecto.",
-                "invalid": "Revisa los argumentos en Ajustes del proyecto > Argumentos de inicio.",
+                "invalid": "Revisa los argumentos en Configuración del proyecto > Argumentos de inicio.",
                 "options": {
                     "alwaysOnTop": "Mantener el editor por encima de otras ventanas.",
                     "audioDriver": "Seleccionar el sistema de audio para esta sesión.",
@@ -828,5 +828,12 @@
         "diagnosticTitle": "Godot ha informado de un error",
         "diagnosticWarning": "Es posible que el proyecto siga ejecutándose. Godot puede recuperarse automáticamente de algunos errores. Abre el proyecto en Godot para comprobarlo.",
         "runtimeFailureTitle": "El proyecto se ha detenido inesperadamente"
+    },
+    "settingsGuidance": {
+        "terminalDisabled": "La terminal está desactivada. <terminal>Abrir la configuración de la terminal</terminal>",
+        "terminalUnavailable": "La terminal seleccionada no está disponible. <terminal>Abrir la configuración de la terminal</terminal>",
+        "gitLfsUnavailable": "Git LFS no está disponible. <tools>Revisar la configuración de Git LFS</tools>",
+        "launchArguments": "Argumentos de inicio no válidos. <launchArguments>Revisar la configuración del proyecto</launchArguments>",
+        "environment": "Variables de entorno no válidas. <editorEnvironment>Revisa los valores del lanzador</editorEnvironment> o <environment>comprueba los del proyecto</environment>."
     }
 }

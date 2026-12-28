@@ -176,7 +176,7 @@
             "publicGit": "Sklonuj publiczne repozytorium Git",
             "github": "Z GitHuba",
             "checkingGit": "Sprawdzanie dostępności Gita...",
-            "gitUnavailable": "Git jest niedostępny. Skonfiguruj go w Ustawieniach > Narzędzia."
+            "gitUnavailable": "Git jest niedostępny. Sprawdź Ustawienia > Narzędzia."
         },
         "remote": {
             "gitIdentity": {
@@ -314,7 +314,7 @@
             "errors": {
                 "invalidSource": "Źródło repozytorium nie jest już ważne.",
                 "alreadyRunning": "Trwa już inny zdalny import projektu.",
-                "gitUnavailable": "Git jest niedostępny. Skonfiguruj go w Ustawieniach > Narzędzia.",
+                "gitUnavailable": "Git jest niedostępny. <tools>Sprawdź ustawienia Git</tools>",
                 "connectionRequired": "Wymagane jest użyteczne połączenie z repozytorium.",
                 "repositoryUnavailable": "Wybrane repozytorium nie jest już dostępne.",
                 "temporarilyUnavailable": "Dostawca repozytorium lub sieć jest tymczasowo niedostępna.",
@@ -532,7 +532,7 @@
             "identityRequired": "Wpisz imię i adres e-mail.",
             "identityLoadFailed": "Nie można załadować tożsamości Git.",
             "identityUnavailable": "Nie płynny",
-            "identityUnavailableHelp": "Zainstaluj Git lub przeskanuj go ponownie w Ustawieniach > Narzędzia > Git, aby wyświetlić i zaktualizować tę tożsamość.",
+            "identityUnavailableHelp": "<tools>Sprawdź ustawienia Git</tools>, aby wyświetlić lub edytować tę tożsamość.",
             "updateFailed": "Nie można zaktualizować tożsamości Git.",
             "updateNotAllowed": "Nie można zaktualizować tożsamości Git dla tego projektu.",
             "parentRepositoryReadOnly": "Ten projekt korzysta z repozytorium nadrzędnego pod adresem {{root}}. Jego tożsamość jest tutaj tylko do odczytu.",
@@ -563,7 +563,7 @@
                 "remove": "Usuń zmienną {{position}}",
                 "invalidName": "Wpisz unikatową nazwę zaczynającą się od litery lub podkreślenia. Dalej możesz użyć cyfr.",
                 "invalidValue": "Wpisz wartość w jednym wierszu, w granicach limitu platformy.",
-                "invalid": "Sprawdź zmienne środowiskowe Godot i ustawienia uruchamiania projektu."
+                "invalid": "Sprawdź zmienne w sekcjach Ustawienia > Zmienne środowiskowe i Ustawienia projektu > Zmienne środowiskowe."
             },
             "arguments": {
                 "title": "Dodatkowe argumenty Godot",
@@ -828,5 +828,12 @@
         "diagnosticTitle": "Godot zgłosił błąd",
         "diagnosticWarning": "Projekt może nadal działać. Godot może automatycznie przywrócić działanie po niektórych błędach. Otwórz projekt w Godot, aby go sprawdzić.",
         "runtimeFailureTitle": "Projekt nieoczekiwanie się zatrzymał"
+    },
+    "settingsGuidance": {
+        "terminalDisabled": "Terminal jest wyłączony. <terminal>Otwórz ustawienia terminala</terminal>",
+        "terminalUnavailable": "Wybrany terminal jest niedostępny. <terminal>Otwórz ustawienia terminala</terminal>",
+        "gitLfsUnavailable": "Git LFS jest niedostępny. <tools>Sprawdź ustawienia Git LFS</tools>",
+        "launchArguments": "Nieprawidłowe argumenty uruchamiania. <launchArguments>Sprawdź ustawienia projektu</launchArguments>",
+        "environment": "Nieprawidłowe zmienne środowiskowe. <editorEnvironment>Sprawdź wartości domyślne programu</editorEnvironment> lub <environment>ustawienia projektu</environment>."
     }
 }

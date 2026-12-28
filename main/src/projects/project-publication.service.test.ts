@@ -32,7 +32,42 @@ const repository = {
 };
 
 describe('ProjectPublicationService', () => {
+    const git = { exists: vi.fn(async () => true) };
+
     beforeEach(() => vi.clearAllMocks());
+
+    it('stops before creating a repository and rechecks Git on retry', async () => {
+        git.exists.mockResolvedValueOnce(false);
+        const repositories = {
+            listRepositoryCreationTargets: vi
+                .fn()
+                .mockResolvedValue({ ok: true, targets: [target] }),
+            withRepositoryCreationAccess: vi
+                .fn()
+                .mockResolvedValue({ ok: false, reason: 'target-unavailable' }),
+        };
+        const service = new ProjectPublicationService(
+            repositories as never,
+            {} as never,
+            git as never,
+        );
+        const outcome = await service.publish(project, options, false, true);
+        expect(outcome).toMatchObject({
+            status: 'failed',
+            reason: 'git-unavailable',
+            canRetry: true,
+        });
+        expect(git.exists).toHaveBeenCalledOnce();
+        expect(
+            repositories.withRepositoryCreationAccess,
+        ).not.toHaveBeenCalled();
+        if (outcome.status !== 'failed') throw new Error('Expected failure');
+        await service.retry(outcome.attemptId);
+        expect(git.exists).toHaveBeenLastCalledWith({ rescan: true });
+        expect(
+            repositories.withRepositoryCreationAccess,
+        ).toHaveBeenCalledOnce();
+    });
 
     it('returns a cautious repository-name availability result', async () => {
         const repositories = {
@@ -50,6 +85,7 @@ describe('ProjectPublicationService', () => {
         const service = new ProjectPublicationService(
             repositories as never,
             { pushMain: vi.fn() } as never,
+            git as never,
         );
 
         await expect(
@@ -72,6 +108,7 @@ describe('ProjectPublicationService', () => {
         const service = new ProjectPublicationService(
             repositories as never,
             gitPush as never,
+            git as never,
         );
 
         const failed = await service.publish(project, options, false, false);
@@ -138,6 +175,7 @@ describe('ProjectPublicationService', () => {
         const service = new ProjectPublicationService(
             repositories as never,
             gitPush as never,
+            git as never,
         );
 
         const failed = await service.publish(project, options, true, true);
@@ -150,6 +188,15 @@ describe('ProjectPublicationService', () => {
         });
         if (failed.status !== 'failed') throw new Error('Expected failure');
 
+        git.exists.mockResolvedValueOnce(false);
+        await expect(service.retry(failed.attemptId)).resolves.toMatchObject({
+            publication: {
+                reason: 'git-unavailable',
+                canEdit: false,
+                repository: { name: repository.name },
+            },
+        });
+        expect(repositories.withRepositoryPushAccess).not.toHaveBeenCalled();
         await expect(service.retry(failed.attemptId)).resolves.toMatchObject({
             publication: {
                 status: 'failed',
@@ -189,7 +236,11 @@ describe('ProjectPublicationService', () => {
     });
 
     it('discards only the selected failed attempt', async () => {
-        const service = new ProjectPublicationService({} as never, {} as never);
+        const service = new ProjectPublicationService(
+            {} as never,
+            {} as never,
+            git as never,
+        );
         const invalidOptions = { ...options, repositoryName: 'invalid/name' };
         const first = await service.publish(
             project,
@@ -219,7 +270,11 @@ describe('ProjectPublicationService', () => {
     });
 
     it('clears every failed attempt during shutdown', async () => {
-        const service = new ProjectPublicationService({} as never, {} as never);
+        const service = new ProjectPublicationService(
+            {} as never,
+            {} as never,
+            git as never,
+        );
         const invalidOptions = { ...options, repositoryName: 'invalid/name' };
         const first = await service.publish(
             project,
@@ -282,6 +337,7 @@ describe('ProjectPublicationService', () => {
         const service = new ProjectPublicationService(
             repositories as never,
             gitPush as never,
+            git as never,
         );
 
         const failed = await service.publish(project, options, false, true);
@@ -353,6 +409,7 @@ describe('ProjectPublicationService', () => {
         const service = new ProjectPublicationService(
             repositories as never,
             gitPush as never,
+            git as never,
         );
 
         const failed = await service.publish(project, options, false, true);
@@ -438,6 +495,7 @@ describe('ProjectPublicationService', () => {
         const service = new ProjectPublicationService(
             repositories as never,
             gitPush as never,
+            git as never,
         );
 
         const failed = await service.publish(project, options, false, true);
@@ -452,6 +510,17 @@ describe('ProjectPublicationService', () => {
             },
         });
         if (failed.status !== 'failed') throw new Error('Expected failure');
+
+        git.exists.mockResolvedValueOnce(false);
+        await expect(
+            service.retry(failed.attemptId, undefined, 'check-and-retry'),
+        ).resolves.toMatchObject({
+            publication: {
+                reason: 'git-unavailable',
+                recoveryAction: 'check-and-retry',
+            },
+        });
+        expect(recoverRepositoryCreation).not.toHaveBeenCalled();
 
         for (let check = 0; check < 2; check += 1) {
             await expect(
@@ -476,6 +545,20 @@ describe('ProjectPublicationService', () => {
                 recoveryAction: 'confirm-recovered-repository',
             },
         });
+        git.exists.mockResolvedValueOnce(false);
+        await expect(
+            service.retry(
+                failed.attemptId,
+                undefined,
+                'confirm-recovered-repository',
+            ),
+        ).resolves.toMatchObject({
+            publication: {
+                recoveryAction: 'confirm-recovered-repository',
+            },
+        });
+        expect(recoverRepositoryCreation).toHaveBeenCalledTimes(3);
+        expect(gitPush.pushMain).not.toHaveBeenCalled();
         await expect(
             service.retry(
                 failed.attemptId,
@@ -518,10 +601,10 @@ describe('ProjectPublicationService', () => {
             ),
         };
         const gitPush = {
-            checkRemoteEmpty: vi.fn(async () => ({
-                ok: true as const,
-                empty: true,
-            })),
+            checkRemoteEmpty: vi
+                .fn()
+                .mockResolvedValueOnce({ ok: false, reason: 'git-unavailable' })
+                .mockResolvedValue({ ok: true, empty: true }),
             pushMain: vi.fn(async () => ({
                 ok: true as const,
                 canonicalUrl: repository.cloneUrl,
@@ -530,10 +613,20 @@ describe('ProjectPublicationService', () => {
         const service = new ProjectPublicationService(
             repositories as never,
             gitPush as never,
+            git as never,
         );
         const failed = await service.publish(project, options, true, true);
         if (failed.status !== 'failed') throw new Error('Expected failure');
 
+        await expect(
+            service.retry(failed.attemptId, undefined, 'check-and-retry'),
+        ).resolves.toMatchObject({
+            publication: {
+                reason: 'git-unavailable',
+                recoveryAction: 'check-and-retry',
+            },
+        });
+        expect(gitPush.pushMain).not.toHaveBeenCalled();
         const checked = await service.retry(
             failed.attemptId,
             undefined,
@@ -557,7 +650,7 @@ describe('ProjectPublicationService', () => {
         ).resolves.toMatchObject({
             publication: { status: 'published' },
         });
-        expect(recoverRepositoryCreation).toHaveBeenCalledTimes(2);
+        expect(recoverRepositoryCreation).toHaveBeenCalledTimes(3);
         expect(gitPush.pushMain).toHaveBeenCalledWith(
             expect.objectContaining({
                 requiresGitLfsUpload: true,
@@ -587,6 +680,7 @@ describe('ProjectPublicationService', () => {
         const service = new ProjectPublicationService(
             repositories as never,
             gitPush as never,
+            git as never,
         );
         const failed = await service.publish(project, options, false, true);
         if (failed.status !== 'failed') throw new Error('Expected failure');
@@ -647,6 +741,7 @@ describe('ProjectPublicationService', () => {
         const service = new ProjectPublicationService(
             repositories as never,
             gitPush as never,
+            git as never,
         );
         const failed = await service.publish(project, options, false, true);
         if (failed.status !== 'failed') throw new Error('Expected failure');

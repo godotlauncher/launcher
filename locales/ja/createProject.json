@@ -108,7 +108,7 @@
         "successMessage": "{{owner}}/{{name}} をプライベートリポジトリとして作成し、プロジェクトをプッシュしました。",
         "recoveryTitle": "ローカルプロジェクトは安全です",
         "recoveryDialogTitle": "GitHub に公開できませんでした",
-        "recoverySafe": "プロジェクトはローカルに作成され、安全に保存されています。",
+        "recoverySafe": "プロジェクトがローカルに作成されました",
         "retry": "公開を再試行",
         "checkAndRetry": "確認して再試行",
         "useRepository": "このリポジトリを使用",
@@ -167,7 +167,6 @@
         },
         "initGit": "Gitリポジトリを初期化",
         "unavailableLabel": "利用できません",
-        "gitNotInstalled": "Gitがこのコンピュータにインストールされていません",
         "gitLfs": {
             "label": "Git LFSを使用",
             "description": "Godotドキュメントのファイルパターンを出発点として設定します。",

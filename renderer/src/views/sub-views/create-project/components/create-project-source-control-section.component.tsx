@@ -99,11 +99,19 @@ export const CreateProjectSourceControlSection: React.FC<
                         )}
                     </span>
                 </label>
-                {duplicate && <HelpTooltip help={t('duplicate.newGitHelp')} />}
+                {duplicate && gitAvailable && (
+                    <HelpTooltip help={t('duplicate.newGitHelp')} />
+                )}
                 {!gitAvailable && (
                     <CreateProjectUnavailableStatus
                         label={t('otherSettings.unavailableLabel')}
-                        help={t('otherSettings.gitNotInstalled')}
+                        help={
+                            duplicate
+                                ? `${t('projects:addProject.sources.gitUnavailable')} ${t('duplicate.newGitHelp')}`
+                                : t(
+                                      'projects:addProject.sources.gitUnavailable',
+                                  )
+                        }
                     />
                 )}
             </div>

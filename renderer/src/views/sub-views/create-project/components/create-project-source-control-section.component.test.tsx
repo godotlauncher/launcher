@@ -6,7 +6,8 @@ const labels: Record<string, string> = {
     'projects:editProject.sourceControl.title': 'Source Control',
     'otherSettings.initGit': 'Initialize Git Repository',
     'otherSettings.unavailableLabel': 'Unavailable',
-    'otherSettings.gitNotInstalled': 'Git is not installed',
+    'projects:addProject.sources.gitUnavailable':
+        'Git is unavailable. Check Settings > Tools.',
     'otherSettings.gitLfs.label': 'Use Git LFS',
     'otherSettings.gitLfs.description': 'Track common Godot assets.',
 };
@@ -56,7 +57,12 @@ describe('CreateProjectSourceControlSection', () => {
         );
 
         expect(html).toContain('Unavailable');
-        expect(html).toContain('aria-label="Git is not installed"');
-        expect(html).not.toContain('>Git is not installed<');
+        expect(html).toContain(
+            'aria-label="Unavailable. Git is unavailable. Check Settings &gt; Tools."',
+        );
+        expect(html).not.toContain('triangle-alert');
+        expect(html).not.toContain(
+            '>Git is unavailable. Check Settings &gt; Tools.<',
+        );
     });
 });

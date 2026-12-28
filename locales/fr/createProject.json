@@ -108,7 +108,7 @@
         "successMessage": "{{owner}}/{{name}} a été créé comme dépôt privé et le projet a été envoyé.",
         "recoveryTitle": "Le projet local est en sécurité",
         "recoveryDialogTitle": "Impossible de publier sur GitHub",
-        "recoverySafe": "Votre projet a été créé localement et est en sécurité.",
+        "recoverySafe": "Votre projet a été créé localement",
         "retry": "Réessayer la publication",
         "checkAndRetry": "Vérifier et réessayer",
         "useRepository": "Utiliser ce dépôt",
@@ -167,7 +167,6 @@
         },
         "initGit": "Initialiser le dépôt Git",
         "unavailableLabel": "Indisponible",
-        "gitNotInstalled": "Git n'est pas installé sur cet ordinateur",
         "gitLfs": {
             "label": "Utiliser Git LFS",
             "description": "Configurer comme point de départ les motifs de fichiers de la documentation Godot.",

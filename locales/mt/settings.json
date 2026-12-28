@@ -207,7 +207,10 @@
             "rescanTool": "Scanner mill-ġdid {{tool}}",
             "editTool": "Editja {{tool}}"
         },
+        "minimumVersion": "Godot Launcher jeħtieġ {{tool}} {{version}} jew verżjoni aktar reċenti.",
         "status": {
+            "outdated": "Aġġornament meħtieġ",
+            "unknown-version": "Verżjoni mhux magħrufa",
             "available": "Disponibbli",
             "missing": "Ma nstabx",
             "invalid": "Path mhux misjub",
@@ -248,6 +251,7 @@
             }
         },
         "git": {
+            "download": "Niżżel Git",
             "title": "Git",
             "description": "Git huwa sistema ta' kontroll tal-verżjoni distribwita għall-ġestjoni ta' tibdil tal-kodiċi u kollaborazzjoni.",
             "installed": "Installat:",

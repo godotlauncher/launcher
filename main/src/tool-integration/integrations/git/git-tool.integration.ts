@@ -8,6 +8,7 @@ import type {
 } from '../../tool-integration.types.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ToolProcessExecutor } from '../../tool-process.executor.js';
+import { GIT_VERSION_REQUIREMENT } from './git-requirements.util.js';
 import {
     GIT_TOOL_ID,
     GIT_TOOL_ORDER,
@@ -16,6 +17,7 @@ import {
 
 @Injectable({ tags: [TOOL_INTEGRATION_TAG] })
 export class GitToolIntegration implements ToolIntegration {
+    readonly versionRequirement = GIT_VERSION_REQUIREMENT;
     readonly metadata = {
         id: GIT_TOOL_ID,
         displayName: 'Git',

@@ -1,10 +1,12 @@
 import type { ToolIntegrationSummary } from '@shared/contracts';
 import {
     Database,
+    ExternalLink,
     GitBranch,
     Pencil,
     RotateCw,
     Terminal,
+    TriangleAlert,
     Wrench,
 } from 'lucide-react';
 import type React from 'react';
@@ -23,6 +25,7 @@ type ToolsSettingsPanelProps = {
     pendingToolId: string | null;
     actionErrors: Record<string, string | undefined>;
     onEdit: (tool: ToolIntegrationSummary) => void;
+    onDownloadGit: () => void;
     onRescan: (tool: ToolIntegrationSummary) => Promise<boolean>;
 };
 
@@ -39,6 +42,7 @@ export const ToolsSettingsPanel: React.FC<ToolsSettingsPanelProps> = ({
     pendingToolId,
     actionErrors,
     onEdit,
+    onDownloadGit,
     onRescan,
 }) => (
     <SettingsPanelSection active={active}>
@@ -73,6 +77,9 @@ export const ToolsSettingsPanel: React.FC<ToolsSettingsPanelProps> = ({
                                 : Wrench;
                     const pending = pendingToolId === tool.id;
                     const available = tool.status === 'available';
+                    const unsupported =
+                        tool.status === 'outdated' ||
+                        tool.status === 'unknown-version';
                     const statusKey = `tools.status.${
                         tool.status === 'unchecked' ? 'unknown' : tool.status
                     }`;
@@ -102,7 +109,9 @@ export const ToolsSettingsPanel: React.FC<ToolsSettingsPanelProps> = ({
                                             tone={
                                                 available
                                                     ? 'success'
-                                                    : 'neutral'
+                                                    : unsupported
+                                                      ? 'warning'
+                                                      : 'neutral'
                                             }
                                         >
                                             {t(statusKey)}
@@ -187,9 +196,38 @@ export const ToolsSettingsPanel: React.FC<ToolsSettingsPanelProps> = ({
                                     </Tooltip>
                                 </div>
                             </div>
+                            {unsupported && tool.minimumVersion && (
+                                <div className="col-span-2 grid grid-cols-subgrid">
+                                    <TriangleAlert
+                                        className="mt-1 size-4 justify-self-center text-warning-content dark:text-warning"
+                                        aria-hidden="true"
+                                    />
+                                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                                        <span role="status">
+                                            {t('tools.minimumVersion', {
+                                                tool: tool.displayName,
+                                                version: tool.minimumVersion,
+                                            })}
+                                        </span>
+                                        {tool.id === 'git' && (
+                                            <button
+                                                className="link inline-flex items-center gap-1 font-semibold text-warning-content underline-offset-2 dark:text-warning"
+                                                type="button"
+                                                onClick={onDownloadGit}
+                                            >
+                                                {t('tools.git.download')}
+                                                <ExternalLink
+                                                    size={14}
+                                                    aria-hidden="true"
+                                                />
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
                             {actionErrors[tool.id] && (
                                 <p
-                                    className="col-start-2 text-error"
+                                    className="col-start-2 text-error-content dark:text-error"
                                     role="alert"
                                 >
                                     {actionErrors[tool.id]}

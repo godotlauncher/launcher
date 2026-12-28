@@ -360,6 +360,9 @@ export class ProjectRemoteImportService implements OnModuleDestroy {
             jobId,
         });
         try {
+            if (!(await this.git.exists())) {
+                return { ok: false, jobId, reason: 'git-unavailable' };
+            }
             await fs.mkdir(supportPath, { mode: 0o700 });
             this.publish(job, 'validating-submodules', true);
             const result = await this.submodules.initialise({

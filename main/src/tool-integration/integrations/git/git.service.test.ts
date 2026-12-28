@@ -21,7 +21,9 @@ const createExecutionSession = vi.fn(
         (request: ToolExecutionRequest) =>
             execute('git', request),
 );
+const isAvailable = vi.fn();
 const toolIntegrationService = {
+    isAvailable,
     execute,
     createExecutionSession,
 } as unknown as ToolIntegrationService;
@@ -76,15 +78,16 @@ describe('GitService', () => {
         });
     });
 
-    it('reports Git availability from the validated command result', async () => {
+    it('checks availability without launching a second version command', async () => {
+        isAvailable
+            .mockResolvedValueOnce(true)
+            .mockResolvedValueOnce(false)
+            .mockRejectedValueOnce(new Error('Cannot save installation'));
         await expect(service.exists()).resolves.toBe(true);
-        expect(execute).toHaveBeenCalledWith('git', {
-            args: ['--version'],
-            cwd: undefined,
-        });
-
-        execute.mockResolvedValueOnce(failure());
+        expect(isAvailable).toHaveBeenCalledWith('git');
         await expect(service.exists()).resolves.toBe(false);
+        await expect(service.exists()).resolves.toBe(false);
+        expect(execute).not.toHaveBeenCalled();
     });
 
     it('reads a token-free origin with one repository-local command', async () => {

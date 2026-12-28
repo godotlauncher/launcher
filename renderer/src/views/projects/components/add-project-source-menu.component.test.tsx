@@ -3,6 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { AddProjectSourceMenu } from './add-project-source-menu.component';
 
+vi.mock('react-i18next', () => ({
+    Trans: ({ i18nKey }: { i18nKey: string }) => i18nKey,
+}));
+
 vi.mock('../../../components/ui/action-menu.component', () => ({
     ActionMenu: ({
         open,
@@ -58,6 +62,7 @@ describe('AddProjectSourceMenu', () => {
                 onGodotProjectManager={vi.fn()}
                 onPublicGit={vi.fn()}
                 onGitHub={vi.fn()}
+                onOpenTools={vi.fn()}
             />,
         );
 
@@ -70,7 +75,9 @@ describe('AddProjectSourceMenu', () => {
         );
         expect(html).toContain('addProject.sources.publicGit');
         expect(html).toContain('addProject.sources.github');
-        expect(html).toContain('addProject.sources.gitUnavailable');
+        expect(
+            html.match(/addProject.remote.errors.gitUnavailable/g),
+        ).toHaveLength(1);
         expect(html.match(/disabled=""/g)).toHaveLength(2);
     });
 
@@ -86,11 +93,12 @@ describe('AddProjectSourceMenu', () => {
                 onGodotProjectManager={vi.fn()}
                 onPublicGit={vi.fn()}
                 onGitHub={vi.fn()}
+                onOpenTools={vi.fn()}
             />,
         );
 
         expect(html).not.toContain('disabled=""');
-        expect(html).not.toContain('addProject.sources.gitUnavailable');
+        expect(html).not.toContain('addProject.remote.errors.gitUnavailable');
     });
 
     it('keeps remote choices unavailable while checking Git', () => {
@@ -105,12 +113,13 @@ describe('AddProjectSourceMenu', () => {
                 onGodotProjectManager={vi.fn()}
                 onPublicGit={vi.fn()}
                 onGitHub={vi.fn()}
+                onOpenTools={vi.fn()}
             />,
         );
 
         expect(html).toContain('addProject.sources.publicGit');
         expect(html).toContain('addProject.sources.github');
-        expect(html).not.toContain('addProject.sources.checkingGit');
+        expect(html).not.toContain('addProject.remote.errors.gitUnavailable');
         expect(html.match(/disabled=""/g)).toHaveLength(2);
     });
 });

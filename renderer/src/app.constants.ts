@@ -17,6 +17,9 @@ export const LAUNCHER_GITHUB_PROPOSALS_URL =
     'https://github.com/godotlauncher/launcher/issues';
 export const GITHUB_STATUS_URL = 'https://www.githubstatus.com/';
 
+// GIT
+export const GIT_DOWNLOAD_URL = 'https://git-scm.com/install/';
+
 // GODOT
 export const GODOT_PAGE_URL = 'https://godotengine.org';
 export const GODOT_DOCS_URL = 'https://docs.godotengine.org';

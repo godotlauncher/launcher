@@ -207,7 +207,10 @@
             "rescanTool": "{{tool}} を再スキャンします",
             "editTool": "{{tool}}を編集"
         },
+        "minimumVersion": "Godot Launcher には {{tool}} {{version}} 以降が必要です。",
         "status": {
+            "outdated": "更新が必要です",
+            "unknown-version": "認識できないバージョン",
             "available": "利用可能",
             "missing": "見つかりません",
             "invalid": "パスが見つかりません",
@@ -248,6 +251,7 @@
             }
         },
         "git": {
+            "download": "Git をダウンロード",
             "title": "Git",
             "description": "Gitは、コードの変更管理とコラボレーションのための分散型バージョン管理システムです。",
             "installed": "インストール済み：",

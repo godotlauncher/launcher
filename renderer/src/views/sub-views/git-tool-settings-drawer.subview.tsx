@@ -33,7 +33,10 @@ type GitToolSettingsDrawerProps = {
 
 type SaveTarget = 'global' | 'preset' | null;
 
-/** Focused Git installation and identity settings drawer. */
+/**
+ * Focused Git installation and identity settings drawer.
+ * @param props - Git summary, drawer state and rescan action.
+ */
 export const GitToolSettingsDrawer: React.FC<GitToolSettingsDrawerProps> = ({
     tool,
     open,
@@ -46,6 +49,7 @@ export const GitToolSettingsDrawer: React.FC<GitToolSettingsDrawerProps> = ({
         saveGlobalIdentity,
         saveProjectIdentityPreset,
     } = useGit();
+    const available = tool?.status === 'available';
     const [settings, setSettings] = useState<GitIdentitySettings | null>(null);
     const [form, setForm] = useState<GitIdentitySettingsForm | null>(null);
     const [loading, setLoading] = useState(false);
@@ -74,7 +78,18 @@ export const GitToolSettingsDrawer: React.FC<GitToolSettingsDrawerProps> = ({
                 const loaded = await getIdentitySettings();
                 if (!disposed) {
                     setSettings(loaded);
-                    setForm(createGitIdentitySettingsForm(loaded));
+                    setForm((current) => {
+                        if (!current)
+                            return createGitIdentitySettingsForm(loaded);
+                        // A rescan can restore global Git access while the
+                        // independent project preset has unsaved edits.
+                        return available
+                            ? {
+                                  ...current,
+                                  globalIdentity: loaded.globalIdentity,
+                              }
+                            : current;
+                    });
                 }
             } catch {
                 logger.error('Failed to load Git identity settings');
@@ -92,7 +107,7 @@ export const GitToolSettingsDrawer: React.FC<GitToolSettingsDrawerProps> = ({
         return () => {
             disposed = true;
         };
-    }, [getIdentitySettings, open, tool?.id]);
+    }, [available, getIdentitySettings, open, tool?.id]);
 
     const updateGlobalForm = (update: Partial<GitIdentityForm>) => {
         setForm((current) =>
@@ -224,7 +239,8 @@ export const GitToolSettingsDrawer: React.FC<GitToolSettingsDrawerProps> = ({
         }
     };
 
-    const available = tool?.status === 'available';
+    const unsupported =
+        tool?.status === 'outdated' || tool?.status === 'unknown-version';
     const disabled = loading || Boolean(saveTarget);
     const statusKey = tool
         ? `tools.status.${tool.status === 'unchecked' ? 'unknown' : tool.status}`
@@ -288,7 +304,13 @@ export const GitToolSettingsDrawer: React.FC<GitToolSettingsDrawerProps> = ({
                                 {tool?.version || t('tools.status.unknown')}
                             </span>
                             <StatusBadge
-                                tone={available ? 'success' : 'neutral'}
+                                tone={
+                                    available
+                                        ? 'success'
+                                        : unsupported
+                                          ? 'warning'
+                                          : 'neutral'
+                                }
                             >
                                 {t(statusKey)}
                             </StatusBadge>
@@ -334,8 +356,15 @@ export const GitToolSettingsDrawer: React.FC<GitToolSettingsDrawerProps> = ({
                                 </p>
                             </div>
                             {!available && (
-                                <p className="text-warning">
-                                    {t('tools.git.identity.global.unavailable')}
+                                <p className="text-[color:var(--color-warning-readable)]">
+                                    {unsupported
+                                        ? t('tools.minimumVersion', {
+                                              tool: tool.displayName,
+                                              version: tool.minimumVersion,
+                                          })
+                                        : t(
+                                              'tools.git.identity.global.unavailable',
+                                          )}
                                 </p>
                             )}
                             {globalError && (

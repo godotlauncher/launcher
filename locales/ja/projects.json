@@ -176,7 +176,7 @@
             "publicGit": "パブリック Git リポジトリのクローンを作成する",
             "github": "GitHub から",
             "checkingGit": "Git の可用性を確認しています...",
-            "gitUnavailable": "Git は使用できません。 [設定] > [ツール] で設定します。"
+            "gitUnavailable": "Git は使用できません。設定 > ツール を確認してください。"
         },
         "remote": {
             "gitIdentity": {
@@ -314,7 +314,7 @@
             "errors": {
                 "invalidSource": "リポジトリ ソースは有効ではなくなりました。",
                 "alreadyRunning": "別のリモート プロジェクトのインポートがすでに実行されています。",
-                "gitUnavailable": "Git は使用できません。 [設定] > [ツール] で設定します。",
+                "gitUnavailable": "Git は使用できません。<tools>Git の設定を確認</tools>",
                 "connectionRequired": "使用可能なリポジトリ接続が必要です。",
                 "repositoryUnavailable": "選択したリポジトリは使用できなくなりました。",
                 "temporarilyUnavailable": "リポジトリ プロバイダーまたはネットワークが一時的に利用できなくなりました。",
@@ -532,7 +532,7 @@
             "identityRequired": "名前とメールアドレスの両方を入力します。",
             "identityLoadFailed": "Git ID をロードできませんでした。",
             "identityUnavailable": "利用不可",
-            "identityUnavailableHelp": "Git をインストールするか、[設定] > [ツール] > [Git] で再スキャンして、この ID を表示および更新します。",
+            "identityUnavailableHelp": "この ID を表示または編集するには、<tools>Git の設定を確認してください</tools>。",
             "updateFailed": "Git ID を更新できませんでした。",
             "updateNotAllowed": "このプロジェクトの Git ID を更新できません。",
             "parentRepositoryReadOnly": "このプロジェクトは、{{root}} の親リポジトリを使用します。ここではその ID は読み取り専用です。",
@@ -563,7 +563,7 @@
                 "remove": "変数 {{position}} を削除",
                 "invalidName": "英字またはアンダースコアで始まる、重複しない名前を入力してください。2文字目以降は数字も使えます。",
                 "invalidValue": "プラットフォームの制限内で、1行の値を入力してください。",
-                "invalid": "環境変数とプロジェクトの起動設定を確認してください。"
+                "invalid": "設定 > 環境変数 と プロジェクト設定 > 環境変数 で変数を確認してください。"
             },
             "arguments": {
                 "title": "Godot の追加引数",
@@ -828,5 +828,12 @@
         "diagnosticTitle": "Godot がエラーを報告しました",
         "diagnosticWarning": "プロジェクトはまだ実行中の可能性があります。Godot は一部のエラーから自動的に回復できます。Godot でプロジェクトを開いて確認してください。",
         "runtimeFailureTitle": "プロジェクトが予期せず停止しました"
+    },
+    "settingsGuidance": {
+        "terminalDisabled": "ターミナルは無効です。<terminal>ターミナルの設定を開く</terminal>",
+        "terminalUnavailable": "選択したターミナルは使用できません。<terminal>ターミナルの設定を開く</terminal>",
+        "gitLfsUnavailable": "Git LFS は使用できません。<tools>Git LFS の設定を確認</tools>",
+        "launchArguments": "起動引数が無効です。<launchArguments>プロジェクト設定を確認</launchArguments>",
+        "environment": "環境変数が無効です。<editorEnvironment>ランチャーの既定値</editorEnvironment>または<environment>プロジェクトの上書き設定</environment>を確認してください。"
     }
 }

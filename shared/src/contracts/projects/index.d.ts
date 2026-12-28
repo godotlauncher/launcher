@@ -153,6 +153,7 @@ export type CheckCreateProjectRepositoryNameAvailabilityResult =
       };
 
 export type ProjectPublicationFailureReason =
+    | 'git-unavailable'
     | 'connection-required'
     | 'permission-update-required'
     | 'secure-storage-unavailable'

@@ -108,7 +108,7 @@
         "successMessage": "{{owner}}/{{name}} wurde als privates Repository erstellt und das Projekt wurde übertragen.",
         "recoveryTitle": "Das lokale Projekt ist sicher",
         "recoveryDialogTitle": "Veröffentlichung auf GitHub fehlgeschlagen",
-        "recoverySafe": "Ihr Projekt wurde lokal erstellt und ist sicher.",
+        "recoverySafe": "Ihr Projekt wurde lokal erstellt",
         "retry": "Veröffentlichung erneut versuchen",
         "checkAndRetry": "Prüfen und erneut versuchen",
         "useRepository": "Dieses Repository verwenden",
@@ -167,7 +167,6 @@
         },
         "initGit": "Git-Repository initialisieren",
         "unavailableLabel": "Nicht verfügbar",
-        "gitNotInstalled": "Git ist auf diesem Computer nicht installiert",
         "gitLfs": {
             "label": "Git LFS verwenden",
             "description": "Die Dateimuster aus der Godot-Dokumentation als Ausgangspunkt konfigurieren.",

@@ -664,6 +664,7 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                             )}
                             {activeTab === 'sourceControl' && project && (
                                 <ProjectSettingsSourceControlSection
+                                    onNavigate={requestClose}
                                     t={t}
                                     project={project}
                                     withGit={sourceControl.withGit}

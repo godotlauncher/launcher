@@ -108,7 +108,7 @@
         "successMessage": "已將 {{owner}}/{{name}} 建立為私人儲存庫並推送專案。",
         "recoveryTitle": "本機專案是安全的",
         "recoveryDialogTitle": "無法發佈到 GitHub",
-        "recoverySafe": "您的專案已在本機建立並安全保存。",
+        "recoverySafe": "您的專案已在本機建立",
         "retry": "重試發佈",
         "checkAndRetry": "檢查並重試",
         "useRepository": "使用此儲存庫",
@@ -167,7 +167,6 @@
         },
         "initGit": "初始化 Git 儲存庫",
         "unavailableLabel": "無法使用",
-        "gitNotInstalled": "此電腦未安裝 Git",
         "gitLfs": {
             "label": "使用 Git LFS",
             "description": "將 Godot 文件中的檔案模式設定為起點。",

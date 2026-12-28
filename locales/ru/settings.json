@@ -207,7 +207,10 @@
             "rescanTool": "Повторное сканирование {{tool}}",
             "editTool": "Редактировать {{tool}}"
         },
+        "minimumVersion": "Для Godot Launcher требуется {{tool}} версии {{version}} или новее.",
         "status": {
+            "outdated": "Требуется обновление",
+            "unknown-version": "Неизвестная версия",
             "available": "Доступно",
             "missing": "Не найдено",
             "invalid": "Путь не найден",
@@ -248,6 +251,7 @@
             }
         },
         "git": {
+            "download": "Скачать Git",
             "title": "Git",
             "description": "Git — это распределённая система контроля версий для управления изменениями кода и совместной работы.",
             "installed": "Установлен:",

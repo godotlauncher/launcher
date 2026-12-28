@@ -176,7 +176,7 @@
             "publicGit": "克隆公共 Git 存储库",
             "github": "来自 GitHub",
             "checkingGit": "检查 Git 可用性...",
-            "gitUnavailable": "Git 不可用。在“设置”>“工具”中配置它。"
+            "gitUnavailable": "Git 不可用。请检查设置 > 工具。"
         },
         "remote": {
             "gitIdentity": {
@@ -314,7 +314,7 @@
             "errors": {
                 "invalidSource": "存储库源不再有效。",
                 "alreadyRunning": "另一个远程项目导入已在运行。",
-                "gitUnavailable": "Git 不可用。在“设置”>“工具”中配置它。",
+                "gitUnavailable": "Git 不可用。<tools>检查 Git 设置</tools>",
                 "connectionRequired": "需要可用的存储库连接。",
                 "repositoryUnavailable": "所选存储库不再可用。",
                 "temporarilyUnavailable": "存储库提供商或网络暂时不可用。",
@@ -532,7 +532,7 @@
             "identityRequired": "输入姓名和电子邮件。",
             "identityLoadFailed": "无法加载 Git 身份。",
             "identityUnavailable": "不可用",
-            "identityUnavailableHelp": "安装 Git 或在“设置”>“工具”>“Git”中重新扫描它以查看和更新​​此身份。",
+            "identityUnavailableHelp": "请<tools>检查 Git 设置</tools>以查看或编辑此身份。",
             "updateFailed": "无法更新 Git 身份。",
             "updateNotAllowed": "无法更新此项目的 Git 身份。",
             "parentRepositoryReadOnly": "该项目使用 {{root}} 的父存储库。它的身份在这里是只读的。",
@@ -563,7 +563,7 @@
                 "remove": "移除变量 {{position}}",
                 "invalidName": "请输入以英文字母或下划线开头的唯一名称。后续字符可包含数字。",
                 "invalidValue": "请输入平台限制以内的单行值。",
-                "invalid": "请检查 环境变量和项目启动设置。"
+                "invalid": "请检查“设置 > 环境变量”和“项目设置 > 环境变量”中的变量。"
             },
             "arguments": {
                 "title": "额外的 Godot 参数",
@@ -828,5 +828,12 @@
         "diagnosticTitle": "Godot 报告了一个错误",
         "diagnosticWarning": "项目可能仍在运行。Godot 可以从某些错误中自动恢复。请在 Godot 中打开项目进行检查。",
         "runtimeFailureTitle": "项目意外停止"
+    },
+    "settingsGuidance": {
+        "terminalDisabled": "终端已禁用。<terminal>打开终端设置</terminal>",
+        "terminalUnavailable": "所选终端不可用。<terminal>打开终端设置</terminal>",
+        "gitLfsUnavailable": "Git LFS 不可用。<tools>检查 Git LFS 设置</tools>",
+        "launchArguments": "启动参数无效。<launchArguments>检查项目设置</launchArguments>",
+        "environment": "环境变量无效。请检查<editorEnvironment>启动器默认值</editorEnvironment>或<environment>项目覆盖值</environment>。"
     }
 }

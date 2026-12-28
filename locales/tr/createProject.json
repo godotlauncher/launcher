@@ -108,7 +108,7 @@
         "successMessage": "{{owner}}/{{name}} özel depo olarak oluşturuldu ve proje gönderildi.",
         "recoveryTitle": "Yerel proje güvende",
         "recoveryDialogTitle": "GitHub'da yayımlanamadı",
-        "recoverySafe": "Projeniz yerel olarak oluşturuldu ve güvende.",
+        "recoverySafe": "Projeniz yerel olarak oluşturuldu",
         "retry": "Yayımlamayı yeniden dene",
         "checkAndRetry": "Kontrol et ve yeniden dene",
         "useRepository": "Bu depoyu kullan",
@@ -167,7 +167,6 @@
         },
         "initGit": "Git Deposu Başlat",
         "unavailableLabel": "Kullanılamıyor",
-        "gitNotInstalled": "Git bu bilgisayarda yüklü değil",
         "gitLfs": {
             "label": "Git LFS kullan",
             "description": "Godot belgelerindeki dosya kalıplarını başlangıç noktası olarak yapılandır.",

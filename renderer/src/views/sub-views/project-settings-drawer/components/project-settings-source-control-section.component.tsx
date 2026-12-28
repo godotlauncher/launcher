@@ -4,6 +4,7 @@ import type {
 } from '@shared/contracts';
 import { CircleCheck, GitBranch } from 'lucide-react';
 import type React from 'react';
+import { SettingsGuidance } from '../../../../components/settings/settings-link.component';
 import { SettingsPanel } from '../../../../components/settings/settings-panel.component';
 import { ContentDivider } from '../../../../components/ui/content-divider.component';
 import { CopyButton } from '../../../../components/ui/copy-button.component';
@@ -28,6 +29,7 @@ type ProjectSettingsSourceControlSectionProps = {
     savingGitIdentity: boolean;
     gitIdentityError: string | undefined;
     gitUnavailable: boolean;
+    onNavigate: (navigate: () => void) => void;
     disabled: boolean;
     onInitializeGit: () => void;
     onEditGitIdentity: () => void;
@@ -62,6 +64,7 @@ export const ProjectSettingsSourceControlSection: React.FC<
     savingGitIdentity,
     gitIdentityError,
     gitUnavailable,
+    onNavigate,
     disabled,
     onInitializeGit,
     onEditGitIdentity,
@@ -92,8 +95,11 @@ export const ProjectSettingsSourceControlSection: React.FC<
                             : 'editProject.sourceControl.notConfigured',
                     )}
                     {!withGit && !loadingGitAvailability && !gitAvailable && (
-                        <span className="block text-warning">
-                            {t('createProject:otherSettings.gitNotInstalled')}
+                        <span className="block text-warning-content dark:text-warning">
+                            <SettingsGuidance
+                                i18nKey="addProject.remote.errors.gitUnavailable"
+                                onNavigate={onNavigate}
+                            />
                         </span>
                     )}
                 </>
@@ -283,9 +289,10 @@ export const ProjectSettingsSourceControlSection: React.FC<
                             {t('editProject.sourceControl.identityTitle')}
                         </h3>
                         <p className="break-words text-base-content/75">
-                            {t(
-                                'editProject.sourceControl.identityUnavailableHelp',
-                            )}
+                            <SettingsGuidance
+                                i18nKey="editProject.sourceControl.identityUnavailableHelp"
+                                onNavigate={onNavigate}
+                            />
                         </p>
                     </div>
                     <button

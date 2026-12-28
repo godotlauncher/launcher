@@ -1189,6 +1189,7 @@ export const RemoteProjectImportModal: React.FC<
             <RemoteProjectSubmodules
                 initialising={initialising}
                 failure={submoduleFailure}
+                onClose={close}
                 activities={submoduleActivities}
                 t={t}
             />
@@ -1390,6 +1391,7 @@ export const RemoteProjectImportModal: React.FC<
     } else {
         body = (
             <RemoteProjectImportFailure
+                onClose={close}
                 failure={importFailure}
                 clonePreservedPath={clonePreservedPath}
                 destinationDisplay={destinationDisplay}

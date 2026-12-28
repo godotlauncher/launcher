@@ -207,7 +207,10 @@
             "rescanTool": "Volver a escanear {{tool}}",
             "editTool": "Editar {{tool}}"
         },
+        "minimumVersion": "Godot Launcher requiere {{tool}} {{version}} o posterior.",
         "status": {
+            "outdated": "Actualización necesaria",
+            "unknown-version": "Versión no reconocida",
             "available": "Disponible",
             "missing": "No encontrado",
             "invalid": "Ruta no encontrada",
@@ -248,6 +251,7 @@
             }
         },
         "git": {
+            "download": "Descargar Git",
             "title": "Git",
             "description": "Git es un sistema de control de versiones distribuido para gestionar cambios en el código y colaboración.",
             "installed": "Instalado:",

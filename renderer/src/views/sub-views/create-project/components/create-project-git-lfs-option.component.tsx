@@ -66,6 +66,7 @@ export const CreateProjectGitLfsOption: React.FC<
             <CreateProjectUnavailableStatus
                 label={t('otherSettings.unavailableLabel')}
                 help={t('otherSettings.gitLfs.unavailable')}
+                placement="top"
             />
         )}
     </div>

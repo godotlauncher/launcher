@@ -7,6 +7,53 @@ import { GitPushService } from './git-push.service.js';
 const MAIN_SHA = 'a'.repeat(40);
 
 describe('GitPushService', () => {
+    it('keeps unavailable Git distinct from a changed repository during inspection', async () => {
+        const service = new GitPushService(
+            {} as never,
+            {} as never,
+            {
+                inspectRepository: vi.fn(async () => ({
+                    status: 'git-unavailable',
+                })),
+            } as never,
+        );
+        await expect(pushTestMain(service)).resolves.toEqual({
+            ok: false,
+            reason: 'git-unavailable',
+        });
+    });
+
+    it.each([
+        ['branch', 0],
+        ['ls-remote', 1],
+        ['push', 2],
+    ] as const)(
+        'preserves unavailable Git when the %s command is blocked',
+        async (command, networkChecks) => {
+            const unavailable = {
+                success: false,
+                reason: 'unavailable',
+                exitCode: null,
+            };
+            const execute =
+                command === 'branch'
+                    ? vi.fn().mockResolvedValue(unavailable)
+                    : createSuccessfulLocalGitExecution();
+            const stream = vi.fn(async (_tool, request) =>
+                request.args.includes(command)
+                    ? unavailable
+                    : { success: true, exitCode: 0 },
+            );
+            await expect(
+                pushTestMain(createPushService(execute, stream)),
+            ).resolves.toEqual({
+                ok: false,
+                reason: 'git-unavailable',
+            });
+            expect(stream).toHaveBeenCalledTimes(networkChecks);
+        },
+    );
+
     it('adds a token-free origin, pushes main, and verifies its upstream', async () => {
         let originAdded = false;
         let stagingAlternate: string | undefined;

@@ -5,6 +5,7 @@ import { Injectable } from '@mariodebono/di';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ToolIntegrationService } from '../../tool-integration.service.js';
 import type { ToolExecutionSession } from '../../tool-integration.types.js';
+import { isToolUnavailable } from '../../tool-requirement.util.js';
 import { GIT_LFS_TOOL_ID } from '../git-lfs/git-lfs-tool.constants.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { GitService } from './git.service.js';
@@ -114,9 +115,8 @@ export class GitPushService {
         if (!canonicalUrl) {
             return { ok: false, reason: 'origin-failed' };
         }
-        if (!(await this.isExactStandardRoot(request.projectPath))) {
-            return { ok: false, reason: 'local-repository-changed' };
-        }
+        const rootFailure = await this.checkStandardRoot(request.projectPath);
+        if (rootFailure) return { ok: false, reason: rootFailure };
 
         let execute: ToolExecutionSession;
         try {
@@ -124,9 +124,11 @@ export class GitPushService {
         } catch {
             return { ok: false, reason: 'git-unavailable' };
         }
-        if (!(await this.hasMainBranch(execute, request.projectPath))) {
-            return { ok: false, reason: 'local-repository-changed' };
-        }
+        const branchFailure = await this.checkMainBranch(
+            execute,
+            request.projectPath,
+        );
+        if (branchFailure) return { ok: false, reason: branchFailure };
         const expectedMainSha = await this.readMainCommit(
             execute,
             request.projectPath,
@@ -274,6 +276,9 @@ export class GitPushService {
                 },
             });
             if (!pushResult.success) {
+                if (isToolUnavailable(pushResult.reason)) {
+                    return { ok: false, reason: 'git-unavailable' };
+                }
                 if (classifyPushFailure(bufferedError) === 'stale-info') {
                     return { ok: false, reason: 'remote-not-empty' };
                 }
@@ -285,10 +290,14 @@ export class GitPushService {
             await pushCredentialSession.close().catch(() => undefined);
             pushCredentialSession = undefined;
 
+            const verificationFailure = await this.checkStandardRoot(
+                request.projectPath,
+            );
+            if (verificationFailure)
+                return { ok: false, reason: verificationFailure };
             if (
-                !(await this.isExactStandardRoot(request.projectPath)) ||
                 (await this.readMainCommit(execute, request.projectPath)) !==
-                    expectedMainSha
+                expectedMainSha
             ) {
                 return { ok: false, reason: 'local-repository-changed' };
             }
@@ -355,15 +364,18 @@ export class GitPushService {
      * Checks the exact ordinary repository boundary required for publishing.
      *
      * @param projectPath - Project directory to inspect.
-     * @returns Whether the directory is the standard repository root.
+     * @returns The reason to stop, or null for a standard repository root.
      */
-    private async isExactStandardRoot(projectPath: string): Promise<boolean> {
+    private async checkStandardRoot(
+        projectPath: string,
+    ): Promise<GitPushFailureReason | null> {
         const inspection = await this.git.inspectRepository(projectPath);
-        return (
-            inspection.status === 'inside-work-tree' &&
+        if (inspection.status === 'git-unavailable') return 'git-unavailable';
+        return inspection.status === 'inside-work-tree' &&
             inspection.isProjectRoot &&
             inspection.kind === 'standard'
-        );
+            ? null
+            : 'local-repository-changed';
     }
 
     /**
@@ -371,18 +383,22 @@ export class GitPushService {
      *
      * @param execute - Validated Git execution session.
      * @param projectPath - Exact project root.
-     * @returns Whether main is the current branch.
+     * @returns The reason to stop, or null when main is the current branch.
      */
-    private async hasMainBranch(
+    private async checkMainBranch(
         execute: ToolExecutionSession,
         projectPath: string,
-    ): Promise<boolean> {
+    ): Promise<GitPushFailureReason | null> {
         const result = await execute({
             args: ['branch', '--show-current'],
             cwd: projectPath,
             timeoutMs: GIT_LOCAL_COMMAND_TIMEOUT_MS,
         });
-        return result.success && trimLine(result.stdout) === 'main';
+        if (!result.success && isToolUnavailable(result.reason))
+            return 'git-unavailable';
+        return result.success && trimLine(result.stdout) === 'main'
+            ? null
+            : 'local-repository-changed';
     }
 
     /**
@@ -537,7 +553,9 @@ export class GitPushService {
         if (!result.success) {
             return {
                 ok: false,
-                reason: toGitPushFailureReason(bufferedError),
+                reason: isToolUnavailable(result.reason)
+                    ? 'git-unavailable'
+                    : toGitPushFailureReason(bufferedError),
             };
         }
         const refs = bufferedOutput

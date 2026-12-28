@@ -32,9 +32,9 @@
         "errors": {
             "missing-project": "Dan il-proġett m'għadux disponibbli.",
             "missing-directory": "Il-folder tal-proġett m'għadux disponibbli.",
-            "disabled": "It-terminal huwa diżattivat. Ippermettih f'Settings > Għodod > Terminal.",
+            "disabled": "It-terminal huwa diżattivat. Ippermettih f'Issettjar > Għodod > Terminal.",
             "invalid-configuration": "Is-settings tat-terminal issejvjati mhumiex kompatibbli ma' din il-verżjoni ta' Godot Launcher.",
-            "unavailable": "It-terminal magħżul ma nstabx. Agħżel wieħed f'Settings > Għodod > Terminal.",
+            "unavailable": "It-terminal magħżul ma nstabx. Agħżel wieħed f'Issettjar > Għodod > Terminal.",
             "unsupported-directory": "It-terminal magħżul ma jistax jiftaħ dan il-folder tal-proġett.",
             "launch-failed": "Godot Launcher ma setax jiftaħ it-terminal magħżul. Erġa' pprova jew agħżel ieħor."
         },
@@ -176,7 +176,7 @@
             "publicGit": "Iklonu repożitorju Git pubbliku",
             "github": "Minn GitHub",
             "checkingGit": "Niċċekkja d-disponibbiltà ta' Git...",
-            "gitUnavailable": "Git mhux disponibbli. Ikkonfiguraha f'Settings > Għodod."
+            "gitUnavailable": "Git mhux disponibbli. Iċċekkja Issettjar > Għodod."
         },
         "remote": {
             "gitIdentity": {
@@ -314,7 +314,7 @@
             "errors": {
                 "invalidSource": "Is-sors tar-repożitorju m'għadux validu.",
                 "alreadyRunning": "Importazzjoni oħra ta 'proġett remot diġà qed taħdem.",
-                "gitUnavailable": "Git mhux disponibbli. Ikkonfiguraha f'Settings > Għodod.",
+                "gitUnavailable": "Git mhux disponibbli. <tools>Iċċekkja s-settings ta’ Git</tools>",
                 "connectionRequired": "Konnessjoni ta' repożitorju li tista' tintuża hija meħtieġa.",
                 "repositoryUnavailable": "Ir-repożitorju magħżul m'għadux disponibbli.",
                 "temporarilyUnavailable": "Il-fornitur tar-repożitorju jew in-netwerk huwa temporanjament mhux disponibbli.",
@@ -532,7 +532,7 @@
             "identityRequired": "Daħħal kemm isem kif ukoll email.",
             "identityLoadFailed": "Ma setgħetx tagħbija l-identità Git.",
             "identityUnavailable": "Mhux disponibbli",
-            "identityUnavailableHelp": "Installa Git jew skanja mill-ġdid f'Settings > Għodda > Git biex tara u taġġorna din l-identità.",
+            "identityUnavailableHelp": "<tools>Iċċekkja s-settings ta’ Git</tools> biex tara jew tibdel din l-identità.",
             "updateFailed": "Ma setgħetx taġġorna l-identità Git.",
             "updateNotAllowed": "L-identità Git ma tistax tiġi aġġornata għal dan il-proġett.",
             "parentRepositoryReadOnly": "Dan il-proġett juża r-repożitorju ġenitur f'{{root}}. L-identità tagħha tinqara biss hawn.",
@@ -563,7 +563,7 @@
                 "remove": "Neħħi l-varjabbli {{position}}",
                 "invalidName": "Daħħal isem uniku li jibda b’ittra jew b’sottolinjar. Wara tista’ tuża wkoll in-numri.",
                 "invalidValue": "Daħħal valur fuq linja waħda li ma jaqbiżx il-limitu tal-pjattaforma.",
-                "invalid": "Iċċekkja l-varjabbli ta’ Godot u s-settings tal-ftuħ tal-proġett."
+                "invalid": "Iċċekkja l-varjabbli f'Issettjar > Varjabbli tal-ambjent u f'Settings tal-Proġett > Varjabbli tal-ambjent."
             },
             "arguments": {
                 "title": "Argumenti addizzjonali ta’ Godot",
@@ -828,5 +828,12 @@
         "diagnosticTitle": "Godot irrapporta żball",
         "diagnosticWarning": "Il-proġett jista' jkun għadu qed jaħdem. Godot jista' jirkupra minn xi żbalji awtomatikament. Iftaħ il-proġett f'Godot biex tiċċekkjah.",
         "runtimeFailureTitle": "Il-proġett waqaf bla mistenni"
+    },
+    "settingsGuidance": {
+        "terminalDisabled": "It-terminal huwa diżattivat. <terminal>Iftaħ is-settings tat-terminal</terminal>",
+        "terminalUnavailable": "It-terminal magħżul mhux disponibbli. <terminal>Iftaħ is-settings tat-terminal</terminal>",
+        "gitLfsUnavailable": "Git LFS mhux disponibbli. <tools>Iċċekkja s-settings ta’ Git LFS</tools>",
+        "launchArguments": "L-argumenti tal-ftuħ mhumiex validi. <launchArguments>Iċċekkja s-settings tal-proġett</launchArguments>",
+        "environment": "Il-varjabbli tal-ambjent mhumiex validi. <editorEnvironment>Iċċekkja l-valuri tal-launcher</editorEnvironment> jew <environment>dawk tal-proġett</environment>."
     }
 }

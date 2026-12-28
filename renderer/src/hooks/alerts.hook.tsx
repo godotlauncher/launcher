@@ -90,7 +90,7 @@ export const AlertsProvider: React.FC<PropsWithChildren> = ({ children }) => {
     };
 
     const closeAlert = () => {
-        setAlerts(alerts.slice(1));
+        setAlerts((current) => current.slice(1));
     };
 
     /**

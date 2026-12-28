@@ -176,7 +176,7 @@
             "publicGit": "Öffentliches Git-Repository klonen",
             "github": "Von GitHub",
             "checkingGit": "Git-Verfügbarkeit wird geprüft...",
-            "gitUnavailable": "Git ist nicht verfügbar. Konfigurieren Sie es unter Einstellungen > Tools."
+            "gitUnavailable": "Git ist nicht verfügbar. Prüfen Sie Einstellungen > Werkzeuge."
         },
         "remote": {
             "gitIdentity": {
@@ -314,7 +314,7 @@
             "errors": {
                 "invalidSource": "Die Repository-Quelle ist nicht mehr gültig.",
                 "alreadyRunning": "Ein anderer Remote-Projektimport wird bereits ausgeführt.",
-                "gitUnavailable": "Git ist nicht verfügbar. Konfigurieren Sie es unter Einstellungen > Tools.",
+                "gitUnavailable": "Git ist nicht verfügbar. <tools>Git-Einstellungen prüfen</tools>",
                 "connectionRequired": "Eine verwendbare Repository-Verbindung ist erforderlich.",
                 "repositoryUnavailable": "Das ausgewählte Repository ist nicht mehr verfügbar.",
                 "temporarilyUnavailable": "Der Repository-Anbieter oder das Netzwerk ist vorübergehend nicht verfügbar.",
@@ -532,7 +532,7 @@
             "identityRequired": "Geben Sie sowohl einen Namen als auch eine E-Mail-Adresse ein.",
             "identityLoadFailed": "Die Git-Identität konnte nicht geladen werden.",
             "identityUnavailable": "Nicht verfügbar",
-            "identityUnavailableHelp": "Installieren Sie Git oder scannen Sie es erneut unter Einstellungen > Tools > Git, um diese Identität anzuzeigen und zu aktualisieren.",
+            "identityUnavailableHelp": "<tools>Git-Einstellungen prüfen</tools>, um diese Identität anzuzeigen oder zu bearbeiten.",
             "updateFailed": "Die Git-Identität konnte nicht aktualisiert werden.",
             "updateNotAllowed": "Die Git-Identität kann für dieses Projekt nicht aktualisiert werden.",
             "parentRepositoryReadOnly": "Dieses Projekt verwendet das übergeordnete Repository unter {{root}}. Seine Identität ist hier schreibgeschützt.",
@@ -828,5 +828,12 @@
         "diagnosticTitle": "Godot hat einen Fehler gemeldet",
         "diagnosticWarning": "Das Projekt läuft möglicherweise noch. Godot kann sich von einigen Fehlern automatisch erholen. Öffne das Projekt in Godot, um es zu überprüfen.",
         "runtimeFailureTitle": "Projekt unerwartet beendet"
+    },
+    "settingsGuidance": {
+        "terminalDisabled": "Das Terminal ist deaktiviert. <terminal>Terminaleinstellungen öffnen</terminal>",
+        "terminalUnavailable": "Das ausgewählte Terminal ist nicht verfügbar. <terminal>Terminaleinstellungen öffnen</terminal>",
+        "gitLfsUnavailable": "Git LFS ist nicht verfügbar. <tools>Git-LFS-Einstellungen prüfen</tools>",
+        "launchArguments": "Ungültige Startargumente. <launchArguments>Projekteinstellungen prüfen</launchArguments>",
+        "environment": "Ungültige Umgebungsvariablen. <editorEnvironment>Launcher-Vorgaben prüfen</editorEnvironment> oder <environment>Projektwerte prüfen</environment>."
     }
 }

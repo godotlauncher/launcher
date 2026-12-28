@@ -3,7 +3,9 @@ import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GITHUB_STATUS_URL } from '../app.constants';
 import { useAppNavigation } from '../hooks/app-navigation.hook';
+import type { Translate } from '../i18n/translation.types';
 import { Dialog, type DialogTone } from './dialog.component';
+import { renderSettingsError } from './settings/settings-link.component';
 
 const GITHUB_STATUS_HOST = 'githubstatus.com';
 
@@ -18,10 +20,17 @@ interface AlertProps {
 function renderAlertLine(
     line: string,
     openExternalLink: (url: string) => Promise<void>,
+    t: Translate,
+    onOk: () => void,
 ): ReactNode {
     const linkIndex = line.indexOf(GITHUB_STATUS_HOST);
     if (linkIndex === -1) {
-        return line;
+        return renderSettingsError(line, t, {
+            onNavigate: (open) => {
+                onOk();
+                open();
+            },
+        });
     }
 
     return (
@@ -83,7 +92,12 @@ export const Alert: React.FC<AlertProps> = ({
                           .split('\n')
                           .map((line) => (
                               <p key={`alert-message-${line.substring(0, 10)}`}>
-                                  {renderAlertLine(line, openExternalLink)}
+                                  {renderAlertLine(
+                                      line,
+                                      openExternalLink,
+                                      t,
+                                      onOk,
+                                  )}
                               </p>
                           ))
                     : message}
