@@ -11,6 +11,7 @@ import type {
 import logger from 'electron-log';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import { GIT_DOWNLOAD_URL } from '../app.constants';
 import type { SettingsTab } from '../app.routes';
 import { GitHubConnectionDialog } from '../components/github-connection/github-connection-dialog.component';
 import { useAlerts } from '../hooks/alerts.hook';
@@ -424,7 +425,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     const downloadGit = async () => {
         setToolActionErrors((current) => ({ ...current, git: undefined }));
         try {
-            await openExternalLink('https://git-scm.com/downloads');
+            await openExternalLink(GIT_DOWNLOAD_URL);
         } catch {
             setToolActionErrors((current) => ({
                 ...current,
