@@ -27,7 +27,7 @@ type InstallEditorDrawerProps = {
 const catalogRefreshCooldownMs = 60_000;
 
 /**
- * Renders the editor catalogue with shared drawer typography and compact controls.
+ * Shows the editor catalogue and yields keyboard and backdrop handling to open dialogs.
  *
  * @param props - The controlled drawer state and its change action.
  * @returns The editor catalog drawer.
@@ -38,7 +38,7 @@ export const InstallEditorDrawer: React.FC<InstallEditorDrawerProps> = ({
 }) => {
     const { t } = useTranslation(['installEditor', 'common', 'menus']);
     const { preferences } = usePreferences();
-    const { addAlert } = useAlerts();
+    const { addAlert, hasOpenDialog } = useAlerts();
     const [show, setShow] = useState<InstallEditorShow>('latest');
     const [channel, setChannel] = useState<InstallEditorChannel>('stable');
     const [search, setSearch] = useState('');
@@ -202,6 +202,9 @@ export const InstallEditorDrawer: React.FC<InstallEditorDrawerProps> = ({
             width={700}
             testId="installEditorDrawer"
             ariaLabel={t('title')}
+            trapFocus={!hasOpenDialog}
+            closeOnEscape={!hasOpenDialog}
+            closeOnBackdrop={!hasOpenDialog}
         >
             <Drawer.Header className="items-start">
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-1">

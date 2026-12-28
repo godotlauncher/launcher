@@ -15,6 +15,7 @@ import {
 import type { DialogTone } from '../components/dialog.component';
 
 interface IAlert {
+    id: string;
     tone?: DialogTone;
     icon?: React.ReactNode;
     title: string;
@@ -60,7 +61,7 @@ const AlertsContext = React.createContext<AlertContext>({} as AlertContext);
 export const useAlerts = () => useContext(AlertsContext);
 
 /**
- * Shares application dialogs and whether they cover an underlying drawer.
+ * Queues alerts in arrival order and tells drawers when a dialog covers them.
  * @param props - Application content beneath the alert and confirmation surfaces.
  */
 export const AlertsProvider: React.FC<PropsWithChildren> = ({ children }) => {
@@ -74,7 +75,7 @@ export const AlertsProvider: React.FC<PropsWithChildren> = ({ children }) => {
     };
 
     /**
-     * Queues an alert with an optional semantic tone.
+     * Appends an alert to the latest queue, even when requests finish together.
      * @param title - Dialog heading.
      * @param message - Dialog body.
      * @param icon - Optional replacement for the tone icon.
@@ -86,7 +87,8 @@ export const AlertsProvider: React.FC<PropsWithChildren> = ({ children }) => {
         icon?: React.ReactNode,
         tone?: DialogTone,
     ) => {
-        setAlerts([...alerts, { title, message, icon, tone }]);
+        const entry = { id: crypto.randomUUID(), title, message, icon, tone };
+        setAlerts((current) => [...current, entry]);
     };
 
     const closeAlert = () => {
@@ -161,11 +163,13 @@ export const AlertsProvider: React.FC<PropsWithChildren> = ({ children }) => {
         return null;
     };
 
+    /** Give each alert its own focus and link feedback, even for identical messages. */
     const showAlerts = () => {
         if (alerts.length > 0) {
             const error = alerts[0];
             return (
                 <Alert
+                    key={error.id}
                     tone={error.tone}
                     title={error.title}
                     message={error.message}
