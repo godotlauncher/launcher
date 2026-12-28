@@ -3,6 +3,7 @@
         "label": "Notifiki",
         "dismiss": "Agħlaq in-notifika",
         "actionFailed": "L-azzjoni ma setgħetx titlesta. Erġa' pprova.",
+        "openLinkFailed": "Il-link ma setax jinfetaħ. Jekk jogħġbok erġa’ pprova.",
         "undo": "Ħassar l-aħħar azzjoni"
     },
     "buttons": {
@@ -78,7 +79,6 @@
                 "downloadManually": "Niżżel manwalment",
                 "skip": "Aqbeż din il-verżjoni",
                 "downloadProgress": "Progress tat-tniżżil",
-                "openFailed": "Il-link ma setax jinfetaħ. Jekk jogħġbok erġa’ pprova.",
                 "actionFailed": "L-azzjoni ma setgħetx titlesta. Jekk jogħġbok erġa’ pprova.",
                 "close": "Agħlaq il-pannell tal-aġġornament",
                 "later": "Aktar tard"

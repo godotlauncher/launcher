@@ -1,6 +1,7 @@
 import { Injectable } from '@mariodebono/di';
 import type { EditorCatalogProviderId } from '@shared/contracts';
 import logger from 'electron-log';
+import { GITHUB_API_ORIGIN } from '../app-integrations/providers/github/github-app-integration.constants.js';
 import {
     EDITOR_CATALOG_PAGE_LIMIT,
     EDITOR_CATALOG_PAGE_SIZE,
@@ -39,7 +40,7 @@ export class GithubEditorCatalogAdapter {
 
         for (let page = 1; page <= EDITOR_CATALOG_PAGE_LIMIT; page += 1) {
             const url = new URL(
-                `https://api.github.com/repos/${provider.owner}/${provider.repository}/releases`,
+                `${GITHUB_API_ORIGIN}/repos/${provider.owner}/${provider.repository}/releases`,
             );
             url.searchParams.set('page', String(page));
             url.searchParams.set('per_page', String(EDITOR_CATALOG_PAGE_SIZE));

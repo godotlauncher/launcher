@@ -3,6 +3,7 @@
         "label": "Benachrichtigungen",
         "dismiss": "Benachrichtigung schließen",
         "actionFailed": "Die Aktion konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
+        "openLinkFailed": "Der Link konnte nicht geöffnet werden. Bitte versuche es erneut.",
         "undo": "Rückgängig"
     },
     "buttons": {
@@ -78,7 +79,6 @@
                 "downloadManually": "Manuell herunterladen",
                 "skip": "Diese Version überspringen",
                 "downloadProgress": "Download-Fortschritt",
-                "openFailed": "Der Link konnte nicht geöffnet werden. Bitte versuche es erneut.",
                 "actionFailed": "Die Aktion konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
                 "close": "Update-Bereich schließen",
                 "later": "Später"

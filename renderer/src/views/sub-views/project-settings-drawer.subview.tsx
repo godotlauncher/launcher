@@ -13,6 +13,7 @@ import {
 import type React from 'react';
 import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ExternalLinkMessage } from '../../components/external-link-message.component';
 import { ProjectTagPopover } from '../../components/project-tags/project-tag-popover.component';
 import { CopyBadge } from '../../components/ui/copy-badge.component';
 import { Drawer } from '../../components/ui/drawer/drawer.component';
@@ -602,7 +603,11 @@ export const ProjectSettingsDrawer: React.FC<ProjectSettingsDrawerProps> = (
                                     className="alert alert-error alert-soft text-error-content dark:text-error"
                                     role="alert"
                                 >
-                                    {form.formError}
+                                    <span className="min-w-0 whitespace-pre-line wrap-anywhere">
+                                        <ExternalLinkMessage
+                                            message={form.formError}
+                                        />
+                                    </span>
                                 </div>
                             )}
                             {activeTab === 'project' && (

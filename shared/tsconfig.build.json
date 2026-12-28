@@ -13,5 +13,5 @@
         "tsBuildInfoFile": "../dist-electron/shared/.tsbuildinfo",
         "skipLibCheck": true
     },
-    "include": ["src/launch/**/*.ts", "src/contracts/**/*.d.ts"]
+    "include": ["src/app.constants.ts", "src/launch/**/*.ts", "src/contracts/**/*.d.ts"]
 }

@@ -3,6 +3,7 @@
         "label": "Notifiche",
         "dismiss": "Chiudi notifica",
         "actionFailed": "Impossibile completare l'azione. Riprova.",
+        "openLinkFailed": "Impossibile aprire il collegamento. Riprova.",
         "undo": "Annulla"
     },
     "buttons": {
@@ -78,7 +79,6 @@
                 "downloadManually": "Scarica manualmente",
                 "skip": "Salta questa versione",
                 "downloadProgress": "Avanzamento del download",
-                "openFailed": "Impossibile aprire il collegamento. Riprova.",
                 "actionFailed": "Impossibile completare l’azione. Riprova.",
                 "close": "Chiudi pannello aggiornamento",
                 "later": "Più tardi"

@@ -6,8 +6,11 @@ import type {
 } from '@shared/contracts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CodeEditorIntegrationService } from '../codeEditorIntegration/codeEditorIntegration.service.js';
+import { t } from '../i18n/index.js';
 import { assignProjectEditor } from './project-editor-assignment.util.js';
 import type { ProjectsStore } from './projects.store.js';
+
+vi.mock('../i18n/index.js', () => ({ t: vi.fn((key: string) => key) }));
 
 const fsMocks = vi.hoisted(() => ({
     existsSync: vi.fn(),
@@ -581,8 +584,9 @@ describe('setProjectEditor', () => {
         expect(writeProjectLauncherConfig).not.toHaveBeenCalled();
     });
 
-    it('should return error when trying to change to different major version', async () => {
-        mockNewRelease.version_number = 3.5;
+    it('includes the migration guide when rejecting a different major version', async () => {
+        mockNewRelease.version = '5.0-stable';
+        mockNewRelease.version_number = 5.0;
 
         const result = await setProjectEditor(
             mockProject,
@@ -591,7 +595,13 @@ describe('setProjectEditor', () => {
         );
 
         expect(result.success).toBe(false);
-        expect(result.error).toBeDefined();
+        expect(result.error).toBe(
+            'projects:changeEditor.errors.differentMajorVersion',
+        );
+        expect(t).toHaveBeenCalledWith(result.error, {
+            migrationGuideUrl:
+                'https://docs.godotengine.org/en/stable/tutorials/migrating/index.html',
+        });
     });
 
     it('passes mono true when switching from standard to .NET', async () => {

@@ -481,7 +481,7 @@
         "errors": {
             "projectNotFound": "Проект не найден",
             "invalidEditorVersion": "Неверная версия редактора",
-            "differentMajorVersion": "Нельзя использовать другую основную версию редактора\nДля защиты вашего проекта см. официальное руководство по миграции на https://godotengine.org"
+            "differentMajorVersion": "Нельзя использовать другую основную версию редактора\nДля защиты вашего проекта см. официальное руководство по миграции на {{migrationGuideUrl}}"
         }
     },
     "setCodeEditor": {

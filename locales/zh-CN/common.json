@@ -3,6 +3,7 @@
         "label": "通知",
         "dismiss": "关闭通知",
         "actionFailed": "无法完成操作。请重试。",
+        "openLinkFailed": "无法打开链接。请重试。",
         "undo": "撤销"
     },
     "buttons": {
@@ -78,7 +79,6 @@
                 "downloadManually": "手动下载",
                 "skip": "跳过此版本",
                 "downloadProgress": "下载进度",
-                "openFailed": "无法打开链接。请重试。",
                 "actionFailed": "无法完成操作。请重试。",
                 "close": "关闭更新面板",
                 "later": "稍后"

@@ -8,6 +8,7 @@ import type {
 } from '@shared/contracts';
 import { app } from 'electron';
 import logger from 'electron-log';
+import { GODOT_MIGRATION_GUIDE_URL } from '#shared/app.constants';
 import type { CodeEditorIntegrationService } from '../codeEditorIntegration/codeEditorIntegration.service.js';
 import { getUserPreferences } from '../commands/userPreferences.js';
 import { EDITOR_CONFIG_DIRNAME } from '../constants.js';
@@ -20,6 +21,13 @@ import {
 import { sanitiseProjectDirectoryName } from '../utils/projectDirectoryName.utils.js';
 import { writeProjectLauncherConfig } from '../utils/projectLauncherConfig.utils.js';
 import type { ProjectsStore } from './projects.store.js';
+
+/** Explains a major version mismatch for installed and catalogue editors. */
+export function getEditorMajorVersionError(): string {
+    return t('projects:changeEditor.errors.differentMajorVersion', {
+        migrationGuideUrl: GODOT_MIGRATION_GUIDE_URL,
+    });
+}
 
 /** Resolves the existing isolated editor directory or its name-based fallback.
  * @param project - Current registered project.
@@ -125,7 +133,7 @@ export async function assignProjectEditor(
         ) {
             failure = {
                 success: false,
-                error: t('projects:changeEditor.errors.differentMajorVersion'),
+                error: getEditorMajorVersionError(),
             };
             return currentProjects;
         }

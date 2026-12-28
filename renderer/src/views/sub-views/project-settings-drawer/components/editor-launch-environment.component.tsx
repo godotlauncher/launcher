@@ -8,6 +8,7 @@ import {
     readEditorEnvironment,
     readInheritedEditorEnvironment,
 } from '#launch/editor-launch-environment.util';
+import { DOTNET_ENVIRONMENT_REFERENCE_URL } from '../../../../app.constants';
 import { Switch } from '../../../../components/ui/switch.component';
 import { useAppNavigation } from '../../../../hooks/app-navigation.hook';
 import type { Translate } from '../../../../i18n/translation.types';
@@ -50,8 +51,6 @@ const dotnetNames = [
     'DOTNET_ROOT_ARM64',
     'DOTNET_ROOT_X64',
 ] as const;
-const dotnetReference =
-    'https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-environment-variables#dotnet_root-dotnet_rootx86-dotnet_root_x86-dotnet_root_x64';
 
 /** Edits editor environment variables and project inheritance.
  * @param props - The draft, platform, and optional inherited defaults.
@@ -126,7 +125,9 @@ export function EditorLaunchEnvironment({
                     type="button"
                     data-external-link=""
                     className="link inline-flex items-center gap-1 text-base-content/90 hover:text-base-content"
-                    onClick={() => void openExternalLink(dotnetReference)}
+                    onClick={() =>
+                        void openExternalLink(DOTNET_ENVIRONMENT_REFERENCE_URL)
+                    }
                 >
                     {t(`${label}.reference`)}
                     <ExternalLink size={13} aria-hidden="true" />

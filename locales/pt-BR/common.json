@@ -3,6 +3,7 @@
         "label": "Notificações",
         "dismiss": "Dispensar notificação",
         "actionFailed": "Não foi possível concluir a ação. Tente novamente.",
+        "openLinkFailed": "Não foi possível abrir o link. Tente novamente.",
         "undo": "Desfazer"
     },
     "buttons": {
@@ -78,7 +79,6 @@
                 "downloadManually": "Baixar manualmente",
                 "skip": "Ignorar esta versão",
                 "downloadProgress": "Progresso do download",
-                "openFailed": "Não foi possível abrir o link. Tente novamente.",
                 "actionFailed": "Não foi possível concluir a ação. Tente novamente.",
                 "close": "Fechar painel de atualização",
                 "later": "Mais tarde"

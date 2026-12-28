@@ -1,7 +1,7 @@
 import { ExternalLink } from 'lucide-react';
 import type { ChangeEvent } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { LAUNCHER_DOWNLOAD_URL } from '../../app.constants';
+import { LAUNCHER_DOWNLOAD_URL } from '#shared/app.constants';
 import { useApp } from '../../hooks/app.hook';
 import { usePreferences } from '../../hooks/preferences.hook';
 import { appBridge } from '../../renderer.bridge.ts';

@@ -481,7 +481,7 @@
         "errors": {
             "projectNotFound": "Proġett ma nstabx",
             "invalidEditorVersion": "Verżjoni tal-editur invalida",
-            "differentMajorVersion": "Ma tistax tuża verżjoni maġġuri differenti tal-editur\nBiex tipproteġi l-proġett tiegħek ara l-gwida uffiċjali tal-migrazzjoni fuq https://godotengine.org"
+            "differentMajorVersion": "Ma tistax tuża verżjoni maġġuri differenti tal-editur\nBiex tipproteġi l-proġett tiegħek ara l-gwida uffiċjali tal-migrazzjoni fuq {{migrationGuideUrl}}"
         }
     },
     "setCodeEditor": {

@@ -5,6 +5,7 @@ import { pipeline } from 'node:stream/promises';
 import type { ReadableStream } from 'node:stream/web';
 import type { AssetSummary, ReleaseSummary } from '@shared/contracts';
 import logger from 'electron-log';
+import { GITHUB_STATUS_HOST } from '#shared/app.constants';
 import { t } from '../i18n/index.js';
 import type { ReleaseAsset } from '../types/github.js';
 import {
@@ -232,7 +233,9 @@ function getDownloadHttpErrorMessage(
     }
 
     if (status >= 500 && status <= 599) {
-        return t('installEditor:errors.downloadServiceUnavailable');
+        return t('installEditor:errors.downloadServiceUnavailable', {
+            githubStatusHost: GITHUB_STATUS_HOST,
+        });
     }
 
     return t('installEditor:errors.downloadHttpError', {

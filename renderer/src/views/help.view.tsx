@@ -1,15 +1,14 @@
 import { ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { GODOT_DOCS_URL, LAUNCHER_PAGE_URL } from '#shared/app.constants';
 import {
     COMMUNITY_DISCORD_URL,
     COMMUNITY_PAGE_URL,
-    GODOT_DOCS_URL,
     GODOT_PAGE_URL,
     LAUNCHER_CONTRIBUTE_URL,
     LAUNCHER_DOCS_URL,
     LAUNCHER_GITHUB_ISSUES_URL,
-    LAUNCHER_GITHUB_PROPOSALS_URL,
-    LAUNCHER_PAGE_URL,
+    LAUNCHER_GITHUB_URL,
     LAUNCHER_THIRD_PARTY_RAW_URL,
 } from '../app.constants';
 import IconDiscord from '../assets/icons/discord-symbol-blurple.svg';
@@ -118,7 +117,7 @@ export const HelpVIew: React.FC = () => {
                                         <HelpLink
                                             onClick={() =>
                                                 openExternalLink(
-                                                    `https://github.com/godotlauncher/launcher/blob/v${appVersion}/CHANGELOG.md`,
+                                                    `${LAUNCHER_GITHUB_URL}/blob/v${appVersion}/CHANGELOG.md`,
                                                 )
                                             }
                                         >
@@ -215,7 +214,7 @@ export const HelpVIew: React.FC = () => {
                                 <HelpLink
                                     onClick={() =>
                                         openExternalLink(
-                                            LAUNCHER_GITHUB_PROPOSALS_URL,
+                                            LAUNCHER_GITHUB_ISSUES_URL,
                                         )
                                     }
                                 >

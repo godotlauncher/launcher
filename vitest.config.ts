@@ -7,6 +7,10 @@ export default defineConfig({
     resolve: {
         alias: [
             {
+                find: '#shared',
+                replacement: fileURLToPath(new URL('./shared/src', import.meta.url)),
+            },
+            {
                 find: '#launch',
                 replacement: fileURLToPath(new URL('./shared/src/launch', import.meta.url)),
             },

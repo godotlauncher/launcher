@@ -11,7 +11,7 @@ import { app, type BrowserWindow, type WebContents } from 'electron';
 import logger from 'electron-log';
 import electronUpdater, { type UpdateCheckResult } from 'electron-updater';
 import semver from 'semver';
-import { LAUNCHER_DOWNLOAD_URL } from './constants.js';
+import { LAUNCHER_DOWNLOAD_URL } from '#shared/app.constants';
 import { isTemplateExitBlocked } from './export-templates/template-exit-guard.util.js';
 import { getExternalProcessEnvironment } from './utils/child-process-environment.util.js';
 import { findExecutable } from './utils/platform.utils.js';

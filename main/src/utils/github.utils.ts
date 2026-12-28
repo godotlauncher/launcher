@@ -1,6 +1,7 @@
 /** biome-ignore-all lint/style/noNonNullAssertion: safer to use non-null assertion here */
 import type { PublishedReleases, ReleaseSummary } from '@shared/contracts';
 import logger from 'electron-log';
+import { GITHUB_API_ORIGIN } from '../app-integrations/providers/github/github-app-integration.constants.js';
 import type { Release } from '../types/github.js';
 import { createAssetSummary, sortReleases } from './releases.utils.js';
 
@@ -8,6 +9,8 @@ import { createAssetSummary, sortReleases } from './releases.utils.js';
  * Fetches a list of releases from the GitHub repository for Godot Engine.
  *
  * @param type - The type of releases to fetch. Can be 'RELEASES' for official releases or 'BUILDS' for build releases.
+ * @param since - Cutoff date for previously fetched releases.
+ * @param minVersion - Minimum Godot version to include.
  * @param fromPage - The page number to start fetching from. Defaults to 1.
  * @param perPage - The number of releases to fetch per page. Defaults to 100.
  * @returns A promise that resolves to an array of ReleaseSummary objects.
@@ -39,7 +42,7 @@ export async function getReleases(
     let iterations = 0;
 
     while (iterations++ < LOOP_LIMIT) {
-        const url = `https://api.github.com/repos/godotengine/${repo}/releases?page=${fromPage++}&per_page=${perPage}`;
+        const url = `${GITHUB_API_ORIGIN}/repos/godotengine/${repo}/releases?page=${fromPage++}&per_page=${perPage}`;
         logger.debug(`Fetching releases from ${url}`);
         const releases = await fetch(url);
 
