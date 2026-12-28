@@ -481,7 +481,7 @@
         "errors": {
             "projectNotFound": "未找到项目",
             "invalidEditorVersion": "无效的编辑器版本",
-            "differentMajorVersion": "无法使用不同主版本的编辑器\n为保护您的项目，请参阅官方迁移指南：https://godotengine.org"
+            "differentMajorVersion": "无法使用不同主版本的编辑器\n为保护您的项目，请参阅官方迁移指南：{{migrationGuideUrl}}"
         }
     },
     "setCodeEditor": {

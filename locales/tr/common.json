@@ -3,6 +3,7 @@
         "label": "Bildirimler",
         "dismiss": "Bildirimi kapat",
         "actionFailed": "İşlem tamamlanamadı. Lütfen tekrar deneyin.",
+        "openLinkFailed": "Bağlantı açılamadı. Lütfen tekrar deneyin.",
         "undo": "Geri al"
     },
     "buttons": {
@@ -78,7 +79,6 @@
                 "downloadManually": "Elle indir",
                 "skip": "Bu sürümü atla",
                 "downloadProgress": "İndirme ilerlemesi",
-                "openFailed": "Bağlantı açılamadı. Lütfen tekrar deneyin.",
                 "actionFailed": "İşlem tamamlanamadı. Lütfen tekrar deneyin.",
                 "close": "Güncelleme panelini kapat",
                 "later": "Daha sonra"

@@ -3,6 +3,7 @@
         "label": "Notifications",
         "dismiss": "Fermer la notification",
         "actionFailed": "Impossible de terminer l'action. Réessayez.",
+        "openLinkFailed": "Impossible d’ouvrir le lien. Veuillez réessayer.",
         "undo": "Annuler"
     },
     "buttons": {
@@ -78,7 +79,6 @@
                 "downloadManually": "Télécharger manuellement",
                 "skip": "Ignorer cette version",
                 "downloadProgress": "Progression du téléchargement",
-                "openFailed": "Impossible d’ouvrir le lien. Veuillez réessayer.",
                 "actionFailed": "L’action n’a pas pu être terminée. Veuillez réessayer.",
                 "close": "Fermer le panneau de mise à jour",
                 "later": "Plus tard"

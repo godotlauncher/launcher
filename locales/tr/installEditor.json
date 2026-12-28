@@ -55,7 +55,7 @@
         "downloadInterrupted": "İndirme kesildi. Godot indirme sunucusu meşgul olabilir veya bağlantı kapatılmış olabilir. Lütfen birkaç dakika sonra tekrar deneyin.",
         "downloadAssetNotFound": "Bu sürüm varlığı artık mevcut değil. Sürüm listesini yenileyin ve tekrar deneyin.",
         "downloadRateLimited": "GitHub indirme isteklerini geçici olarak sınırlıyor. Lütfen birkaç dakika sonra tekrar deneyin.",
-        "downloadServiceUnavailable": "GitHub indirme hizmeti geçici olarak kullanılamıyor. Lütfen birkaç dakika sonra tekrar deneyin. Güncellemeler için githubstatus.com adresini kontrol edin.",
+        "downloadServiceUnavailable": "GitHub indirme hizmeti geçici olarak kullanılamıyor. Lütfen birkaç dakika sonra tekrar deneyin. Güncellemeler için {{githubStatusHost}} adresini kontrol edin.",
         "downloadFailed": "İndirme başarısız oldu: {{error}}",
         "downloadFailedUnknown": "İndirme başarısız oldu. Lütfen birkaç dakika sonra tekrar deneyin.",
         "downloadHttpError": "Varlık indirilemedi: {{status}}",

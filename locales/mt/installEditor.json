@@ -55,7 +55,7 @@
         "downloadInterrupted": "It-tniżżil ġie interrott. Is-server tat-tniżżil ta' Godot jista' jkun okkupat jew il-konnessjoni ngħalqet. Erġa' pprova fi ftit minuti.",
         "downloadAssetNotFound": "Dan l-assett tar-rilaxx m'għadux disponibbli. Aġġorna l-lista tar-rilaxxi u erġa' pprova.",
         "downloadRateLimited": "GitHub qed jillimita temporanjament it-talbiet għat-tniżżil. Erġa' pprova fi ftit minuti.",
-        "downloadServiceUnavailable": "Is-servizz tat-tniżżil ta' GitHub mhuwiex disponibbli temporanjament. Erġa' pprova fi ftit minuti. Iċċekkja githubstatus.com għal aġġornamenti.",
+        "downloadServiceUnavailable": "Is-servizz tat-tniżżil ta' GitHub mhuwiex disponibbli temporanjament. Erġa' pprova fi ftit minuti. Iċċekkja {{githubStatusHost}} għal aġġornamenti.",
         "downloadFailed": "It-tniżżil falla: {{error}}",
         "downloadFailedUnknown": "It-tniżżil falla. Erġa' pprova fi ftit minuti.",
         "downloadHttpError": "Ma setax jitniżżel l-assett: {{status}}",

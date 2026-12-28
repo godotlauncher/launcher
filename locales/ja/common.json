@@ -3,6 +3,7 @@
         "label": "通知",
         "dismiss": "通知を閉じる",
         "actionFailed": "操作を完了できませんでした。もう一度お試しください。",
+        "openLinkFailed": "リンクを開けませんでした。もう一度お試しください。",
         "undo": "元に戻す"
     },
     "buttons": {
@@ -78,7 +79,6 @@
                 "downloadManually": "手動でダウンロード",
                 "skip": "このバージョンをスキップ",
                 "downloadProgress": "ダウンロードの進行状況",
-                "openFailed": "リンクを開けませんでした。もう一度お試しください。",
                 "actionFailed": "操作を完了できませんでした。もう一度お試しください。",
                 "close": "更新パネルを閉じる",
                 "later": "後で"

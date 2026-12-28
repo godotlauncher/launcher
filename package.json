@@ -18,6 +18,10 @@
     ],
     "type": "module",
     "imports": {
+        "#shared/*": {
+            "types": "./shared/src/*.ts",
+            "default": "./dist-electron/shared/*.js"
+        },
         "#launch/*": {
             "types": "./shared/src/launch/*.ts",
             "default": "./dist-electron/shared/launch/*.js"

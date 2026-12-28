@@ -1,6 +1,7 @@
+import { GODOT_DOCS_URL } from '../app.constants.js';
+
 /** Upstream reference for the supported autocomplete options and their values. */
-export const GODOT_COMMAND_LINE_REFERENCE =
-    'https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html#command-line-reference';
+export const GODOT_COMMAND_LINE_REFERENCE = `${GODOT_DOCS_URL}/en/stable/tutorials/editor/command_line_tutorial.html#command-line-reference`;
 
 type GodotLaunchOption = { description: string } & (
     | { value: 'none' | 'text' | 'index' | 'position' | 'size' }

@@ -24,7 +24,10 @@ import {
     getProjectDefinition,
 } from '../utils/godot.utils.js';
 import { writeProjectLauncherConfig } from '../utils/projectLauncherConfig.utils.js';
-import { assignProjectEditor } from './project-editor-assignment.util.js';
+import {
+    assignProjectEditor,
+    getEditorMajorVersionError,
+} from './project-editor-assignment.util.js';
 import { publishProjectUpdates } from './project-events.util.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ProjectsStore } from './projects.store.js';
@@ -188,9 +191,7 @@ export class ProjectEditorService {
             ) {
                 failure = {
                     success: false,
-                    error: t(
-                        'projects:changeEditor.errors.differentMajorVersion',
-                    ),
+                    error: getEditorMajorVersionError(),
                 };
                 return currentProjects;
             }

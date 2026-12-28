@@ -3,6 +3,7 @@
         "label": "Powiadomienia",
         "dismiss": "Zamknij powiadomienie",
         "actionFailed": "Nie udało się wykonać działania. Spróbuj ponownie.",
+        "openLinkFailed": "Nie udało się otworzyć linku. Spróbuj ponownie.",
         "undo": "Cofnij"
     },
     "buttons": {
@@ -78,7 +79,6 @@
                 "downloadManually": "Pobierz ręcznie",
                 "skip": "Pomiń tę wersję",
                 "downloadProgress": "Postęp pobierania",
-                "openFailed": "Nie udało się otworzyć linku. Spróbuj ponownie.",
                 "actionFailed": "Nie udało się wykonać działania. Spróbuj ponownie.",
                 "close": "Zamknij panel aktualizacji",
                 "later": "Później"

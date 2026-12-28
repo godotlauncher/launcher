@@ -8,9 +8,9 @@ export const COMPLETION_TICKET_PATTERN = /^[A-Za-z0-9_-]{38,8192}$/u;
 export const LOCAL_BROKER_COMPLETION_URL = `${LOCAL_BROKER_ORIGIN}/v1/oauth/github/complete`;
 export const PRODUCTION_BROKER_COMPLETION_URL = `${PRODUCTION_BROKER_ORIGIN}/v1/oauth/github/complete`;
 
-export const GITHUB_USER_URL = 'https://api.github.com/user';
-export const GITHUB_INSTALLATIONS_URL =
-    'https://api.github.com/user/installations';
+export const GITHUB_API_ORIGIN = 'https://api.github.com';
+export const GITHUB_USER_URL = `${GITHUB_API_ORIGIN}/user`;
+export const GITHUB_INSTALLATIONS_URL = `${GITHUB_USER_URL}/installations`;
 export const GITHUB_REQUEST_TIMEOUT_MS = 10_000;
 export const GITHUB_INSTALLATIONS_PER_PAGE = 100;
 export const MAX_INSTALLATION_PAGES = 10;

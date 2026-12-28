@@ -2,7 +2,7 @@ import type { AppUpdateMessage } from '@shared/contracts';
 import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LAUNCHER_DOWNLOAD_URL } from '../app.constants';
+import { LAUNCHER_DOWNLOAD_URL } from '#shared/app.constants';
 import { getAppUpdateMessage } from './app-update-message.util';
 import { getAppReleaseNotesUrl } from './app-update-url.util';
 
@@ -131,7 +131,7 @@ export function AppUpdateContent({
                     onClick={() =>
                         perform(
                             () => openUpdateUrl(notesUrl),
-                            'app.update.panel.openFailed',
+                            'notifications.openLinkFailed',
                             true,
                         )
                     }
@@ -189,7 +189,7 @@ export function AppUpdateContent({
                                         openUpdateUrl(
                                             update.url ?? LAUNCHER_DOWNLOAD_URL,
                                         ),
-                                    'app.update.panel.openFailed',
+                                    'notifications.openLinkFailed',
                                     true,
                                 )
                             }

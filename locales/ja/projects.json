@@ -481,7 +481,7 @@
         "errors": {
             "projectNotFound": "プロジェクトが見つかりません",
             "invalidEditorVersion": "無効なエディタバージョン",
-            "differentMajorVersion": "エディタの異なるメジャーバージョンは使用できません\nプロジェクトを保護するため、https://godotengine.org の公式移行ガイドを参照してください"
+            "differentMajorVersion": "エディタの異なるメジャーバージョンは使用できません\nプロジェクトを保護するため、{{migrationGuideUrl}} の公式移行ガイドを参照してください"
         }
     },
     "setCodeEditor": {

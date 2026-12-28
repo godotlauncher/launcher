@@ -4,6 +4,7 @@ import type {
     AppIntegrationProviderAccessTarget,
 } from '../../app-integration.types.js';
 import {
+    GITHUB_API_ORIGIN,
     GITHUB_INSTALLATION_PAGE_MAX_BYTES,
     GITHUB_INSTALLATIONS_PER_PAGE,
     GITHUB_INSTALLATIONS_URL,
@@ -185,7 +186,7 @@ export class GitHubApiClient {
     ): Promise<GitHubRepository> {
         let url = new URL(
             `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`,
-            'https://api.github.com',
+            GITHUB_API_ORIGIN,
         );
         for (let redirects = 0; ; redirects += 1) {
             const response = await githubRequest(
@@ -240,9 +241,9 @@ export class GitHubApiClient {
             ownerType === 'organization'
                 ? new URL(
                       `/orgs/${encodeURIComponent(owner)}/repos`,
-                      'https://api.github.com',
+                      GITHUB_API_ORIGIN,
                   )
-                : new URL('/user/repos', 'https://api.github.com');
+                : new URL('/user/repos', GITHUB_API_ORIGIN);
         const response = await githubRequest(
             url,
             accessToken,
@@ -296,7 +297,7 @@ export class GitHubApiClient {
     ): Promise<'available' | 'unavailable'> {
         const url = new URL(
             `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repositoryName)}`,
-            'https://api.github.com',
+            GITHUB_API_ORIGIN,
         );
         const response = await githubRequest(
             url,
@@ -330,7 +331,7 @@ export class GitHubApiClient {
     ): Promise<GitHubCreatedRepository | null> {
         const url = new URL(
             `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repositoryName)}`,
-            'https://api.github.com',
+            GITHUB_API_ORIGIN,
         );
         const response = await githubRequest(
             url,
@@ -403,25 +404,32 @@ async function githubRequest(
     }
 }
 
-/** Creates the first installation repository page URL. */
+/**
+ * Creates the first installation repository page URL.
+ * @param installationId - GitHub App installation whose repositories to list.
+ */
 function createRepositoryPageUrl(installationId: string): URL {
     if (!/^[1-9][0-9]{0,19}$/u.test(installationId)) {
         throw new Error('Invalid GitHub installation ID');
     }
     const url = new URL(
         `/user/installations/${installationId}/repositories`,
-        'https://api.github.com',
+        GITHUB_API_ORIGIN,
     );
     url.searchParams.set('per_page', String(GITHUB_REPOSITORIES_PER_PAGE));
     return url;
 }
 
-/** Validates a GitHub installation repository continuation URL. */
+/**
+ * Validates a GitHub installation repository continuation URL.
+ * @param value - Continuation URL from the previous page.
+ * @param installationId - Installation that must own the next page.
+ */
 function validateRepositoryPageUrl(value: string, installationId: string): URL {
     const url = new URL(value);
     const expectedPath = `/user/installations/${installationId}/repositories`;
     if (
-        url.origin !== 'https://api.github.com' ||
+        url.origin !== GITHUB_API_ORIGIN ||
         url.pathname !== expectedPath ||
         url.username ||
         url.password ||
@@ -469,14 +477,17 @@ function readNextRepositoryCursor(
     return next;
 }
 
-/** Validates a repository rename redirect inside the GitHub API. */
+/**
+ * Validates a repository rename redirect inside the GitHub API.
+ * @param value - Location header returned by GitHub.
+ */
 function validateRepositoryRedirect(value: string | null): URL {
     if (!value) {
         throw new Error('Missing GitHub repository redirect');
     }
-    const url = new URL(value, 'https://api.github.com');
+    const url = new URL(value, GITHUB_API_ORIGIN);
     if (
-        url.origin !== 'https://api.github.com' ||
+        url.origin !== GITHUB_API_ORIGIN ||
         !/^\/(?:repos\/[^/]+\/[^/]+|repositories\/[1-9][0-9]*)$/u.test(
             url.pathname,
         ) ||

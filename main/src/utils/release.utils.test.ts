@@ -83,7 +83,7 @@ vi.mock('../i18n/index.js', () => ({
             case 'installEditor:errors.downloadRateLimited':
                 return 'localized download rate limited';
             case 'installEditor:errors.downloadServiceUnavailable':
-                return 'localized download service unavailable';
+                return `localized download service unavailable: ${options?.githubStatusHost}`;
             case 'installEditor:errors.archiveIntegrityMismatch':
                 return 'localized archive integrity mismatch';
             case 'installEditor:errors.downloadHttpError':
@@ -507,7 +507,7 @@ suite('Releases Utils', () => {
         test.each([
             [404, 'localized download asset not found'],
             [429, 'localized download rate limited'],
-            [503, 'localized download service unavailable'],
+            [503, 'localized download service unavailable: githubstatus.com'],
         ])(
             'should map HTTP %i download failures to a useful message',
             async (status, expectedMessage) => {

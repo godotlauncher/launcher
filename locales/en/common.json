@@ -3,6 +3,7 @@
         "label": "Notifications",
         "dismiss": "Dismiss notification",
         "actionFailed": "The action could not be completed. Please try again.",
+        "openLinkFailed": "Could not open the link. Please try again.",
         "undo": "Undo"
     },
     "buttons": {
@@ -78,7 +79,6 @@
                 "downloadManually": "Download manually",
                 "skip": "Skip this version",
                 "downloadProgress": "Download progress",
-                "openFailed": "Could not open the link. Please try again.",
                 "actionFailed": "The action could not be completed. Please try again.",
                 "close": "Close update panel",
                 "later": "Later"

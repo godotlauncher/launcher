@@ -3,6 +3,7 @@
         "label": "Notificaciones",
         "dismiss": "Descartar notificación",
         "actionFailed": "No se pudo completar la acción. Inténtalo de nuevo.",
+        "openLinkFailed": "No se pudo abrir el enlace. Inténtalo de nuevo.",
         "undo": "Deshacer"
     },
     "buttons": {
@@ -78,7 +79,6 @@
                 "downloadManually": "Descargar manualmente",
                 "skip": "Omitir esta versión",
                 "downloadProgress": "Progreso de la descarga",
-                "openFailed": "No se pudo abrir el enlace. Inténtalo de nuevo.",
                 "actionFailed": "No se pudo completar la acción. Inténtalo de nuevo.",
                 "close": "Cerrar panel de actualización",
                 "later": "Más tarde"

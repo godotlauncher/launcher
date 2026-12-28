@@ -2,10 +2,7 @@ import type { AppUpdateMessage } from '@shared/contracts';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-    LAUNCHER_DOWNLOAD_URL,
-    LAUNCHER_RELEASE_NOTES_URL,
-} from '../app.constants';
+import { LAUNCHER_RELEASE_NOTES_URL } from '../app.constants';
 import { AppUpdateContent } from './app-update-content.component';
 
 const state = vi.hoisted(() => ({
@@ -51,7 +48,7 @@ vi.mock('react-i18next', () => ({
                 'app.update.panel.later': 'Later',
                 'app.update.panel.readReleaseNotes': 'Read release notes',
                 'app.update.panel.downloadProgress': 'Download progress',
-                'app.update.panel.openFailed':
+                'notifications.openLinkFailed':
                     'Could not open the link. Please try again.',
                 'app.update.panel.actionFailed':
                     'The action could not be completed. Please try again.',
@@ -235,7 +232,7 @@ describe('AppUpdateContent', () => {
             expect(renderToStaticMarkup(content)).toContain('rpm-ostree');
             await button(content, 'Download manually').props.onClick?.();
             expect(actions.openUpdateUrl).toHaveBeenCalledWith(
-                url ?? LAUNCHER_DOWNLOAD_URL,
+                url ?? 'https://godotlauncher.org/download/',
             );
             expect(actions.downloadAppUpdate).not.toHaveBeenCalled();
             expect(actions.installAndRelaunch).not.toHaveBeenCalled();

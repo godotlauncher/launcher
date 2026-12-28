@@ -481,7 +481,7 @@
         "errors": {
             "projectNotFound": "Proje bulunamadı",
             "invalidEditorVersion": "Geçersiz editör sürümü",
-            "differentMajorVersion": "Editörün farklı bir ana sürümü kullanılamaz\nProjenizi korumak için https://godotengine.org adresindeki resmi geçiş kılavuzuna bakın"
+            "differentMajorVersion": "Editörün farklı bir ana sürümü kullanılamaz\nProjenizi korumak için {{migrationGuideUrl}} adresindeki resmi geçiş kılavuzuna bakın"
         }
     },
     "setCodeEditor": {
