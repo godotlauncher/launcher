@@ -86,6 +86,68 @@ describe('ProjectRemoteImportService', () => {
         await fs.rm(parentDirectory, { recursive: true, force: true });
     });
 
+    it.each(['public-git-url', 'connected-repository'] as const)(
+        'blocks %s before touching the destination or contacting the source when Git is unavailable',
+        async (source) => {
+            git.exists.mockResolvedValueOnce(false);
+            const service = createService();
+            const destination = {
+                parentDirectory: path.join(parentDirectory, 'new'),
+                directoryName: 'game',
+            };
+            const request =
+                source === 'public-git-url'
+                    ? {
+                          ...destination,
+                          source,
+                          url: 'https://example.com/team/game.git',
+                      }
+                    : {
+                          ...destination,
+                          source,
+                          providerId: 'github',
+                          repositoryRef: 'repository-ref',
+                      };
+            await expect(
+                service.importRemoteProject(request),
+            ).resolves.toMatchObject({
+                ok: false,
+                reason: 'git-unavailable',
+            });
+            expect(publicSources.inspect).not.toHaveBeenCalled();
+            expect(
+                repositoryHosting.withRepositoryCloneAccess,
+            ).not.toHaveBeenCalled();
+            expect(clone.clone).not.toHaveBeenCalled();
+            expect(await fs.readdir(parentDirectory)).toEqual([]);
+        },
+    );
+
+    it('retains the clone if Git becomes unavailable before initialising submodules', async () => {
+        submodules.hasSubmodules.mockResolvedValueOnce(true);
+        const service = createService();
+        const result = await service.importRemoteProject({
+            source: 'connected-repository',
+            providerId: 'github',
+            repositoryRef: 'repository-ref',
+            parentDirectory,
+            directoryName: 'game',
+        });
+        if (!result.ok) throw new Error('Expected connected clone');
+        git.exists.mockResolvedValueOnce(false);
+        await expect(
+            service.initialiseRemoteProjectSubmodules(result.jobId),
+        ).resolves.toMatchObject({ ok: false, reason: 'git-unavailable' });
+        expect(submodules.initialise).not.toHaveBeenCalled();
+        submodules.initialise.mockResolvedValueOnce({
+            ok: true,
+            initialisedCount: 1,
+        });
+        await expect(
+            service.initialiseRemoteProjectSubmodules(result.jobId),
+        ).resolves.toMatchObject({ ok: true });
+    });
+
     it('clones a public source into an atomic final destination', async () => {
         const service = createService();
 

@@ -95,6 +95,7 @@ test('Missing Git LFS stays disabled with setup guidance', async () => {
     await expect(mainPage.getByRole('tooltip')).toHaveText(
         'Git LFS is not installed on this computer',
     );
+    await expect(mainPage.getByRole('tooltip')).toHaveAttribute('data-side', 'top');
 });
 
 test('Create Project submits only the main-owned Git LFS policy ID', async () => {

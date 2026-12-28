@@ -8,7 +8,7 @@ import {
     test,
 } from './support/electron.fixture';
 import { getMainWindow } from './splashscreen/getMainWindow';
-import { SAMPLE_PREFS, SAMPLE_PROJECTS } from './support/e2e-fixture-data';
+import { gitInstallation, SAMPLE_PREFS, SAMPLE_PROJECTS } from './support/e2e-fixture-data';
 import {
     createFixtureHome,
     prepareAppWithStubbedData,
@@ -16,6 +16,7 @@ import {
     stubCreateProjectPublicationTargets,
     stubCreateProjectRepositoryNameAvailability,
     stubGlobalGitIdentity,
+    stubToolIntegrations,
 } from './support/e2e-fixture-runtime';
 
 let app: ElectronApplication;
@@ -279,4 +280,15 @@ test('reveals the duplicate after dismissing GitHub publication success', async 
     await expect
         .poll(() => copy.evaluate((element) => element.getAnimations().length))
         .toBeGreaterThan(0);
+});
+
+test('can duplicate a project locally with outdated Git', async () => {
+    await prepare();
+    await stubToolIntegrations(app, [gitInstallation('git version 2.39.1.windows.1')]);
+    await openDuplicate();
+    await expect(page.getByRole('checkbox', { name: 'Create a new Git repository' })).toBeDisabled();
+    await expect(page.getByRole('checkbox', { name: 'Publish to a private GitHub repository' })).toBeHidden();
+    await expect(page.getByText('Update required', { exact: true })).toBeHidden();
+    await expect(page.getByTestId('btnCreateProject')).toBeEnabled();
+    await page.getByTestId('btnCloseCreateProject').click();
 });

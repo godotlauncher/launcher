@@ -207,7 +207,10 @@
             "rescanTool": "重新掃描 {{tool}}",
             "editTool": "編輯{{tool}}"
         },
+        "minimumVersion": "Godot Launcher 需要 {{tool}} {{version}} 或更新版本。",
         "status": {
+            "outdated": "需要更新",
+            "unknown-version": "無法辨識版本",
             "available": "可用",
             "missing": "未找到",
             "invalid": "找不到路徑",
@@ -248,6 +251,7 @@
             }
         },
         "git": {
+            "download": "下載 Git",
             "title": "Git",
             "description": "Git 是分散式版本控制系統，用於管理程式碼變更與協作。",
             "installed": "已安裝：",

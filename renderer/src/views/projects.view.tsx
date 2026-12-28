@@ -83,7 +83,10 @@ import {
     getGitAvailability,
 } from './projects/remote-project-import.model';
 import { CreateProjectDrawer } from './sub-views/create-project-drawer.subview';
-import type { ProjectSettingsDrawerHandle } from './sub-views/project-settings-drawer/project-settings.types';
+import type {
+    ProjectSettingsDrawerHandle,
+    ProjectSettingsTab,
+} from './sub-views/project-settings-drawer/project-settings.types';
 import { ProjectSettingsDrawer } from './sub-views/project-settings-drawer.subview';
 
 type ProjectsViewProps = {
@@ -165,7 +168,8 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
     const [editProjectFor, setEditProjectFor] = useState<ProjectDetails | null>(
         null,
     );
-    const [editLspPort, setEditLspPort] = useState(false);
+    const [initialProjectTab, setInitialProjectTab] =
+        useState<ProjectSettingsTab>();
     const projectSettingsDrawer = useRef<ProjectSettingsDrawerHandle>(null);
     const [projectFoldersMenu, setProjectFoldersMenu] =
         useState<ProjectFoldersMenuState | null>(null);
@@ -444,17 +448,24 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         loading,
     } = useProjects();
     useEffect(() => {
-        const requestedPath: unknown = state?.lspProjectPath;
+        const requestedPath: unknown = state?.projectSettingsPath;
+        const tab: unknown = state?.projectSettingsTab;
+        if (
+            tab !== 'codeEditor' &&
+            tab !== 'environment' &&
+            tab !== 'launchArguments'
+        )
+            return;
         if (typeof requestedPath !== 'string' || loading) return;
         const project = projects.find(({ path }) => path === requestedPath);
         navigate(appRoutePaths.projects, { replace: true, state: null });
         if (project) {
             const openSettings = () => {
                 setEditProjectFor(project);
-                setEditLspPort(true);
+                setInitialProjectTab(tab);
             };
             if (editProjectFor?.path === requestedPath) {
-                projectSettingsDrawer.current?.selectTab('codeEditor');
+                projectSettingsDrawer.current?.selectTab(tab);
             } else if (editProjectFor) {
                 projectSettingsDrawer.current?.requestClose(openSettings);
             } else openSettings();
@@ -1273,7 +1284,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                                 onRetryTags={reloadTags}
                                 onSetProjectTags={saveProjectTags}
                                 onProjectSettings={(project) => {
-                                    setEditLspPort(false);
+                                    setInitialProjectTab(undefined);
                                     setEditProjectFor(project);
                                 }}
                                 onProjectMoreOptions={(event, project) => {
@@ -1426,6 +1437,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                 }}
                 onPublicGit={() => openRemoteProjectSource('public-git-url')}
                 onGitHub={() => openRemoteProjectSource('github')}
+                onOpenTools={() => navigate(appRoutePaths.settingsTab('tools'))}
             />
             <ProjectActionsMenu
                 project={projectActionsMenu?.project ?? null}
@@ -1459,12 +1471,12 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                     ) ?? editProjectFor
                 }
                 open={Boolean(editProjectFor)}
-                initialTab={editLspPort ? 'codeEditor' : undefined}
+                initialTab={initialProjectTab}
                 drawerRef={projectSettingsDrawer}
                 onOpenChange={(open) => {
                     if (!open) {
                         setEditProjectFor(null);
-                        setEditLspPort(false);
+                        setInitialProjectTab(undefined);
                     }
                 }}
                 onRenameProject={renameProject}

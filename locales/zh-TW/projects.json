@@ -176,7 +176,7 @@
             "publicGit": "克隆公共 Git 儲存庫",
             "github": "來自 GitHub",
             "checkingGit": "檢查 Git 可用性...",
-            "gitUnavailable": "Git 不可用。在“設定”>“工具”中配置它。"
+            "gitUnavailable": "Git 無法使用。請檢查設定 > 工具。"
         },
         "remote": {
             "gitIdentity": {
@@ -314,7 +314,7 @@
             "errors": {
                 "invalidSource": "儲存庫來源不再有效。",
                 "alreadyRunning": "另一個遠端專案導入已在運行。",
-                "gitUnavailable": "Git 不可用。在“設定”>“工具”中配置它。",
+                "gitUnavailable": "Git 無法使用。<tools>檢查 Git 設定</tools>",
                 "connectionRequired": "需要可用的儲存庫連線。",
                 "repositoryUnavailable": "所選存儲庫不再可用。",
                 "temporarilyUnavailable": "儲存庫提供者或網路暫時無法使用。",
@@ -532,7 +532,7 @@
             "identityRequired": "輸入姓名和電子郵件。",
             "identityLoadFailed": "無法載入 Git 身份。",
             "identityUnavailable": "不可用",
-            "identityUnavailableHelp": "安裝 Git 或在“設定”>“工具”>“Git”中重新掃描它以查看和更新​​此身分。",
+            "identityUnavailableHelp": "請<tools>檢查 Git 設定</tools>以檢視或編輯此身分。",
             "updateFailed": "無法更新 Git 身分。",
             "updateNotAllowed": "無法更新此項目的 Git 身分。",
             "parentRepositoryReadOnly": "此專案使用 {{root}} 的父存儲庫。它的身分在這裡是唯讀的。",
@@ -563,7 +563,7 @@
                 "remove": "移除變數 {{position}}",
                 "invalidName": "請輸入以英文字母或底線開頭的唯一名稱。後續字元可包含數字。",
                 "invalidValue": "請輸入符合平台限制的單行值。",
-                "invalid": "請檢查 環境變數和專案啟動設定。"
+                "invalid": "請檢查「設定 > 環境變數」和「專案設定 > 環境變數」中的變數。"
             },
             "arguments": {
                 "title": "額外的 Godot 參數",
@@ -828,5 +828,12 @@
         "diagnosticTitle": "Godot 回報了一個錯誤",
         "diagnosticWarning": "專案可能仍在執行。Godot 可以從某些錯誤中自動復原。請在 Godot 中開啟專案進行檢查。",
         "runtimeFailureTitle": "專案意外停止"
+    },
+    "settingsGuidance": {
+        "terminalDisabled": "終端機已停用。<terminal>開啟終端機設定</terminal>",
+        "terminalUnavailable": "所選的終端機無法使用。<terminal>開啟終端機設定</terminal>",
+        "gitLfsUnavailable": "Git LFS 無法使用。<tools>檢查 Git LFS 設定</tools>",
+        "launchArguments": "啟動引數無效。<launchArguments>檢查專案設定</launchArguments>",
+        "environment": "環境變數無效。請檢查<editorEnvironment>啟動器預設值</editorEnvironment>或<environment>專案覆寫值</environment>。"
     }
 }

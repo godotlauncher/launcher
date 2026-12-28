@@ -3,10 +3,12 @@ import type { RefObject } from 'react';
 import type { Translate } from '../../../i18n/translation.types';
 import { getRemoteProjectSubmoduleActivityMessage } from '../remote-project-import.messages';
 import type { RemoteProjectSubmoduleActivityEntry } from '../remote-project-import.types';
+import { RemoteProjectGitUnavailable } from './remote-project-import-result.component';
 
 type RemoteProjectSubmodulesProps = {
     initialising: boolean;
     failure: string | null;
+    onClose: () => void;
     activities: RemoteProjectSubmoduleActivityEntry[];
     t: Translate;
 };
@@ -14,12 +16,13 @@ type RemoteProjectSubmodulesProps = {
 /**
  * Renders submodule confirmation, progress, and activity history.
  *
- * @param props - Current submodule state and translations.
+ * @param props - Current submodule state, import close handler and translations.
  * @returns Submodule workflow content.
  */
 export function RemoteProjectSubmodules({
     initialising,
     failure,
+    onClose,
     activities,
     t,
 }: RemoteProjectSubmodulesProps) {
@@ -35,11 +38,17 @@ export function RemoteProjectSubmodules({
             </div>
             {failure && (
                 <div
-                    className="alert alert-error alert-soft text-base"
+                    className="alert alert-error alert-soft text-base text-error-content dark:text-error"
                     role="alert"
                 >
                     <TriangleAlert aria-hidden="true" size={18} />
-                    <span>{t('addProject.remote.submodules.failure')}</span>
+                    <span>
+                        {failure === 'git-unavailable' ? (
+                            <RemoteProjectGitUnavailable onClose={onClose} />
+                        ) : (
+                            t('addProject.remote.submodules.failure')
+                        )}
+                    </span>
                 </div>
             )}
             {initialising && activities.length === 0 && (

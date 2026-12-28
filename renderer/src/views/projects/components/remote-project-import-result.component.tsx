@@ -6,6 +6,7 @@ import {
     FileCode,
     TriangleAlert,
 } from 'lucide-react';
+import { SettingsGuidance } from '../../../components/settings/settings-link.component';
 import { CopyBadge } from '../../../components/ui/copy-badge.component';
 import { CopyButton } from '../../../components/ui/copy-button.component';
 import type { Translate } from '../../../i18n/translation.types';
@@ -169,7 +170,28 @@ export function RemoteProjectRegistrationResult({
     );
 }
 
+/**
+ * Opens Tools from a blocked clone or submodule step.
+ * @param props - Close handler that keeps any completed clone.
+ */
+export function RemoteProjectGitUnavailable({
+    onClose,
+}: {
+    onClose: () => void;
+}) {
+    return (
+        <SettingsGuidance
+            i18nKey="addProject.remote.errors.gitUnavailable"
+            onNavigate={(open) => {
+                onClose();
+                open();
+            }}
+        />
+    );
+}
+
 type RemoteProjectImportFailureProps = {
+    onClose: () => void;
     failure: string | null;
     clonePreservedPath: string | null;
     destinationDisplay: string;
@@ -182,6 +204,7 @@ type RemoteProjectImportFailureProps = {
  * @param props - Failure, clone location, recovery state and translations.
  */
 export function RemoteProjectImportFailure({
+    onClose,
     failure,
     clonePreservedPath,
     destinationDisplay,
@@ -191,7 +214,11 @@ export function RemoteProjectImportFailure({
     return (
         <div className="flex flex-col gap-4">
             <p className="text-base" role="alert">
-                {failure ? t(failure) : ''}
+                {failure === 'addProject.remote.errors.gitUnavailable' ? (
+                    <RemoteProjectGitUnavailable onClose={onClose} />
+                ) : (
+                    failure && t(failure)
+                )}
             </p>
             {clonePreservedPath && (
                 <p className="text-sm text-base-content/60">

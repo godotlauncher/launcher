@@ -214,7 +214,10 @@
             "load": "Unable to load tool integrations.",
             "rescan": "Unable to rescan this tool."
         },
+        "minimumVersion": "Godot Launcher requires {{tool}} {{version}} or later.",
         "status": {
+            "outdated": "Update required",
+            "unknown-version": "Unrecognised version",
             "available": "Available",
             "missing": "Not found",
             "invalid": "Path not found",
@@ -257,6 +260,7 @@
             }
         },
         "git": {
+            "download": "Download Git",
             "title": "Git",
             "description": "Git is a distributed version control system for managing code changes and collaboration.",
             "installed": "Installed:",

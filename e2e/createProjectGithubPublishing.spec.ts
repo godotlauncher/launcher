@@ -18,9 +18,11 @@ import {
     stubCreateProjectPublicationTargets,
     stubCreateProjectResult,
     stubGlobalGitIdentity,
+    stubGitIdentitySettings,
     stubRetryCreateProjectPublicationResults,
+    stubToolIntegrations,
 } from './support/e2e-fixture-runtime';
-import { SAMPLE_PROJECTS } from './support/e2e-fixture-data';
+import { DEFAULT_TOOL_INTEGRATIONS, gitInstallation, SAMPLE_PROJECTS } from './support/e2e-fixture-data';
 import { THEMES } from './support/e2e-fixture-theme';
 import { getMainWindow } from './splashscreen/getMainWindow';
 
@@ -625,6 +627,21 @@ test('checks and confirms an exact empty repository after uncertain creation', a
     await stubRetryCreateProjectPublicationResults(electronApp, [
         {
             success: false,
+            error: 'Git is unavailable.',
+            projectDetails,
+            publication: {
+                status: 'failed',
+                attemptId: 'uncertain-creation-attempt',
+                stage: 'verification',
+                reason: 'git-unavailable',
+                intendedRepository: repository,
+                recoveryAction: 'check-and-retry',
+                canRetry: true,
+                canEdit: false,
+            },
+        },
+        {
+            success: false,
             error: 'Confirmation required.',
             projectDetails,
             publication: {
@@ -668,6 +685,10 @@ test('checks and confirms an exact empty repository after uncertain creation', a
     await recoveryDialog
         .getByRole('button', { name: 'Check and retry' })
         .click();
+    await expect(recoveryDialog.getByText('Your project has been created locally', { exact: true })).toBeVisible();
+    await expect(recoveryDialog.getByText('This project is configured for Git, but Git is unavailable.')).toBeVisible();
+    await expect(recoveryDialog.getByText('Update required')).toBeHidden();
+    await recoveryDialog.getByRole('button', { name: 'Check and retry' }).click();
     await expect(
         recoveryDialog.getByText(
             'GitHub contains this exact empty repository. Confirm that you want Godot Launcher to use it.',
@@ -980,3 +1001,166 @@ async function readRecordedCreateProjectCalls(
         return state.__parentRepositoryCreateProjectCalls ?? [];
     });
 }
+
+test('Git minimum uses unavailable controls until a rescan in Tools', async () => {
+    const oldGit = gitInstallation('git version 2.39.1.windows.1');
+    const warning = mainPage.getByText('Update required', { exact: true });
+    const requirement = mainPage.getByText(
+        `Godot Launcher requires Git ${oldGit.minimumVersion} or later.`,
+    );
+    const initialise = mainPage.getByRole('checkbox', {
+        name: 'Initialize Git Repository', exact: true,
+    });
+    const publish = mainPage.getByRole('checkbox', { name: 'Publish to GitHub' });
+    for (const theme of THEMES) {
+        await prepareAppWithStubbedData(mainPage, electronApp, {
+            toolIntegrations: [oldGit, DEFAULT_TOOL_INTEGRATIONS[1]],
+        });
+        await stubSharedConnection();
+        await applyTheme(mainPage, theme);
+        await resizeMainWindow();
+        await mainPage.getByTestId('btnSettings').click();
+        await mainPage.getByTestId('tabConnections').click();
+        await expect(mainPage.getByTestId('app-integration-github')
+            .getByRole('button', { name: 'Connect GitHub', exact: true })).toBeEnabled();
+        await expect(warning).toBeHidden();
+        await expect(requirement).toBeHidden();
+
+        await mainPage.getByTestId('btnProjects').click();
+        await mainPage.getByTestId('btnProjectCreate').click();
+        await mainPage.getByTestId('inputProjectName').fill('Forest Quest');
+        await expect(initialise).toBeDisabled();
+        await expect(initialise).not.toBeChecked();
+        const unavailable = mainPage.getByRole('button', { name: /Unavailable.*Git is unavailable/ });
+        await unavailable.press('Tab');
+        await mainPage.keyboard.press('Shift+Tab');
+        await expect(unavailable).toBeFocused();
+        await expect(mainPage.getByRole('tooltip')).toHaveText('Git is unavailable. Check Settings > Tools.');
+        await expect(mainPage.getByRole('tooltip').getByRole('button')).toHaveCount(0);
+        await expect(publish).toBeHidden();
+        await expect(mainPage.getByTestId('btnCreateProject')).toBeEnabled();
+        await expect(requirement).toBeHidden();
+        await mainPage.getByTestId('btnCloseCreateProject').click();
+        await mainPage.getByTestId('btnProjectAdd').click();
+        await expect(mainPage.getByTestId('btnAddProjectFromComputer')).toBeEnabled();
+        await expect(mainPage.getByTestId('btnAddProjectPublicGit')).toBeDisabled();
+        await expect(mainPage.getByTestId('btnAddProjectGitHub')).toBeDisabled();
+        await expect(requirement).toBeHidden();
+        await expect(mainPage.getByText('Git is unavailable.', { exact: false })).toHaveCount(1);
+        await mainPage.getByTestId('btnAddProjectGitSettings').press('Enter');
+        await expect(mainPage).toHaveURL(/settings\/tools$/);
+        const card = mainPage.getByTestId('tool-integration-git');
+        await expect(card).toContainText('git version 2.39.1.windows.1');
+        await expect(warning).toBeVisible();
+        await expect(requirement).toBeVisible();
+        const download = card.getByRole('button', { name: 'Download Git' });
+        await expect(download).toBeEnabled();
+        await mainPage.mouse.move(2, 2);
+        await mainPage.screenshot({
+            path: test.info().outputPath(`${theme.name}-tools.png`),
+            animations: 'disabled',
+        });
+        await stubToolIntegrations(electronApp, DEFAULT_TOOL_INTEGRATIONS);
+        await card.getByRole('button', { name: 'Rescan Git', exact: true }).click();
+        await expect(card.getByText('Available', { exact: true })).toBeVisible();
+        await expect(warning).toBeHidden();
+        await expect(requirement).toBeHidden();
+        await expect(download).toBeHidden();
+        await mainPage.getByTestId('btnProjects').click();
+        await mainPage.getByTestId('btnProjectCreate').click();
+        await expect(initialise).toBeEnabled();
+        await initialise.check();
+        await expect(publish).toBeEnabled();
+        await mainPage.getByTestId('btnCloseCreateProject').click();
+    }
+});
+
+test('Source Control opens Tools only after resolving unsaved project edits', async () => {
+    const project = { ...SAMPLE_PROJECTS[0], withGit: true };
+    await prepareAppWithStubbedData(mainPage, electronApp, {
+        projects: [project],
+        toolIntegrations: [gitInstallation('git version 2.39.1.windows.1')],
+    });
+    await electronApp.evaluate(({ ipcMain }) => {
+        ipcMain.removeHandler('projects.getProjectGitIdentity');
+        ipcMain.handle('projects.getProjectGitIdentity', () => ({
+            success: true, data: { status: 'git-unavailable' },
+        }));
+    });
+    await mainPage.getByTestId('btnProjects').click();
+    await mainPage.getByTestId('btnProjectSettings').click();
+    const name = mainPage.locator('#projectEditName');
+    await name.fill('Unsaved project name');
+    const sourceControl = mainPage.getByTestId('tabProjectSettings_sourceControl');
+    await sourceControl.click();
+    const tools = mainPage.getByRole('button', { name: 'Check Git settings', exact: true });
+    await tools.click();
+    const unsaved = mainPage.getByRole('dialog', { name: 'Unsaved changes' });
+    await unsaved.getByRole('button', { name: 'Back' }).click();
+    await mainPage.getByTestId('tabProjectSettings_project').click();
+    await expect(name).toHaveValue('Unsaved project name');
+    await sourceControl.click();
+    await tools.click();
+    await unsaved.getByRole('button', { name: 'Discard' }).click();
+    await expect(mainPage).toHaveURL(/settings\/tools$/);
+    await expect(mainPage.getByTestId('tool-integration-git')).toContainText('Update required');
+});
+
+test('restores the global identity after upgrading Git without losing the project preset draft', async () => {
+    await prepareAppWithStubbedData(mainPage, electronApp, {
+        toolIntegrations: [gitInstallation('git version 2.45.0 (Apple Git-154)')],
+    });
+    await stubGitIdentitySettings(electronApp, {
+        globalIdentity: { name: '', email: '' }, projectPreset: null,
+    });
+    await mainPage.getByTestId('btnSettings').click();
+    await mainPage.getByTestId('tabTools').click();
+    await mainPage.getByRole('button', { name: 'Edit Git', exact: true }).click();
+    const globalName = mainPage.locator('#globalGitIdentityName');
+    const presetName = mainPage.locator('#projectGitIdentityName');
+    await expect(globalName).toBeDisabled();
+    await presetName.fill('Unsaved preset');
+    await stubGitIdentitySettings(electronApp, {
+        globalIdentity: { name: 'Existing author', email: 'author@example.com' },
+        projectPreset: null,
+    });
+    await stubToolIntegrations(electronApp, DEFAULT_TOOL_INTEGRATIONS);
+    await mainPage.getByRole('button', { name: 'Rescan', exact: true }).click();
+    await expect(globalName).toBeEnabled();
+    await expect(globalName).toHaveValue('Existing author');
+    await expect(mainPage.locator('#globalGitIdentityEmail')).toHaveValue('author@example.com');
+    await expect(presetName).toHaveValue('Unsaved preset');
+    await mainPage.keyboard.press('Escape');
+});
+
+test('Git stays unavailable during delayed code editor discovery', async () => {
+    await prepareAppWithStubbedData(mainPage, electronApp, {
+        toolIntegrations: [gitInstallation('git version 2.39.1.windows.1')],
+    });
+    await electronApp.evaluate(({ ipcMain }) => {
+        const channel = 'codeEditorIntegration.listIntegrationSettings';
+        ipcMain.removeHandler(channel);
+        ipcMain.handle(channel, () => new Promise((resolve) => {
+            ipcMain.once('fixture:finish-editor-discovery', () =>
+                resolve({ success: true, data: [] }),
+            );
+        }));
+    });
+    await mainPage.getByTestId('btnProjects').click();
+    await mainPage.getByTestId('btnProjectCreate').click();
+    try {
+        const initialise = mainPage.getByRole('checkbox', {
+            name: 'Initialize Git Repository', exact: true,
+        });
+        await expect(initialise).toBeVisible();
+        await expect(initialise).toBeDisabled();
+        await expect(initialise).not.toBeChecked();
+        await expect(mainPage.getByRole('checkbox', { name: 'Publish to GitHub' })).toBeHidden();
+    } finally {
+        await electronApp.evaluate(({ ipcMain }) => {
+            ipcMain.emit('fixture:finish-editor-discovery');
+            ipcMain.removeHandler('codeEditorIntegration.listIntegrationSettings');
+        });
+        await mainPage.getByTestId('btnCloseCreateProject').click();
+    }
+});

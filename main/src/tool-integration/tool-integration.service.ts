@@ -10,6 +10,7 @@ import type {
     ToolExecutionResult,
     ToolExecutionSession,
     ToolId,
+    ToolInstallation,
     ToolSettings,
     ToolStreamingExecutionRequest,
     ToolStreamingExecutionResult,
@@ -18,6 +19,7 @@ import type {
 } from './tool-integration.types.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ToolProcessExecutor } from './tool-process.executor.js';
+import { getToolVersionStatus } from './tool-requirement.util.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { ToolStreamingProcessExecutor } from './tool-streaming-process.executor.js';
 
@@ -60,19 +62,7 @@ export class ToolIntegrationService {
      * @returns Current tool settings and installation snapshot.
      */
     async get(toolId: ToolId): Promise<ToolSummary> {
-        const settings = await this.settingsStore.get(toolId);
-        if (!settings.enabled) {
-            return this.toDisabledSummary(toolId, settings);
-        }
-        const resolution = await this.installationCache.getSnapshot(
-            toolId,
-            settings,
-        );
-        return {
-            metadata: this.registry.get(toolId).metadata,
-            settings,
-            ...resolution,
-        };
+        return this.resolveSummary(toolId, 'getSnapshot');
     }
 
     /**
@@ -82,19 +72,7 @@ export class ToolIntegrationService {
      * @returns Refreshed tool summary.
      */
     async refresh(toolId: ToolId): Promise<ToolSummary> {
-        const settings = await this.settingsStore.get(toolId);
-        if (!settings.enabled) {
-            return this.toDisabledSummary(toolId, settings);
-        }
-        const resolution = await this.installationCache.refresh(
-            toolId,
-            settings,
-        );
-        return {
-            metadata: this.registry.get(toolId).metadata,
-            settings,
-            ...resolution,
-        };
+        return this.resolveSummary(toolId, 'refresh');
     }
 
     /**
@@ -117,19 +95,7 @@ export class ToolIntegrationService {
      * @returns Newly detected tool summary.
      */
     async rescan(toolId: ToolId): Promise<ToolSummary> {
-        const settings = await this.settingsStore.get(toolId);
-        if (!settings.enabled) {
-            return this.toDisabledSummary(toolId, settings);
-        }
-        const resolution = await this.installationCache.rescan(
-            toolId,
-            settings,
-        );
-        return {
-            metadata: this.registry.get(toolId).metadata,
-            settings,
-            ...resolution,
-        };
+        return this.resolveSummary(toolId, 'rescan');
     }
 
     /**
@@ -194,18 +160,15 @@ export class ToolIntegrationService {
 
         const settings = await this.settingsStore.update(toolId, update);
         this.installationCache.invalidate(toolId);
-        if (!settings.enabled) {
-            return this.toDisabledSummary(toolId, settings);
-        }
-        const resolution = await this.installationCache.rescan(
-            toolId,
-            settings,
-        );
-        return {
-            metadata: integration.metadata,
-            settings,
-            ...resolution,
-        };
+        return this.resolveSummary(toolId, 'rescan', settings);
+    }
+
+    /**
+     * Checks a tool before work that has side effects outside the process boundary.
+     * @param toolId - Registered tool required for the operation.
+     */
+    async isAvailable(toolId: ToolId): Promise<boolean> {
+        return 'installation' in (await this.resolveForExecution(toolId));
     }
 
     /**
@@ -236,25 +199,12 @@ export class ToolIntegrationService {
     async createExecutionSession(
         toolId: ToolId,
     ): Promise<ToolExecutionSession> {
-        this.registry.get(toolId);
-        const settings = await this.settingsStore.get(toolId);
-        if (!settings.enabled) {
-            const unavailable = this.createUnavailableResult('disabled');
+        const result = await this.resolveForExecution(toolId);
+        if ('reason' in result) {
+            const unavailable = this.createUnavailableResult(result.reason);
             return async () => unavailable;
         }
-
-        const resolution = await this.installationCache.requireAvailable(
-            toolId,
-            settings,
-        );
-        if (!resolution.installation) {
-            const unavailable = this.createUnavailableResult(
-                resolution.status === 'invalid' ? 'invalid' : 'unavailable',
-            );
-            return async () => unavailable;
-        }
-
-        const installation = resolution.installation;
+        const { installation } = result;
         return (sessionRequest) =>
             this.processExecutor.execute(installation, sessionRequest);
     }
@@ -270,46 +220,75 @@ export class ToolIntegrationService {
         toolId: ToolId,
         request: ToolStreamingExecutionRequest,
     ): Promise<ToolStreamingExecutionResult> {
-        this.registry.get(toolId);
-        const settings = await this.settingsStore.get(toolId);
-        if (!settings.enabled) {
-            return { success: false, reason: 'disabled', exitCode: null };
-        }
-        const resolution = await this.installationCache.requireAvailable(
-            toolId,
-            settings,
-        );
-        if (!resolution.installation) {
-            return {
-                success: false,
-                reason:
-                    resolution.status === 'invalid' ? 'invalid' : 'unavailable',
-                exitCode: null,
-            };
+        const result = await this.resolveForExecution(toolId);
+        if ('reason' in result) {
+            return { success: false, reason: result.reason, exitCode: null };
         }
         return this.streamingProcessExecutor.execute(
-            resolution.installation,
+            result.installation,
             request,
         );
     }
 
     /**
-     * Creates a summary for a disabled tool without resolving installation state.
-     *
-     * @param toolId - Stable tool ID represented by the summary.
-     * @param settings - Disabled tool settings.
-     * @returns Disabled tool summary.
+     * Revalidates the selected executable before ordinary and streaming commands.
+     * An unsupported installation is visible in Settings only.
+     * @param toolId - Registered tool to execute.
      */
-    private toDisabledSummary(
+    private async resolveForExecution(
         toolId: ToolId,
-        settings: ToolSettings,
-    ): ToolSummary {
+    ): Promise<
+        | { installation: ToolInstallation }
+        | { reason: 'disabled' | 'invalid' | 'unavailable' }
+    > {
+        const { status, installation } = await this.resolveSummary(
+            toolId,
+            'requireAvailable',
+        );
+        if (status === 'available' && installation) return { installation };
         return {
-            metadata: this.registry.get(toolId).metadata,
+            reason:
+                status === 'disabled' || status === 'invalid'
+                    ? status
+                    : 'unavailable',
+        };
+    }
+
+    /**
+     * Derives availability from each cached or fresh resolution without storing
+     * the version policy or its result.
+     * @param toolId - Registered tool.
+     * @param mode - Cache operation for this request.
+     * @param current - Settings already read when applying an update.
+     */
+    private async resolveSummary(
+        toolId: ToolId,
+        mode: 'getSnapshot' | 'refresh' | 'rescan' | 'requireAvailable',
+        current?: ToolSettings,
+    ): Promise<ToolSummary> {
+        const integration = this.registry.get(toolId);
+        const settings = current ?? (await this.settingsStore.get(toolId));
+        const resolution = settings.enabled
+            ? await this.installationCache[mode](toolId, settings)
+            : {
+                  installation: null,
+                  status: 'disabled' as const,
+                  checkedAt: null,
+              };
+        const requirement = integration.versionRequirement;
+        const summary = {
+            metadata: integration.metadata,
             settings,
-            installation: null,
-            status: 'disabled',
-            checkedAt: null,
+            ...resolution,
+        };
+        if (!requirement || summary.status !== 'available') return summary;
+        return {
+            ...summary,
+            status: getToolVersionStatus(
+                requirement,
+                summary.installation?.version ?? null,
+            ),
+            minimumVersion: requirement.minimumVersion,
         };
     }
 

@@ -70,11 +70,10 @@ test('remembers a terminal choice and opens a stored project through the real ma
         await page.keyboard.press('Escape');
         await page.getByTestId('btnProjects').click();
         await page.getByRole('button', { name: 'Open Terminal Here', exact: true }).click();
-        await expect(page.getByText('Terminal is disabled. Enable it in Settings > Tools > Terminal.')).toBeVisible();
-        await page.getByRole('button', { name: 'Ok', exact: true }).click();
-        await page.getByTestId('btnSettings').click();
-        await page.getByTestId('tabTools').click();
-        await page.getByRole('button', { name: 'Edit Terminal' }).click();
+        const warning = page.getByRole('dialog');
+        await expect(warning).toContainText('Terminal is disabled. Open terminal settings');
+        await warning.getByRole('button', { name: 'Open terminal settings' }).click();
+        await expect(drawer).toBeVisible();
         await drawer.getByLabel('Enable terminal for project folders').click();
         await expect(drawer.getByLabel('Enable terminal for project folders')).toBeChecked();
         await app.evaluate(() => { (globalThis as typeof globalThis & { __terminalAvailable?: boolean }).__terminalAvailable = false; });

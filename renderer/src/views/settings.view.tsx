@@ -15,6 +15,7 @@ import type { SettingsTab } from '../app.routes';
 import { GitHubConnectionDialog } from '../components/github-connection/github-connection-dialog.component';
 import { useAlerts } from '../hooks/alerts.hook';
 import { useAppIntegrations } from '../hooks/app-integrations.hook';
+import { useAppNavigation } from '../hooks/app-navigation.hook';
 import { useCodeEditorIntegrations } from '../hooks/code-editor-integrations.hook';
 import { usePreferences } from '../hooks/preferences.hook';
 import { useProjects } from '../hooks/projects.hook';
@@ -61,6 +62,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 }) => {
     const { t } = useTranslation(['settings', 'common']);
     const { addCustomConfirm } = useAlerts();
+    const { openExternalLink } = useAppNavigation();
     const { projects, rescanCodeEditorIntegration } = useProjects();
     const [localActiveTab, setLocalActiveTab] =
         useState<SettingsTab>('projects');
@@ -417,6 +419,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         },
         [],
     );
+
+    /** Opens the official Git download page from the Tools panel. */
+    const downloadGit = async () => {
+        setToolActionErrors((current) => ({ ...current, git: undefined }));
+        try {
+            await openExternalLink('https://git-scm.com/downloads');
+        } catch {
+            setToolActionErrors((current) => ({
+                ...current,
+                git: t('common:notifications.actionFailed'),
+            }));
+        }
+    };
 
     const rescanTool = useCallback(
         async (tool: ToolIntegrationSummary): Promise<boolean> => {
@@ -882,6 +897,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             pendingToolId={pendingToolId}
                             actionErrors={toolActionErrors}
                             onEdit={(tool) => setSelectedToolId(tool.id)}
+                            onDownloadGit={downloadGit}
                             onRescan={rescanTool}
                         />
                         <ConnectionsSettingsPanel

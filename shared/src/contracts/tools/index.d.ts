@@ -1,11 +1,18 @@
 export type ToolIntegrationStatus =
-    'available' | 'disabled' | 'invalid' | 'missing' | 'unchecked';
+    | 'available'
+    | 'disabled'
+    | 'invalid'
+    | 'missing'
+    | 'unchecked'
+    | 'outdated'
+    | 'unknown-version';
 
 export type ToolIntegrationSummary = {
     id: string;
     displayName: string;
     status: ToolIntegrationStatus;
     version: string | null;
+    minimumVersion?: string;
     executablePath: string | null;
 };
 

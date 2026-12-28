@@ -10,8 +10,10 @@ import type {
     ToolInstallation,
     ToolSettings,
 } from '../../tool-integration.types.js';
+import { mapToolIntegrationSummary } from '../../tool-integration-summary.mapper.js';
 import { ToolProcessExecutor } from '../../tool-process.executor.js';
 import { GitModule } from './git.module.js';
+import { GitService } from './git.service.js';
 import { GIT_TOOL_VALIDATION_TIMEOUT_MS } from './git-tool.constants.js';
 import { GitToolIntegration } from './git-tool.integration.js';
 
@@ -170,17 +172,57 @@ describe('GitToolIntegration', () => {
         );
 
         try {
-            vi.spyOn(
-                application.get(ToolProcessExecutor),
-                'execute',
-            ).mockResolvedValue(success('git version 2.51.0\n'));
-
+            const executor = vi
+                .spyOn(application.get(ToolProcessExecutor), 'execute')
+                .mockResolvedValue(success('git version 2.39.1.windows.1\n'));
+            const tools = application.get(ToolIntegrationService);
+            const git = application.get(GitService);
+            const oldGit = await tools.rescan('git');
+            expect(mapToolIntegrationSummary(oldGit)).toMatchObject({
+                status: 'outdated',
+                version: 'git version 2.39.1.windows.1',
+                minimumVersion: '2.46.0',
+                executablePath,
+            });
+            await expect(tools.get('git')).resolves.toMatchObject({
+                status: 'outdated',
+            });
+            await expect(tools.refresh('git')).resolves.toMatchObject({
+                status: 'outdated',
+            });
+            await expect(git.exists()).resolves.toBe(false);
+            await expect(git.inspectRepository(directory)).resolves.toEqual({
+                status: 'git-unavailable',
+            });
             await expect(
-                application.get(ToolIntegrationService).rescan('git'),
-            ).resolves.toMatchObject({
+                tools.executeStreaming('git', {
+                    args: ['clone'],
+                    env: {},
+                    signal: new AbortController().signal,
+                    timeoutMs: 5000,
+                }),
+            ).resolves.toMatchObject({ success: false, reason: 'unavailable' });
+            expect(
+                executor.mock.calls.every(
+                    ([, request]) => request.args[0] === '--version',
+                ),
+            ).toBe(true);
+            const upgradedPath = path.join('new', 'bin', 'git');
+            platformMocks.findExecutable.mockResolvedValue(upgradedPath);
+            executor.mockImplementation(async (installation) =>
+                success(
+                    installation.executablePath === upgradedPath
+                        ? 'git version 2.51.0\n'
+                        : 'git version 2.39.1.windows.1\n',
+                ),
+            );
+            await expect(git.exists()).resolves.toBe(false);
+            await expect(git.exists({ rescan: true })).resolves.toBe(true);
+            await expect(tools.get('git')).resolves.toMatchObject({
                 metadata: { id: 'git', displayName: 'Git', order: 100 },
+                minimumVersion: '2.46.0',
                 installation: {
-                    executablePath,
+                    executablePath: upgradedPath,
                     executableArgs: [],
                     version: 'git version 2.51.0',
                     source: 'detected',
@@ -188,19 +230,21 @@ describe('GitToolIntegration', () => {
                 status: 'available',
             });
 
+            await expect(git.exists()).resolves.toBe(true);
             const persisted = JSON.parse(
                 await fs.readFile(
                     path.join(directory, 'tool-integrations.json'),
                     'utf-8',
                 ),
             );
+            expect(JSON.stringify(persisted)).not.toContain('minimumVersion');
             expect(
                 persisted.tools.git.installations[process.platform][
                     process.arch
                 ],
             ).toMatchObject({
                 installation: {
-                    executablePath,
+                    executablePath: upgradedPath,
                     executableArgs: [],
                     version: 'git version 2.51.0',
                     source: 'detected',

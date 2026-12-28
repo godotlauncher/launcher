@@ -9,6 +9,8 @@ import type {
     ToolIntegrationSummary,
     UserPreferences,
 } from '@shared/contracts';
+import { getToolVersionStatus } from '../../main/src/tool-integration/tool-requirement.util.js';
+import { GIT_VERSION_REQUIREMENT } from '../../main/src/tool-integration/integrations/git/git-requirements.util.js';
 import prereleasesCache from '../fixtures/prereleases.json' with {
     type: 'json',
 };
@@ -382,14 +384,23 @@ export const SAMPLE_VSCODIUM_SETTINGS_AVAILABLE: CodeEditorIntegrationSettings =
             '/Applications/VSCodium.app/Contents/MacOS/Electron',
     };
 
-export const DEFAULT_TOOL_INTEGRATIONS: ToolIntegrationSummary[] = [
-    {
+/**
+ * Builds a Git summary using the same minimum version check as discovery.
+ * @param version - First line of the simulated Git version output.
+ */
+export function gitInstallation(version: string): ToolIntegrationSummary {
+    return {
         id: 'git',
         displayName: 'Git',
-        status: 'available',
-        version: 'git version 2.45.0',
+        status: getToolVersionStatus(GIT_VERSION_REQUIREMENT, version),
+        version,
+        minimumVersion: GIT_VERSION_REQUIREMENT.minimumVersion,
         executablePath: '/usr/bin/git',
-    },
+    };
+}
+
+export const DEFAULT_TOOL_INTEGRATIONS: ToolIntegrationSummary[] = [
+    gitInstallation(`git version ${GIT_VERSION_REQUIREMENT.minimumVersion}`),
     {
         id: 'git-lfs',
         displayName: 'Git LFS',

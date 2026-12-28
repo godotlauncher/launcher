@@ -176,7 +176,7 @@
             "publicGit": "Genel Git deposunu klonlayın",
             "github": "GitHub'dan",
             "checkingGit": "Git'in kullanılabilirliği kontrol ediliyor...",
-            "gitUnavailable": "Git kullanılamıyor. Ayarlar > Araçlar'da yapılandırın."
+            "gitUnavailable": "Git kullanılamıyor. Ayarlar > Araçlar bölümünü kontrol edin."
         },
         "remote": {
             "gitIdentity": {
@@ -314,7 +314,7 @@
             "errors": {
                 "invalidSource": "Depo kaynağı artık geçerli değil.",
                 "alreadyRunning": "Başka bir uzak proje içe aktarımı zaten çalışıyor.",
-                "gitUnavailable": "Git kullanılamıyor. Ayarlar > Araçlar'da yapılandırın.",
+                "gitUnavailable": "Git kullanılamıyor. <tools>Git ayarlarını kontrol et</tools>",
                 "connectionRequired": "Kullanılabilir bir depo bağlantısı gereklidir.",
                 "repositoryUnavailable": "Seçilen depo artık mevcut değil.",
                 "temporarilyUnavailable": "Depo sağlayıcısı veya ağ geçici olarak kullanılamıyor.",
@@ -532,7 +532,7 @@
             "identityRequired": "Hem adı hem de e-postayı girin.",
             "identityLoadFailed": "Git kimliği yüklenemedi.",
             "identityUnavailable": "Kullanılamıyor",
-            "identityUnavailableHelp": "Bu kimliği görüntülemek ve güncellemek için Git'i yükleyin veya Ayarlar > Araçlar > Git'te yeniden tarayın.",
+            "identityUnavailableHelp": "Bu kimliği görüntülemek veya düzenlemek için <tools>Git ayarlarını kontrol edin</tools>.",
             "updateFailed": "Git kimliği güncellenemedi.",
             "updateNotAllowed": "Git kimliği bu proje için güncellenemiyor.",
             "parentRepositoryReadOnly": "Bu proje {{root}} adresindeki ana depoyu kullanıyor. Kimliği burada salt okunurdur.",
@@ -563,7 +563,7 @@
                 "remove": "{{position}} numaralı değişkeni kaldır",
                 "invalidName": "Harf veya alt çizgiyle başlayan benzersiz bir ad girin. Sonrasında rakam da kullanabilirsiniz.",
                 "invalidValue": "Platform sınırını aşmayan tek satırlık bir değer girin.",
-                "invalid": "Ortam değişkenlerini ve projenin başlatma ayarlarını kontrol edin."
+                "invalid": "Ayarlar > Ortam değişkenleri ve Proje ayarları > Ortam değişkenleri bölümlerindeki değişkenleri kontrol edin."
             },
             "arguments": {
                 "title": "Ek Godot argümanları",
@@ -598,7 +598,7 @@
                 "valueSize": "Genişliği ve yüksekliği girin, örneğin 1440x900.",
                 "reserved": "Bu seçeneği Godot Launcher yönetir. Devam etmek için kaldırın.",
                 "unsupported": "Bu seçenek proje düzenleyicisini başlatırken kullanılamaz.",
-                "invalid": "Proje Ayarları > Başlatma argümanları bölümündeki argümanları kontrol edin.",
+                "invalid": "Proje ayarları > Başlatma argümanları bölümündeki argümanları kontrol edin.",
                 "options": {
                     "alwaysOnTop": "Düzenleyiciyi diğer pencerelerin üstünde tut.",
                     "audioDriver": "Bu oturum için ses altyapısını seç.",
@@ -828,5 +828,12 @@
         "diagnosticTitle": "Godot bir hata bildirdi",
         "diagnosticWarning": "Proje hâlâ çalışıyor olabilir. Godot bazı hatalardan otomatik olarak kurtulabilir. Kontrol etmek için projeyi Godot içinde açın.",
         "runtimeFailureTitle": "Proje beklenmedik şekilde durdu"
+    },
+    "settingsGuidance": {
+        "terminalDisabled": "Terminal devre dışı. <terminal>Terminal ayarlarını aç</terminal>",
+        "terminalUnavailable": "Seçilen terminal kullanılamıyor. <terminal>Terminal ayarlarını aç</terminal>",
+        "gitLfsUnavailable": "Git LFS kullanılamıyor. <tools>Git LFS ayarlarını kontrol et</tools>",
+        "launchArguments": "Başlatma argümanları geçersiz. <launchArguments>Proje ayarlarını kontrol et</launchArguments>",
+        "environment": "Ortam değişkenleri geçersiz. <editorEnvironment>Başlatıcının varsayılan değerlerini</editorEnvironment> veya <environment>projeye özgü değerleri</environment> kontrol edin."
     }
 }

@@ -207,7 +207,10 @@
             "rescanTool": "{{tool}}'yu yeniden tarayın",
             "editTool": "{{tool}}'yu düzenleyin"
         },
+        "minimumVersion": "Godot Launcher için {{tool}} {{version}} veya daha yeni bir sürüm gerekir.",
         "status": {
+            "outdated": "Güncelleme gerekli",
+            "unknown-version": "Sürüm tanınmadı",
             "available": "Mevcut",
             "missing": "Bulunamadı",
             "invalid": "Yol bulunamadı",
@@ -248,6 +251,7 @@
             }
         },
         "git": {
+            "download": "Git’i indir",
             "title": "Git",
             "description": "Git, kod değişikliklerini yönetmek ve işbirliği yapmak için dağıtık bir sürüm kontrol sistemidir.",
             "installed": "Kurulu:",

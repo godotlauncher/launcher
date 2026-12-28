@@ -176,7 +176,7 @@
             "publicGit": "Cloner le dépôt Git public",
             "github": "Depuis GitHub",
             "checkingGit": "Vérification de la disponibilité de Git...",
-            "gitUnavailable": "Git n'est pas disponible. Configurez-le dans Paramètres > Outils."
+            "gitUnavailable": "Git n'est pas disponible. Consultez Paramètres > Outils."
         },
         "remote": {
             "gitIdentity": {
@@ -314,7 +314,7 @@
             "errors": {
                 "invalidSource": "La source du référentiel n'est plus valide.",
                 "alreadyRunning": "Une autre importation de projet distant est déjà en cours.",
-                "gitUnavailable": "Git n'est pas disponible. Configurez-le dans Paramètres > Outils.",
+                "gitUnavailable": "Git n'est pas disponible. <tools>Vérifier les paramètres de Git</tools>",
                 "connectionRequired": "Une connexion au référentiel utilisable est requise.",
                 "repositoryUnavailable": "Le référentiel sélectionné n'est plus disponible.",
                 "temporarilyUnavailable": "Le fournisseur ou le réseau du référentiel est temporairement indisponible.",
@@ -532,7 +532,7 @@
             "identityRequired": "Entrez à la fois un nom et un e-mail.",
             "identityLoadFailed": "Impossible de charger l'identité Git.",
             "identityUnavailable": "Indisponible",
-            "identityUnavailableHelp": "Installez Git ou analysez-le à nouveau dans Paramètres > Outils > Git pour afficher et mettre à jour cette identité.",
+            "identityUnavailableHelp": "<tools>Vérifiez les paramètres de Git</tools> pour afficher ou modifier cette identité.",
             "updateFailed": "Impossible de mettre à jour l'identité Git.",
             "updateNotAllowed": "L'identité Git ne peut pas être mise à jour pour ce projet.",
             "parentRepositoryReadOnly": "Ce projet utilise le dépôt parent situé dans {{root}}. Son identité est ici en lecture seule.",
@@ -563,7 +563,7 @@
                 "remove": "Supprimer la variable {{position}}",
                 "invalidName": "Saisissez un nom unique commençant par une lettre ou un trait de soulignement. Les chiffres sont ensuite autorisés.",
                 "invalidValue": "Saisissez une valeur sur une seule ligne qui respecte la limite de la plateforme.",
-                "invalid": "Vérifiez les variables dans les paramètres Godot et les réglages de lancement du projet."
+                "invalid": "Vérifiez les variables dans Paramètres > Variables d’environnement et Paramètres du projet > Variables d’environnement."
             },
             "arguments": {
                 "title": "Arguments Godot supplémentaires",
@@ -828,5 +828,12 @@
         "diagnosticTitle": "Godot a signalé une erreur",
         "diagnosticWarning": "Le projet est peut-être toujours en cours d'exécution. Godot peut corriger automatiquement certaines erreurs. Ouvrez le projet dans Godot pour le vérifier.",
         "runtimeFailureTitle": "Le projet s'est arrêté de manière inattendue"
+    },
+    "settingsGuidance": {
+        "terminalDisabled": "Le terminal est désactivé. <terminal>Ouvrir les paramètres du terminal</terminal>",
+        "terminalUnavailable": "Le terminal sélectionné n'est pas disponible. <terminal>Ouvrir les paramètres du terminal</terminal>",
+        "gitLfsUnavailable": "Git LFS n'est pas disponible. <tools>Vérifier les paramètres de Git LFS</tools>",
+        "launchArguments": "Arguments de lancement incorrects. <launchArguments>Vérifier les paramètres du projet</launchArguments>",
+        "environment": "Variables d'environnement incorrectes. <editorEnvironment>Vérifiez les valeurs du lanceur</editorEnvironment> ou <environment>celles du projet</environment>."
     }
 }

@@ -108,7 +108,7 @@
         "successMessage": "Repozytorium {{owner}}/{{name}} zostało utworzone jako prywatne i projekt został wysłany.",
         "recoveryTitle": "Projekt lokalny jest bezpieczny",
         "recoveryDialogTitle": "Nie udało się opublikować w GitHub",
-        "recoverySafe": "Projekt został utworzony lokalnie i jest bezpieczny.",
+        "recoverySafe": "Projekt został utworzony lokalnie",
         "retry": "Ponów publikowanie",
         "checkAndRetry": "Sprawdź i ponów",
         "useRepository": "Użyj tego repozytorium",
@@ -167,7 +167,6 @@
         },
         "initGit": "Zainicjuj repozytorium Git",
         "unavailableLabel": "Niedostępne",
-        "gitNotInstalled": "Git nie jest zainstalowany na tym komputerze",
         "gitLfs": {
             "label": "Użyj Git LFS",
             "description": "Skonfiguruj wzorce plików z dokumentacji Godot jako punkt wyjścia.",

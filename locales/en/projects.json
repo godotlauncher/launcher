@@ -176,7 +176,7 @@
             "publicGit": "Clone public Git repository",
             "github": "From GitHub",
             "checkingGit": "Checking Git availability...",
-            "gitUnavailable": "Git is unavailable. Configure it in Settings > Tools."
+            "gitUnavailable": "Git is unavailable. Check Settings > Tools."
         },
         "remote": {
             "gitIdentity": {
@@ -314,7 +314,7 @@
             "errors": {
                 "invalidSource": "The repository source is no longer valid.",
                 "alreadyRunning": "Another remote project import is already running.",
-                "gitUnavailable": "Git is unavailable. Configure it in Settings > Tools.",
+                "gitUnavailable": "Git is unavailable. <tools>Check Git settings</tools>",
                 "connectionRequired": "A usable repository connection is required.",
                 "repositoryUnavailable": "The selected repository is no longer available.",
                 "temporarilyUnavailable": "The repository provider or network is temporarily unavailable.",
@@ -532,7 +532,7 @@
             "identityRequired": "Enter both a name and an email.",
             "identityLoadFailed": "Could not load the Git identity.",
             "identityUnavailable": "Unavailable",
-            "identityUnavailableHelp": "Install Git or rescan it in Settings > Tools > Git to view and update this identity.",
+            "identityUnavailableHelp": "<tools>Check Git settings</tools> to view or edit this identity.",
             "updateFailed": "Could not update the Git identity.",
             "updateNotAllowed": "Git identity cannot be updated for this project.",
             "parentRepositoryReadOnly": "This project uses the parent repository at {{root}}. Its identity is read-only here.",
@@ -828,5 +828,12 @@
         "diagnosticTitle": "Godot reported an error",
         "diagnosticWarning": "The project may still be running. Godot can recover from some errors automatically. Open the project in Godot to check it.",
         "runtimeFailureTitle": "Project stopped unexpectedly"
+    },
+    "settingsGuidance": {
+        "terminalDisabled": "Terminal is disabled. <terminal>Open terminal settings</terminal>",
+        "terminalUnavailable": "The selected terminal is unavailable. <terminal>Open terminal settings</terminal>",
+        "gitLfsUnavailable": "Git LFS is unavailable. <tools>Check Git LFS settings</tools>",
+        "launchArguments": "Invalid launch arguments. <launchArguments>Check project settings</launchArguments>",
+        "environment": "Invalid environment variables. <editorEnvironment>Check launcher defaults</editorEnvironment> or <environment>check project overrides</environment>."
     }
 }

@@ -1,4 +1,10 @@
+import type { ToolIntegrationStatus } from '@shared/contracts';
+
 export type ToolId = string;
+export type ToolVersionRequirement = {
+    minimumVersion: string;
+    parseVersion: (line: string | null) => string | null;
+};
 
 export type ToolIntegrationModuleOptions = {
     directory: string;
@@ -58,7 +64,8 @@ export type ToolSummary = {
     metadata: ToolMetadata;
     settings: ToolSettings;
     installation: ToolInstallation | null;
-    status: ToolInstallationStatus;
+    status: ToolIntegrationStatus;
+    minimumVersion?: string;
     checkedAt: number | null;
 };
 
@@ -114,6 +121,7 @@ export type ToolStreamingExecutionResult =
 
 export interface ToolIntegration {
     readonly metadata: ToolMetadata;
+    readonly versionRequirement?: ToolVersionRequirement;
 
     /**
      * Detects a usable installation for the current per-tool settings.

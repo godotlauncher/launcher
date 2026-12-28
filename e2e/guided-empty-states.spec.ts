@@ -1034,6 +1034,25 @@ test('Remote project sources stay unavailable when Git is unavailable', async ()
     await expect(mainPage.getByTestId('btnAddProjectFromComputer')).toBeEnabled();
     await expect(mainPage.getByTestId('btnAddProjectPublicGit')).toBeDisabled();
     await expect(mainPage.getByTestId('btnAddProjectGitHub')).toBeDisabled();
+    await mainPage.getByTestId('btnAddProjectGitSettings').getByText('Check Git settings').click();
+    await expect(mainPage).toHaveURL(/settings\/tools$/);
+    await expect(mainPage.getByTestId('tool-integration-git')).toBeVisible();
+});
+
+test('A Git installation lost during clone links back to Tools', async () => {
+    await prepareAppWithStubbedData(mainPage, electronApp);
+    await stubRemoteProjectDiscovery();
+    await stubRetryableRemoteImportFailure('git-unavailable');
+    await mainPage.getByTestId('btnProjects').click();
+    await mainPage.getByTestId('btnProjectAdd').click();
+    await mainPage.getByTestId('btnAddProjectPublicGit').click();
+    const modal = mainPage.getByRole('dialog', { name: 'Clone public Git repository' });
+    await modal.getByTestId('inputPublicGitRepositoryUrl').fill('https://example.com/team/games.git');
+    await modal.getByRole('button', { name: 'Continue' }).click();
+    await modal.getByRole('button', { name: 'Clone repository' }).click();
+    await modal.getByRole('button', { name: 'Check Git settings' }).click();
+    await expect(modal).toBeHidden();
+    await expect(mainPage).toHaveURL(/settings\/tools$/);
 });
 
 test('Remote clone progress can be cancelled without preserving a final clone', async () => {
@@ -2417,19 +2436,22 @@ async function stubPreservedRemoteImportFailure(): Promise<void> {
     });
 }
 
-/** Makes clone execution fail before a final repository path is retained. */
-async function stubRetryableRemoteImportFailure(): Promise<void> {
-    await electronApp.evaluate(({ ipcMain }) => {
+/**
+ * Makes clone execution fail before a final repository path is retained.
+ * @param reason - Failure returned after confirming the destination.
+ */
+async function stubRetryableRemoteImportFailure(reason: 'clone-failed' | 'git-unavailable' = 'clone-failed'): Promise<void> {
+    await electronApp.evaluate(({ ipcMain }, reason) => {
         ipcMain.removeHandler('projects.importRemoteProject');
         ipcMain.handle('projects.importRemoteProject', async () => ({
             success: true,
             data: {
                 ok: false,
                 jobId: 'remote-clone-failed-job',
-                reason: 'clone-failed',
+                reason,
             },
         }));
-    });
+    }, reason);
 }
 
 /** Holds a clone open until cancellation resolves it without a final path. */

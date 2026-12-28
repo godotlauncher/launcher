@@ -5,6 +5,7 @@ import {
     GitPullRequest,
 } from 'lucide-react';
 import type React from 'react';
+import { SettingsGuidance } from '../../../components/settings/settings-link.component';
 import {
     ActionMenu,
     type ActionMenuAnchorRect,
@@ -23,6 +24,7 @@ type AddProjectSourceMenuProps = {
     onGodotProjectManager: () => void;
     onPublicGit: () => void;
     onGitHub: () => void;
+    onOpenTools: () => void;
 };
 
 const iconClassName = 'size-[16px]';
@@ -40,20 +42,9 @@ export const AddProjectSourceMenu: React.FC<AddProjectSourceMenuProps> = ({
     onGodotProjectManager,
     onPublicGit,
     onGitHub,
+    onOpenTools,
 }) => {
     const gitUnavailable = gitAvailability !== 'available';
-    const unavailableRemoteLabel = (label: string) => (
-        <span className="flex min-w-0 flex-col items-start gap-1">
-            <span>{label}</span>
-            <span className="text-sm text-base-content/60">
-                {t('addProject.sources.gitUnavailable')}
-            </span>
-        </span>
-    );
-    const remoteLabel = (label: string) =>
-        gitAvailability === 'unavailable'
-            ? unavailableRemoteLabel(label)
-            : label;
     const items: ActionMenuItem[] = [
         {
             key: 'from-computer',
@@ -82,7 +73,7 @@ export const AddProjectSourceMenu: React.FC<AddProjectSourceMenuProps> = ({
         },
         {
             key: 'public-git',
-            label: remoteLabel(t('addProject.sources.publicGit')),
+            label: t('addProject.sources.publicGit'),
             icon: <GitPullRequest className={iconClassName} />,
             disabled: gitUnavailable,
             testId: 'btnAddProjectPublicGit',
@@ -90,13 +81,28 @@ export const AddProjectSourceMenu: React.FC<AddProjectSourceMenuProps> = ({
         },
         {
             key: 'github',
-            label: remoteLabel(t('addProject.sources.github')),
+            label: t('addProject.sources.github'),
             icon: <GitBranch className={iconClassName} />,
             disabled: gitUnavailable,
             testId: 'btnAddProjectGitHub',
             onSelect: onGitHub,
         },
     ];
+    if (gitAvailability === 'unavailable') {
+        items.push({
+            key: 'git-settings',
+            label: (
+                <span className="text-sm text-base-content/75">
+                    <SettingsGuidance
+                        i18nKey="addProject.remote.errors.gitUnavailable"
+                        menuLabel
+                    />
+                </span>
+            ),
+            testId: 'btnAddProjectGitSettings',
+            onSelect: onOpenTools,
+        });
+    }
 
     return (
         <ActionMenu

@@ -108,7 +108,7 @@
         "successMessage": "{{owner}}/{{name}} foi criado como repositório privado e o projeto foi enviado.",
         "recoveryTitle": "O projeto local está seguro",
         "recoveryDialogTitle": "Não foi possível publicar no GitHub",
-        "recoverySafe": "O seu projeto foi criado localmente e está seguro.",
+        "recoverySafe": "O seu projeto foi criado localmente",
         "retry": "Tentar publicar novamente",
         "checkAndRetry": "Verificar e tentar novamente",
         "useRepository": "Usar este repositório",
@@ -167,7 +167,6 @@
         },
         "initGit": "Inicializar repositório Git",
         "unavailableLabel": "Indisponível",
-        "gitNotInstalled": "O Git não está instalado neste computador",
         "gitLfs": {
             "label": "Utilizar Git LFS",
             "description": "Configure como ponto de partida os padrões de ficheiros da documentação do Godot.",

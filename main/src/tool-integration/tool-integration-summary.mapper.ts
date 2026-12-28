@@ -12,6 +12,9 @@ export function mapToolIntegrationSummary(
 ): ToolIntegrationSummary {
     return {
         id: summary.metadata.id,
+        ...(summary.minimumVersion && {
+            minimumVersion: summary.minimumVersion,
+        }),
         displayName: summary.metadata.displayName,
         status: summary.status,
         version: summary.installation?.version ?? null,

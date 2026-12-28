@@ -23,6 +23,8 @@ import {
     RepositoryHostingService,
 } from '../app-integrations/repository-hosting.service.js';
 // biome-ignore lint/style/useImportType: Required for DI constructor metadata
+import { GitService } from '../tool-integration/integrations/git/git.service.js';
+// biome-ignore lint/style/useImportType: Required for DI constructor metadata
 import { GitPushService } from '../tool-integration/integrations/git/git-push.service.js';
 import type {
     GitPushFailureReason,
@@ -61,10 +63,12 @@ export class ProjectPublicationService implements OnModuleDestroy {
      *
      * @param repositories - Provider-neutral repository hosting boundary.
      * @param gitPush - Guarded exact-root Git push service.
+     * @param git - Validates Git before creating or reusing a repository.
      */
     constructor(
         private readonly repositories: RepositoryHostingService,
         private readonly gitPush: GitPushService,
+        private readonly git: GitService,
     ) {}
 
     /** Clears process-local retry state during shutdown. */
@@ -204,9 +208,7 @@ export class ProjectPublicationService implements OnModuleDestroy {
             if (options || recoveryAction !== expectedRecoveryAction) {
                 return attempt.outcome;
             }
-            return recoveryAction === 'confirm-recovered-repository'
-                ? this.confirmRecoveredRepository(attempt)
-                : this.recoverUncertainCreation(attempt);
+            return this.runAttempt(attempt, expectedRecoveryAction);
         }
         if (attempt.outcome && !attempt.outcome.canRetry) {
             return attempt.outcome;
@@ -274,11 +276,28 @@ export class ProjectPublicationService implements OnModuleDestroy {
      * Runs the missing remote creation or push stages for one attempt.
      *
      * @param attempt - Process-local attempt bound to one project.
+     * @param recoveryAction - Validated pending action to retain if Git is unavailable.
      * @returns Latest publication outcome.
      */
     private async runAttempt(
         attempt: PublicationAttempt,
+        recoveryAction?: ProjectPublicationRecoveryAction,
     ): Promise<CreateProjectPublicationOutcome> {
+        // The recovery dialog keeps the attempt open and blocks the Tools rescan.
+        const rescan = attempt.outcome?.reason === 'git-unavailable';
+        if (!(await this.git.exists({ rescan }))) {
+            return createFailure(
+                attempt,
+                'verification',
+                'git-unavailable',
+                recoveryAction,
+            );
+        }
+        if (recoveryAction) {
+            return recoveryAction === 'confirm-recovered-repository'
+                ? this.confirmRecoveredRepository(attempt)
+                : this.recoverUncertainCreation(attempt);
+        }
         if (attempt.repository) {
             return this.pushConfirmedRepository(attempt);
         }
@@ -405,6 +424,14 @@ export class ProjectPublicationService implements OnModuleDestroy {
             logPublicationEvent(attempt, 'recovery-empty-check-failed', {
                 reason: mapPushFailure(remoteCheck.value.reason),
             });
+            if (remoteCheck.value.reason === 'git-unavailable') {
+                return createFailure(
+                    attempt,
+                    'verification',
+                    'git-unavailable',
+                    'check-and-retry',
+                );
+            }
             return createFailure(
                 attempt,
                 'remote-create',
@@ -604,11 +631,14 @@ function mapCreationFailure(
     return reason;
 }
 
-/** Maps one guarded Git failure after remote creation. */
+/**
+ * Maps one guarded Git failure after remote creation.
+ * @param reason - Failure returned by the Git push service.
+ */
 function mapPushFailure(
     reason: GitPushFailureReason,
 ): ProjectPublicationFailureReason {
-    if (reason === 'local-repository-changed') {
+    if (reason === 'local-repository-changed' || reason === 'git-unavailable') {
         return reason;
     }
     if (reason === 'network-unavailable') {
@@ -642,7 +672,13 @@ function failureStageForPush(
     return 'push';
 }
 
-/** Builds and records one stable failure outcome. */
+/**
+ * Builds and records one stable failure outcome.
+ * @param attempt - Publication being recovered.
+ * @param stage - Operation that stopped.
+ * @param reason - Safe category for the user and log.
+ * @param recoveryAction - Next action for an uncertain creation.
+ */
 function createFailure(
     attempt: PublicationAttempt,
     stage: Extract<
@@ -682,6 +718,7 @@ function createFailure(
             !localRepositoryNotStandalone &&
             attempt.repository === null &&
             attempt.recoveredRepository === null &&
+            reason !== 'git-unavailable' &&
             reason !== 'remote-creation-uncertain',
     };
     attempt.outcome = outcome;

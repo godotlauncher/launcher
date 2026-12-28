@@ -70,7 +70,9 @@ describe('CreateProjectGitLfsOption', () => {
         );
 
         expect(html).toContain('Unavailable');
-        expect(html).toContain('aria-label="Git LFS is not installed"');
+        expect(html).toContain(
+            'aria-label="Unavailable. Git LFS is not installed"',
+        );
         expect(html).not.toContain('>Git LFS is not installed<');
         expect(html).toContain('disabled=""');
         expect(html).not.toContain('aria-label="Tracked file types"');

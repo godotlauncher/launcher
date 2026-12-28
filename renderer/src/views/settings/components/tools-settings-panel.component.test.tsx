@@ -31,7 +31,11 @@ function renderPanel(
         <ToolsSettingsPanel
             active
             t={(key, options?: Record<string, unknown>) =>
-                options?.tool ? `${key}: ${String(options.tool)}` : key
+                options?.version
+                    ? `${String(options.tool)} ${String(options.version)}`
+                    : options?.tool
+                      ? `${key}: ${String(options.tool)}`
+                      : key
             }
             tools={[git]}
             loading={false}
@@ -39,6 +43,7 @@ function renderPanel(
             pendingToolId={null}
             actionErrors={{}}
             onEdit={vi.fn()}
+            onDownloadGit={vi.fn()}
             onRescan={vi.fn(async () => true)}
             {...overrides}
         />,
@@ -71,9 +76,29 @@ describe('ToolsSettingsPanel', () => {
         expect(html).toContain('/usr/bin/git');
         expect(html).toContain('git version 2.51.0');
         expect(html).toContain('tools.status.available');
+        expect(html).not.toContain('tools.git.download');
         expect(html).toContain('aria-label="tools.actions.rescanTool: Git"');
         expect(html).toContain('aria-label="tools.actions.editTool: Git"');
     });
+
+    it.each(['outdated', 'unknown-version'] as const)(
+        'shows a detected but unsupported Git installation (%s)',
+        (status) => {
+            const version =
+                status === 'outdated'
+                    ? 'git version 2.39.1.windows.1'
+                    : 'git version unknown';
+            const html = renderPanel({
+                tools: [{ ...git, status, version, minimumVersion: '2.46.0' }],
+            });
+            expect(html).toContain(`tools.status.${status}`);
+            expect(html).toContain('/usr/bin/git');
+            expect(html).toContain(version);
+            expect(html).toContain('Git 2.46.0');
+            expect(html).toContain('tools.git.download');
+            expect(html).not.toContain('tools.status.missing');
+        },
+    );
 
     it('renders missing, loading, error, and pending states', () => {
         expect(

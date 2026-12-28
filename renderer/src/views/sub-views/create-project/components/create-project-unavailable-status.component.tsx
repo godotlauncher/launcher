@@ -1,11 +1,14 @@
-import { TriangleAlert } from 'lucide-react';
 import type React from 'react';
-import { HelpTooltip } from '../../../../components/ui/help-tooltip.component';
 import { StatusBadge } from '../../../../components/ui/status-badge.component';
+import {
+    Tooltip,
+    type TooltipPlacement,
+} from '../../../../components/ui/tooltip.component';
 
 type CreateProjectUnavailableStatusProps = {
     label: string;
     help: string;
+    placement?: TooltipPlacement;
 };
 
 /**
@@ -16,13 +19,14 @@ type CreateProjectUnavailableStatusProps = {
  */
 export const CreateProjectUnavailableStatus: React.FC<
     CreateProjectUnavailableStatusProps
-> = ({ label, help }) => (
-    <span className="inline-flex items-center gap-1">
-        <StatusBadge tone="warning">{label}</StatusBadge>
-        <HelpTooltip
-            help={help}
-            icon={TriangleAlert}
-            className="text-warning"
-        />
-    </span>
+> = ({ label, help, placement }) => (
+    <Tooltip tip={help} placement={placement}>
+        <button
+            type="button"
+            className="inline-flex cursor-help rounded-field focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            aria-label={`${label}. ${help}`}
+        >
+            <StatusBadge tone="warning">{label}</StatusBadge>
+        </button>
+    </Tooltip>
 );

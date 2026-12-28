@@ -15,6 +15,7 @@ import type {
     ToolExecutionResult,
     ToolExecutionSession,
 } from '../../tool-integration.types.js';
+import { isToolUnavailable } from '../../tool-requirement.util.js';
 import {
     normalizeGitRemoteUrl,
     toGitHubRepositoryWebUrl,
@@ -44,10 +45,22 @@ export class GitService {
     /**
      * Checks whether Git can be executed.
      *
+     * @param options - Request fresh discovery when retrying after an installation change.
      * @returns Whether Git is available.
      */
-    async exists(): Promise<boolean> {
-        return (await this.run(['--version'])).success;
+    async exists(options: { rescan?: boolean } = {}): Promise<boolean> {
+        try {
+            if (options.rescan) {
+                return (
+                    (await this.toolIntegrationService.rescan('git')).status ===
+                    'available'
+                );
+            }
+            return await this.toolIntegrationService.isAvailable('git');
+        } catch {
+            logger.error('Could not verify Git availability');
+            return false;
+        }
     }
 
     /**
@@ -122,11 +135,7 @@ export class GitService {
             ...requestOptions,
         });
         if (!inspectionResult.success) {
-            if (
-                inspectionResult.reason === 'disabled' ||
-                inspectionResult.reason === 'invalid' ||
-                inspectionResult.reason === 'unavailable'
-            ) {
+            if (isToolUnavailable(inspectionResult.reason)) {
                 return { status: 'git-unavailable' };
             }
             if (

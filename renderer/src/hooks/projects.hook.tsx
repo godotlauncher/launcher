@@ -47,6 +47,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { appRoutePaths } from '../app.routes';
+import { renderSettingsError } from '../components/settings/settings-link.component';
 import {
     appBridge,
     codeEditorIntegrationBridge,
@@ -208,7 +209,16 @@ type ProjectsProviderProps = PropsWithChildren;
 export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
     const { t } = useTranslation(['projects', 'common']);
     const navigate = useNavigate();
-    const { addAlert, addCustomConfirm } = useAlerts();
+    const { addAlert, addCustomConfirm, closeAlert } = useAlerts();
+
+    const projectError = (message: string, projectPath: string) =>
+        renderSettingsError(message, t, {
+            projectPath,
+            onNavigate: (open) => {
+                closeAlert();
+                open();
+            },
+        });
     const { installRelease } = useRelease();
     const [projects, setProjects] = useState<ProjectDetails[]>([]);
     const settingsSavesRef = useRef(new Map<string, ProjectSettingsSave>());
@@ -270,7 +280,10 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
                     draft,
                     error: message,
                 });
-                addAlert(t('editProject.updateFailed'), message);
+                addAlert(
+                    t('editProject.updateFailed'),
+                    projectError(message, path),
+                );
             }
         })();
     };
@@ -743,13 +756,20 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
         >,
     ) => {
         const editor = result.integration.displayName;
+        /**
+         * Shows a retry error for the affected project.
+         * @param error - Failure from the editor update or launch.
+         * @returns Whether Settings actions replace the missing editor prompt.
+         */
         const handleError = (error: unknown) => {
-            addAlert(
-                t('common:error'),
+            const message = projectError(
                 error instanceof Error
                     ? error.message
                     : t('messages.codeEditorLaunch.actionFailed'),
+                project.path,
             );
+            addAlert(t('common:error'), message);
+            return typeof message !== 'string';
         };
 
         addCustomConfirm(
@@ -782,8 +802,7 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
                                 showLspLaunchConflict(launch, options);
                             return true;
                         } catch (error) {
-                            handleError(error);
-                            return false;
+                            return handleError(error);
                         }
                     },
                 },
@@ -809,8 +828,7 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
                                 showLspLaunchConflict(launch);
                             return true;
                         } catch (error) {
-                            handleError(error);
-                            return false;
+                            return handleError(error);
                         }
                     },
                 },
@@ -913,7 +931,10 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
         } catch (error) {
             addAlert(
                 t('common:error'),
-                error instanceof Error ? error.message : t('common:error'),
+                projectError(
+                    error instanceof Error ? error.message : t('common:error'),
+                    project.path,
+                ),
             );
         }
 
@@ -931,7 +952,10 @@ export const ProjectsProvider: FC<ProjectsProviderProps> = ({ children }) => {
         /** Opens the Code Editor tab for the affected project. */
         const openPortSettings = () => {
             navigate(appRoutePaths.projects, {
-                state: { lspProjectPath: result.project.path },
+                state: {
+                    projectSettingsPath: result.project.path,
+                    projectSettingsTab: 'codeEditor',
+                },
             });
             return true;
         };
