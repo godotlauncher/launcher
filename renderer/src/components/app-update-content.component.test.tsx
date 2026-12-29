@@ -105,7 +105,7 @@ describe('AppUpdateContent', () => {
         return AppUpdateContent({
             updateAvailable: {
                 type: 'available',
-                version: '1.12.1',
+                version: '1.15.1',
                 available: true,
                 downloaded: false,
                 ...update,
@@ -137,10 +137,10 @@ describe('AppUpdateContent', () => {
             action.mockReset().mockResolvedValue(undefined);
     });
 
-    it('offers exact release notes, download and skip for an available version', async () => {
+    it('opens the minor release notes and skips only the offered patch', async () => {
         const content = render();
         const markup = renderToStaticMarkup(content);
-        expect(markup).toContain('Godot Launcher 1.12.1');
+        expect(markup).toContain('Godot Launcher 1.15.1');
         expect(markup).toContain(
             'Restart to install after the download finishes.',
         );
@@ -149,14 +149,14 @@ describe('AppUpdateContent', () => {
         await button(content, 'Download update').props.onClick?.();
         await button(content, 'Skip this version').props.onClick?.();
         expect(actions.openUpdateUrl).toHaveBeenCalledWith(
-            `${LAUNCHER_RELEASE_NOTES_URL}1.12.1/`,
+            `${LAUNCHER_RELEASE_NOTES_URL}1.15/`,
         );
         expect(actions.downloadAppUpdate).toHaveBeenCalledOnce();
-        expect(actions.skipAppUpdate).toHaveBeenCalledWith('1.12.1');
+        expect(actions.skipAppUpdate).toHaveBeenCalledWith('1.15.1');
     });
 
     it('opens shared notes while displaying and skipping the exact prerelease', async () => {
-        const version = '1.14.0-beta.1+build.42';
+        const version = '1.15.0-beta.1+build.42';
         const content = render({ version });
         expect(renderToStaticMarkup(content)).toContain(
             `Godot Launcher ${version}`,
@@ -164,7 +164,7 @@ describe('AppUpdateContent', () => {
         await button(content, 'Read release notes').props.onClick?.();
         await button(content, 'Skip this version').props.onClick?.();
         expect(actions.openUpdateUrl).toHaveBeenCalledWith(
-            `${LAUNCHER_RELEASE_NOTES_URL}1.14.0/`,
+            `${LAUNCHER_RELEASE_NOTES_URL}1.15/`,
         );
         expect(actions.skipAppUpdate).toHaveBeenCalledWith(version);
     });
@@ -299,7 +299,7 @@ describe('AppUpdateContent', () => {
             ).toBe(false);
             await button(downloading, 'Read release notes').props.onClick?.();
             expect(actions.openUpdateUrl).toHaveBeenCalledWith(
-                `${LAUNCHER_RELEASE_NOTES_URL}1.12.1/`,
+                `${LAUNCHER_RELEASE_NOTES_URL}1.15/`,
             );
             expect(
                 renderToStaticMarkup(render({ type: 'downloading' })),
