@@ -457,7 +457,7 @@ export class ProjectCreationService {
      * Creates a project and configures its selected editor integrations.
      *
      * @param projectName - Display name for the new project.
-     * @param release - Godot editor release assigned to the project.
+     * @param release - Editor release that determines new project defaults. Copies retain their source editor and settings.
      * @param renderer - Renderer selected for the project.
      * @param codeEditorId - Optional code editor integration to apply.
      * @param withGit - Whether to initialise Git when it is available.
@@ -788,7 +788,7 @@ export class ProjectCreationService {
                     projectFile = await createProjectFile(
                         templatesDir,
                         config.configVersion,
-                        release.version_number,
+                        release,
                         projectName,
                         renderer,
                     );

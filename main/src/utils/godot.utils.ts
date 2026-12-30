@@ -23,6 +23,8 @@ import {
     removeProjectEditorWindows,
     setProjectEditorReleaseWindows,
 } from './godot.utils.windows.js';
+import { getReleaseBaseVersion } from './projectLauncherConfig.utils.js';
+import { isReleaseAtLeast } from './release-sorting.util.js';
 
 // Default project definitions for different editor versions
 export const DEFAULT_PROJECT_DEFINITION: ProjectDefinition = new Map([
@@ -92,24 +94,43 @@ export function getProjectDefinition(
     return null;
 }
 
+type RendererConfigVersion = Extract<keyof RendererType, number>;
+type ProjectEditor = Pick<
+    InstalledRelease,
+    'version' | 'version_number' | 'base_version' | 'source'
+>;
+
+/** Matches Godot's initial settings for new projects on every host platform.
+ * @param release - Selected editor, including the base version for custom builds.
+ */
+function getInitialProjectSettings(release: ProjectEditor) {
+    const baseVersion = getReleaseBaseVersion(release);
+    const version = release.source === 'custom' ? baseVersion : release.version;
+    return {
+        // Preserve the launcher's original feature tag for Godot 4.0.
+        editorVersion: baseVersion === '4.0' ? '4' : baseVersion,
+        jolt: isReleaseAtLeast(version, '4.6-dev2'),
+        d3d12: isReleaseAtLeast(version, '4.6-dev5'),
+        stretch: isReleaseAtLeast(version, '4.7-beta1'),
+    };
+}
+
 /**
  * Creates a Godot project file based on the specified configuration parameters.
  *
  * @template version - The key type from RendererType indicating the Godot configuration version
  * @param templateDir - The directory where template files are stored
  * @param configVersion - The configuration version of Godot
- * @param editorVersion - The version number of the Godot editor
+ * @param release - Selected Godot editor release
  * @param projectName - The name of the project to create
  * @param renderer - The renderer type to use for the project, specific to the configuration version
  * @returns A Promise that resolves to the rendered project file content
  * @throws Error if the specified configuration version is not supported
  */
-type RendererConfigVersion = Extract<keyof RendererType, number>;
-
 export async function createProjectFile<version extends RendererConfigVersion>(
     templateDir: string,
     configVersion: version,
-    editorVersion: number,
+    release: ProjectEditor,
     projectName: string,
     renderer: RendererType[version],
 ) {
@@ -124,15 +145,15 @@ export async function createProjectFile<version extends RendererConfigVersion>(
     switch (configVersion) {
         // Godot 4.x
         case 5: {
-            const rendered = mst.render(template, {
+            const settings = getInitialProjectSettings(release);
+            return mst.render(template, {
                 configVersion,
-                editorVersion,
+                ...settings,
                 projectName,
+                rendering: settings.d3d12 || renderer !== 'FORWARD_PLUS',
                 compatible: renderer === 'COMPATIBLE',
                 mobile: renderer === 'MOBILE',
             });
-
-            return rendered;
         }
 
         default:

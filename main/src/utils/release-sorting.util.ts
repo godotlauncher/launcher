@@ -59,6 +59,16 @@ export function sortReleases(
 }
 
 /**
+ * Checks whether a Godot release meets a minimum version.
+ *
+ * @param version - Godot release version to check.
+ * @param minimum - Minimum supported Godot release version.
+ */
+export function isReleaseAtLeast(version: string, minimum: string): boolean {
+    return sortReleases({ version }, { version: minimum }) <= 0;
+}
+
+/**
  * Orders releases by publication time, newest first.
  *
  * @param a - First release to compare.

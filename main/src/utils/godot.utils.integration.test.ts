@@ -1,112 +1,143 @@
+import * as fs from 'node:fs';
 import * as path from 'node:path';
-
 import { describe, expect, it, vi } from 'vitest';
 import { createProjectFile, getProjectDefinition } from './godot.utils.js';
+import { parseGodotProjectFile } from './godotProject/projectFile.utils.js';
 
-// Mock electron-updater
-vi.mock('electron-updater', () => ({
-    default: {
-        autoUpdater: {
-            on: vi.fn(),
-            logger: null,
-            channel: null,
-            checkForUpdates: vi.fn(),
-            checkForUpdatesAndNotify: vi.fn(),
-            downloadUpdate: vi.fn(),
-            quitAndInstall: vi.fn(),
-            setFeedURL: vi.fn(),
-            addAuthHeader: vi.fn(),
-            isUpdaterActive: vi.fn(),
-            currentVersion: '1.0.0',
-        },
-    },
-    UpdateCheckResult: {},
+vi.mock('electron-log', () => ({ default: {} }));
+vi.mock('../export-templates/template-runtime.util.js', () => ({
+    connectProjectTemplates: vi.fn(),
 }));
+vi.mock('./godot.utils.darwin.js', () => ({}));
+vi.mock('./godot.utils.linux.js', () => ({}));
+vi.mock('./godot.utils.windows.js', () => ({}));
+vi.mock('mustache', { spy: true });
 
-// Mock electron
-vi.mock('electron', () => ({
-    Menu: {
-        setApplicationMenu: vi.fn(),
-    },
-    app: {
-        getAppPath: vi.fn(() => '/app/path'),
-        isPackaged: false,
-        getName: vi.fn(),
-        getVersion: vi.fn(() => '1.0.0'),
-        getLocale: vi.fn(),
-        getPath: vi.fn(),
-        on: vi.fn(),
-        whenReady: vi.fn(),
-        quit: vi.fn(),
-        requestSingleInstanceLock: vi.fn(() => true),
-        dock: {
-            show: vi.fn(),
-            hide: vi.fn(),
-        },
-    },
-    BrowserWindow: vi.fn(),
-    shell: {
-        showItemInFolder: vi.fn(),
-        openExternal: vi.fn(),
-    },
-    dialog: {
-        showOpenDialog: vi.fn(),
-        showMessageBox: vi.fn(),
-    },
-}));
+vi.mock('node:fs', async (importOriginal) => {
+    // Use the shipped template as a fixture. The generator only sees an in-memory file.
+    const { readFileSync } = await importOriginal<typeof import('node:fs')>();
+    const template = readFileSync(
+        new URL(
+            '../../assets/templates/project.godot_v5.template.mst',
+            import.meta.url,
+        ),
+        'utf8',
+    );
+    return { promises: { readFile: vi.fn().mockResolvedValue(template) } };
+});
 
-describe(' Godot Utils ', () => {
+describe('Godot Utils', () => {
     describe('Project template for version 5', () => {
-        it('should render forward plus godot project file', async () => {
-            const templateDir = path.resolve('main/assets/templates/');
-            const projectFile = await createProjectFile(
-                templateDir,
-                5,
-                4.4,
-                'test',
-                'FORWARD_PLUS',
-            );
-            expect(projectFile).toBeDefined();
-            expect(
-                projectFile.replaceAll('\r\n', '\n').replaceAll('\n', ''),
-            ).toMatch(
-                `config_version=5[application]config/name="test"config/features=PackedStringArray("4.4")config/icon="res://assets/icon.svg"`,
-            );
-        });
+        const templateDir = path.resolve('main/assets/templates');
+        const jolt = '"Jolt Physics"';
+        const d3d12 = '"d3d12"';
 
-        it('should render mobile godot project file', async () => {
-            const templateDir = path.resolve('main/assets/templates/');
-            const projectFile = await createProjectFile(
+        it('preserves the original Godot 4.0 project template settings', async () => {
+            const file = await createProjectFile(
                 templateDir,
                 5,
-                4.4,
+                { version: '4.0-stable', version_number: 4 },
                 'test',
                 'MOBILE',
             );
-            expect(projectFile).toBeDefined();
-            expect(
-                projectFile.replaceAll('\r\n', '\n').replaceAll('\n', ''),
-            ).toMatch(
-                `config_version=5[application]config/name="test"config/features=PackedStringArray("4.4")config/icon="res://assets/icon.svg"[rendering]renderer/rendering_method="mobile"`,
+            expect(fs.promises.readFile).toHaveBeenCalledWith(
+                path.join(templateDir, 'project.godot_v5.template.mst'),
+                'utf-8',
+            );
+            const project = parseGodotProjectFile(file);
+            expect(project.get('application')?.get('config/features')).toBe(
+                'PackedStringArray("4")',
+            );
+            expect(project.get('rendering')).toEqual(
+                new Map([['renderer/rendering_method', '"mobile"']]),
             );
         });
 
-        it('should render gl compatibility godot project file', async () => {
-            const templateDir = path.resolve('main/assets/templates/');
-            const projectFile = await createProjectFile(
-                templateDir,
-                5,
-                4.4,
-                'test',
-                'COMPATIBLE',
-            );
-            expect(projectFile).toBeDefined();
-            expect(
-                projectFile.replaceAll('\r\n', '\n').replaceAll('\n', ''),
-            ).toMatch(
-                `config_version=5[application]config/name="test"config/features=PackedStringArray("4.4")config/icon="res://assets/icon.svg"[rendering]renderer/rendering_method="gl_compatibility"renderer/rendering_method.mobile="gl_compatibility"`,
-            );
-        });
+        it.each([
+            ['4.5-stable', undefined, undefined, false],
+            ['4.6-dev1', undefined, undefined, false],
+            ['4.6-dev2', jolt, undefined, false],
+            ['4.6-dev4', jolt, undefined, false],
+            ['4.6-dev5', jolt, d3d12, false],
+            ['4.6-stable', jolt, d3d12, false],
+            ['4.7-dev5', jolt, d3d12, false],
+            ['4.7-beta1', jolt, d3d12, true],
+            ['4.7-stable', jolt, d3d12, true],
+            ['4.10.1-stable', jolt, d3d12, true],
+        ] as const)(
+            'uses the initial project settings for %s',
+            async (version, physics, driver, stretch) => {
+                const file = await createProjectFile(
+                    templateDir,
+                    5,
+                    {
+                        version,
+                        base_version: version.match(/^\d+\.\d+/)?.[0],
+                        version_number: Number.parseFloat(version),
+                    },
+                    'test',
+                    'FORWARD_PLUS',
+                );
+                const project = parseGodotProjectFile(file);
+                expect(project.get('physics')?.get('3d/physics_engine')).toBe(
+                    physics,
+                );
+                expect(
+                    project
+                        .get('rendering')
+                        ?.get('rendering_device/driver.windows'),
+                ).toBe(driver);
+                expect(project.get('display')?.get('window/stretch/mode')).toBe(
+                    stretch ? '"canvas_items"' : undefined,
+                );
+                expect(
+                    project.get('display')?.get('window/stretch/aspect'),
+                ).toBe(stretch ? '"expand"' : undefined);
+            },
+        );
+
+        it.each([
+            ['FORWARD_PLUS', undefined, undefined],
+            ['MOBILE', '"mobile"', undefined],
+            ['COMPATIBLE', '"gl_compatibility"', '"gl_compatibility"'],
+        ] as const)(
+            'preserves %s with a custom editor based on 4.7',
+            async (renderer, method, mobile) => {
+                const file = await createProjectFile(
+                    templateDir,
+                    5,
+                    {
+                        source: 'custom',
+                        version: 'team-build',
+                        base_version: '4.7',
+                        version_number: 4.7,
+                    },
+                    'test',
+                    renderer,
+                );
+                const project = parseGodotProjectFile(file);
+                expect(project.get('ROOT')?.get('config_version')).toBe('5');
+                const application = project.get('application');
+                expect(application?.get('config/name')).toBe('"test"');
+                expect(application?.get('config/features')).toBe(
+                    'PackedStringArray("4.7")',
+                );
+                expect(application?.get('config/icon')).toBe(
+                    '"res://assets/icon.svg"',
+                );
+                expect(file.match(/^\[rendering\]$/gm)).toHaveLength(1);
+                const rendering = project.get('rendering');
+                expect(rendering?.get('rendering_device/driver.windows')).toBe(
+                    d3d12,
+                );
+                expect(rendering?.get('renderer/rendering_method')).toBe(
+                    method,
+                );
+                expect(rendering?.get('renderer/rendering_method.mobile')).toBe(
+                    mobile,
+                );
+            },
+        );
     });
 
     describe('Get the correct project definition', () => {

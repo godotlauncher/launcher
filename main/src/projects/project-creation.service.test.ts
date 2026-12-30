@@ -783,7 +783,7 @@ describe('createProject', () => {
         expect(godotUtilsMocks.createProjectFile).toHaveBeenCalledWith(
             expect.any(String),
             5,
-            release.version_number,
+            release,
             'Test Project',
             'FORWARD_PLUS',
         );
