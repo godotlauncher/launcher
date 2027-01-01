@@ -5,13 +5,27 @@ config/name="{{{projectName}}}"
 config/features=PackedStringArray("{{{editorVersion}}}")
 config/icon="res://assets/icon.svg"
 
-{{#mobile}}
+{{#stretch}}
+[display]
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+{{/stretch}}
+{{#jolt}}
+[physics]
+3d/physics_engine="Jolt Physics"
+
+{{/jolt}}
+{{#rendering}}
 [rendering]
+{{#mobile}}
 renderer/rendering_method="mobile"
 {{/mobile}}
-
 {{#compatible}}
-[rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 {{/compatible}}
+{{#d3d12}}
+rendering_device/driver.windows="d3d12"
+{{/d3d12}}
+{{/rendering}}

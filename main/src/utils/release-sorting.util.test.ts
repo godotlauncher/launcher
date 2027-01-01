@@ -1,5 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { parseReleaseName, sortReleases } from './release-sorting.util.js';
+import {
+    isReleaseAtLeast,
+    parseReleaseName,
+    sortReleases,
+} from './release-sorting.util.js';
+
+describe('isReleaseAtLeast', () => {
+    it.each([
+        ['4.6-dev4', '4.6-dev5', false],
+        ['4.6-dev5', '4.6-dev5', true],
+        ['4.6-dev10', '4.6-dev5', true],
+        ['4.6-beta1', '4.6-dev5', true],
+        ['4.7-dev5', '4.7-beta1', false],
+        ['4.7', '4.7-stable', true],
+        ['4.10-stable', '4.7-stable', true],
+        ['team-build', '4.6-dev2', false],
+    ] as const)(
+        'checks whether %s meets the minimum %s',
+        (version, minimum, expected) => {
+            expect(isReleaseAtLeast(version, minimum)).toBe(expected);
+        },
+    );
+});
 
 describe('Godot release ordering', () => {
     it.each([
