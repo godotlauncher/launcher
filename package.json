@@ -3,7 +3,7 @@
     "productName": "Godot Launcher",
     "desktopName": "org.godotlauncher.launcher.desktop",
     "private": true,
-    "version": "1.14.0",
+    "version": "1.15.0-dev.0",
     "packageManager": "npm@12.2.3",
     "description": "Godot Launcher is the companion app for managing Godot projects with per-project editor settings.",
     "keywords": [
