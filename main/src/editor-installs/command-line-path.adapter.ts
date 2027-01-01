@@ -67,7 +67,7 @@ export class CommandLinePathAdapter {
         if (this.options.platform === 'win32')
             return this.registerWindows(command);
         const shell = path.basename(this.options.shell);
-        const conflict = await this.findShellConflict(shell, command);
+        const conflict = await this.findConflict(command);
         let pathChanged = false;
         if (shell === 'zsh') {
             const directory = await this.resolveZshDirectory();
@@ -150,6 +150,8 @@ export class CommandLinePathAdapter {
      */
     async findConflict(command: string): Promise<string | null> {
         this.validateCommand(command);
+        // Fixture launches must not probe personal shell profiles or the registry.
+        if (this.options.fixture) return null;
         if (this.options.platform !== 'win32')
             return this.findShellConflict(
                 path.basename(this.options.shell),
@@ -200,8 +202,9 @@ export class CommandLinePathAdapter {
         if (!pending.length) return conflicts;
         const shell = path.basename(this.options.shell);
         if (
-            this.options.platform !== 'win32' &&
-            !['bash', 'zsh', 'sh', 'fish'].includes(shell)
+            this.options.fixture ||
+            (this.options.platform !== 'win32' &&
+                !['bash', 'zsh', 'sh', 'fish'].includes(shell))
         ) {
             for (const command of pending)
                 conflicts.set(command, await this.findConflict(command));

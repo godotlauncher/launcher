@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createApplication, Module } from '@mariodebono/di';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { ToolIntegrationModule } from '../../tool-integration.module.js';
 import { ToolIntegrationRegistry } from '../../tool-integration.registry.js';
 import { ToolIntegrationService } from '../../tool-integration.service.js';
@@ -46,6 +46,7 @@ describe('GitLfsModule', () => {
         const app = await createApplication(TestGitLfsModule, {
             logger: false,
         });
+        onTestFinished(() => app.destroyAsync());
 
         expect(
             app
@@ -58,13 +59,14 @@ describe('GitLfsModule', () => {
         ]);
         expect(app.get(GitLfsService)).toBeInstanceOf(GitLfsService);
         expect(app.get(GitLfsController)).toBeInstanceOf(GitLfsController);
-
-        await app.destroyAsync();
     });
 
     it('keeps Git available when Git LFS is missing', async () => {
         const directory = await fs.mkdtemp(
             path.join(os.tmpdir(), 'launcher-git-lfs-module-'),
+        );
+        onTestFinished(() =>
+            fs.rm(directory, { recursive: true, force: true }),
         );
         const gitPath = path.join('system', 'bin', 'git');
         platformMocks.findExecutable.mockImplementation(
@@ -111,7 +113,6 @@ describe('GitLfsModule', () => {
             ]);
         } finally {
             await app.destroyAsync();
-            await fs.rm(directory, { recursive: true, force: true });
         }
     });
 });

@@ -90,6 +90,7 @@ describe('ProjectDiscoveryService', () => {
         await fs.symlink(
             path.join(repositoryPath, 'real'),
             path.join(repositoryPath, 'linked'),
+            process.platform === 'win32' ? 'junction' : 'dir',
         );
 
         const result = await service.discover(
@@ -269,18 +270,26 @@ describe('ProjectDiscoveryService', () => {
         expect(result.issues[0].reason).toBe('depth-limit');
     });
     it('keeps the first hundred projects at the local project bound', async () => {
-        for (let index = 0; index < 102; index++)
-            await writeProject(
-                path.join(repositoryPath, String(index).padStart(3, '0')),
-                `Game ${index}`,
-            );
+        const names = Array.from({ length: 100 }, (_, index) =>
+            String(index).padStart(3, '0'),
+        );
+        await Promise.all(
+            names.map((name) =>
+                writeProject(path.join(repositoryPath, name), `Game ${name}`),
+            ),
+        );
+        // A deeper project is visited last in any directory listing order.
+        await writeProject(path.join(repositoryPath, '000', 'extra'), 'Extra');
+
         const result = await service.scanFolder(
             repositoryPath,
             new AbortController().signal,
             vi.fn(),
         );
         expect(result.status).toBe('limited');
-        expect(result.projects).toHaveLength(100);
+        expect(result.projects.map((project) => project.relativePath)).toEqual(
+            names,
+        );
     });
     it('reports an unavailable root safely', async () => {
         const result = await service.scanFolder(

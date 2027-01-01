@@ -28,7 +28,7 @@ const credentialStorageSelection = configureLinuxCredentialStorage({
 
 if (appConfig.isDev) {
     const devLogPath = path.join(
-        app.getAppPath(),
+        appConfig.e2eFixtures ? appConfig.paths.configDir : app.getAppPath(),
         '.debug',
         'logs',
         'main.log',

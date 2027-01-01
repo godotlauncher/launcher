@@ -1,90 +1,109 @@
-/* ts-expect-error TS2304 */
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import path from 'node:path';
 import type { ProjectDetails } from '@shared/contracts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ProjectsStore } from './projects/projects.store.js';
-
-const godotUtilsMocks = vi.hoisted(() => ({
-    SetProjectEditorRelease: vi.fn(),
-}));
-
-vi.mock('./utils/platform.utils.js', () => ({
-    getDefaultDirs: vi.fn(() => ({
-        configDir: '/tmp/godot-launcher',
-    })),
-}));
-
-vi.mock('./utils/godot.utils.js', () => godotUtilsMocks);
-
-vi.mock('electron', () => ({
-    app: {
-        getAppPath: vi.fn(() => '/app/path'),
-        getLocale: vi.fn(() => 'en'),
-        isPackaged: false,
-    },
-}));
-
-vi.mock('electron-log', () => ({
-    default: {
-        info: vi.fn(),
-        warn: vi.fn(),
-        error: vi.fn(),
-        debug: vi.fn(),
-    },
-}));
-
 import {
     checkAndUpdateProjects,
     checkProjectHealth,
     checkProjectValid,
 } from './checks.js';
+import type { ProjectsStore } from './projects/projects.store.js';
 import { SetProjectEditorRelease } from './utils/godot.utils.js';
 
-describe('checkProjectValid', () => {
-    beforeEach(() => {
-        vi.mocked(SetProjectEditorRelease).mockReset();
-    });
+const files = new Map<string, string>();
 
-    it('keeps project with invalid release and flags it accordingly', async () => {
-        const projectDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), 'launcher-project-'),
-        );
-        fs.writeFileSync(path.join(projectDir, 'project.godot'), '');
+/** Returns fixture bytes or the missing-file error checked by validation.
+ * @param filename - Absolute project or editor path.
+ */
+function fileContents(filename: string): Buffer {
+    const value = files.get(filename);
+    if (value === undefined) {
+        throw Object.assign(new Error('Missing fixture'), { code: 'ENOENT' });
+    }
+    return Buffer.from(value);
+}
 
-        const project: ProjectDetails = {
-            name: 'Sample Project',
+vi.mock('node:fs', () => ({
+    existsSync: (filename: string) => files.has(filename),
+    readFileSync: fileContents,
+    promises: {
+        access: async (filename: string) => {
+            fileContents(filename);
+        },
+        readFile: vi.fn(async (filename: string, encoding?: BufferEncoding) => {
+            const content = fileContents(filename);
+            return encoding ? content.toString(encoding) : content;
+        }),
+        stat: async (filename: string) => ({
+            size: fileContents(filename).length,
+            mtimeMs: 1,
+        }),
+    },
+}));
+
+vi.mock('./config/index.js', () => ({
+    getCurrentAppConfig: () => ({ e2eFixtures: false }),
+}));
+vi.mock('./projects/project-lsp-port.util.js', () => ({
+    usesLinkedGodotOnLinux: vi.fn().mockResolvedValue(false),
+}));
+vi.mock('./utils/godot.utils.js', () => ({ SetProjectEditorRelease: vi.fn() }));
+vi.mock('electron-log', () => ({
+    default: { info: vi.fn(), warn: vi.fn() },
+}));
+
+beforeEach(() => {
+    files.clear();
+    vi.clearAllMocks();
+});
+
+/** Seeds a valid project, its editor and the project launch path.
+ * @param name - Unique project name and folder within the fixture.
+ */
+function createProject(name: string): ProjectDetails {
+    const directory = path.resolve('projects', name);
+    const install = path.resolve('editors', '4.2.0');
+    const editor = path.join(install, 'Godot.exe');
+    const launch = path.join(directory, 'Godot.exe');
+    const editorData = path.join(directory, 'editor_data');
+    files.set(path.join(directory, 'project.godot'), 'config_version=5');
+    files.set(editor, '');
+    files.set(launch, '');
+    return {
+        name,
+        path: directory,
+        version: '4.2.0',
+        version_number: 40200,
+        renderer: 'forward_plus',
+        editor_settings_path: editorData,
+        editor_settings_file: path.join(editorData, 'editor_settings-4.2.tres'),
+        last_opened: null,
+        release: {
             version: '4.2.0',
             version_number: 40200,
-            renderer: 'forward_plus',
-            path: projectDir,
-            editor_settings_path: path.join(projectDir, '.godot'),
-            editor_settings_file: path.join(
-                projectDir,
-                '.godot',
-                'editor_settings-4.tres',
-            ),
-            last_opened: null,
-            release: {
-                version: '4.2.0',
-                version_number: 40200,
-                install_path: path.join(os.tmpdir(), 'missing-install'),
-                editor_path: path.join(os.tmpdir(), 'missing-editor'),
-                platform: 'darwin',
-                arch: 'arm64',
-                mono: false,
-                prerelease: false,
-                config_version: 5,
-                published_at: '2024-01-01T00:00:00Z',
-                valid: true,
-            },
-            launch_path: path.join(projectDir, 'Godot'),
+            install_path: install,
+            editor_path: editor,
+            platform: 'win32',
+            arch: 'x86_64',
+            mono: false,
+            prerelease: false,
             config_version: 5,
-            codeEditorId: null,
-            withGit: false,
+            published_at: null,
             valid: true,
-        };
+        },
+        launch_path: launch,
+        config_version: 5,
+        codeEditorId: null,
+        withGit: false,
+        valid: true,
+    };
+}
+
+describe('checkProjectValid', () => {
+    it('keeps project with invalid release and flags it accordingly', async () => {
+        const project = createProject('Sample Project');
+        files.delete(project.release.editor_path);
+        files.delete(project.launch_path);
 
         const validatedProject = await checkProjectValid(project);
 
@@ -93,165 +112,41 @@ describe('checkProjectValid', () => {
         expect(validatedProject.invalid_reason).toBe('missing_editor');
         expect(validatedProject.release.version).toBe('4.2.0');
         expect(SetProjectEditorRelease).not.toHaveBeenCalled();
-
-        fs.rmSync(projectDir, { recursive: true, force: true });
     });
 
     it('flags missing project file separately from a valid editor', async () => {
-        const projectDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), 'launcher-project-missing-file-'),
-        );
-        const releaseDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), 'launcher-release-valid-'),
-        );
-
-        const project: ProjectDetails = {
-            name: 'Missing File Project',
-            version: '4.2.0',
-            version_number: 40200,
-            renderer: 'forward_plus',
-            path: projectDir,
-            editor_settings_path: '',
-            editor_settings_file: '',
-            last_opened: null,
-            release: {
-                version: '4.2.0',
-                version_number: 40200,
-                install_path: releaseDir,
-                editor_path: path.join(releaseDir, 'Godot.exe'),
-                platform: 'win32',
-                arch: 'x86_64',
-                mono: false,
-                prerelease: false,
-                config_version: 5,
-                published_at: null,
-                valid: true,
-            },
-            launch_path: path.join(projectDir, 'Godot.exe'),
-            config_version: 5,
-            codeEditorId: null,
-            withGit: false,
-            valid: true,
-        };
-
-        fs.writeFileSync(project.launch_path, '');
-        fs.writeFileSync(project.release.editor_path, '');
+        const project = createProject('Missing File Project');
+        files.delete(path.join(project.path, 'project.godot'));
 
         const validatedProject = await checkProjectValid(project);
 
         expect(validatedProject.valid).toBe(false);
         expect(validatedProject.release.valid).toBe(true);
         expect(validatedProject.invalid_reason).toBe('missing_project_file');
-
-        fs.rmSync(projectDir, { recursive: true, force: true });
-        fs.rmSync(releaseDir, { recursive: true, force: true });
     });
 
     it('clears stale invalid reason when project and editor are valid', async () => {
-        const projectDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), 'launcher-project-valid-'),
-        );
-        const releaseDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), 'launcher-release-valid-'),
-        );
-
-        fs.writeFileSync(path.join(projectDir, 'project.godot'), '');
-
-        const project: ProjectDetails = {
-            name: 'Recovered Project',
-            version: '4.2.0',
-            version_number: 40200,
-            renderer: 'forward_plus',
-            path: projectDir,
-            editor_settings_path: '',
-            editor_settings_file: '',
-            last_opened: null,
-            release: {
-                version: '4.2.0',
-                version_number: 40200,
-                install_path: releaseDir,
-                editor_path: path.join(releaseDir, 'Godot.exe'),
-                platform: 'win32',
-                arch: 'x86_64',
-                mono: false,
-                prerelease: false,
-                config_version: 5,
-                published_at: null,
-                valid: false,
-            },
-            launch_path: path.join(projectDir, 'Godot.exe'),
-            config_version: 5,
-            codeEditorId: null,
-            withGit: false,
-            valid: false,
-            invalid_reason: 'missing_editor',
-        };
-
-        fs.writeFileSync(project.launch_path, '');
-        fs.writeFileSync(project.release.editor_path, '');
+        const project = createProject('Recovered Project');
+        project.release.valid = false;
+        project.valid = false;
+        project.invalid_reason = 'missing_editor';
 
         const validatedProject = await checkProjectValid(project);
 
         expect(validatedProject.valid).toBe(true);
         expect(validatedProject.release.valid).toBe(true);
         expect(validatedProject.invalid_reason).toBeUndefined();
-
-        fs.rmSync(projectDir, { recursive: true, force: true });
-        fs.rmSync(releaseDir, { recursive: true, force: true });
     });
 
     it('refreshes project icon path from project.godot', async () => {
-        const projectDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), 'launcher-project-icon-'),
+        const project = createProject('Icon Project');
+        project.icon_path = 'file:///stale/icon.svg';
+        const iconPath = path.join(project.path, 'assets', 'icon.svg');
+        files.set(iconPath, '<svg></svg>');
+        files.set(
+            path.join(project.path, 'project.godot'),
+            'config_version=5\n[application]\nconfig/icon="res://assets/icon.svg"\n',
         );
-        const releaseDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), 'launcher-release-icon-'),
-        );
-        const iconPath = path.join(projectDir, 'assets', 'icon.svg');
-
-        fs.mkdirSync(path.dirname(iconPath), { recursive: true });
-        fs.writeFileSync(iconPath, '<svg></svg>');
-        fs.writeFileSync(
-            path.join(projectDir, 'project.godot'),
-            `config_version=5
-
-[application]
-config/icon="res://assets/icon.svg"
-`,
-        );
-
-        const project: ProjectDetails = {
-            name: 'Icon Project',
-            version: '4.2.0',
-            version_number: 40200,
-            renderer: 'forward_plus',
-            path: projectDir,
-            editor_settings_path: '',
-            editor_settings_file: '',
-            last_opened: null,
-            release: {
-                version: '4.2.0',
-                version_number: 40200,
-                install_path: releaseDir,
-                editor_path: path.join(releaseDir, 'Godot.exe'),
-                platform: 'win32',
-                arch: 'x86_64',
-                mono: false,
-                prerelease: false,
-                config_version: 5,
-                published_at: null,
-                valid: true,
-            },
-            launch_path: path.join(projectDir, 'Godot.exe'),
-            config_version: 5,
-            codeEditorId: null,
-            withGit: false,
-            valid: true,
-            icon_path: 'file:///stale/icon.svg',
-        };
-
-        fs.writeFileSync(project.launch_path, '');
-        fs.writeFileSync(project.release.editor_path, '');
 
         const validatedProject = await checkProjectValid(project);
 
@@ -261,73 +156,29 @@ config/icon="res://assets/icon.svg"
             )}`,
         );
 
-        const readFile = vi.spyOn(fs.promises, 'readFile');
+        const readFile = vi.mocked(fs.promises.readFile);
+        readFile.mockClear();
         await expect(checkProjectHealth(validatedProject)).resolves.toEqual(
             expect.objectContaining({ icon_path: validatedProject.icon_path }),
         );
         expect(readFile).not.toHaveBeenCalled();
 
-        fs.writeFileSync(iconPath, '<svg>changed</svg>');
+        files.set(iconPath, '<svg>changed</svg>');
         const refreshedProject = await checkProjectHealth(validatedProject);
         expect(refreshedProject.icon_path).toBe(
             `data:image/svg+xml;base64,${Buffer.from(
                 '<svg>changed</svg>',
             ).toString('base64')}`,
         );
-        expect(readFile).toHaveBeenCalledWith(iconPath);
-        readFile.mockRestore();
-
-        fs.rmSync(projectDir, { recursive: true, force: true });
-        fs.rmSync(releaseDir, { recursive: true, force: true });
+        expect(readFile).toHaveBeenCalledExactlyOnceWith(iconPath);
     });
 
     it('updates withGit from repository inspection', async () => {
-        const projectDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), 'launcher-project-git-'),
-        );
-        const releaseDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), 'launcher-release-'),
-        );
-
-        fs.writeFileSync(path.join(projectDir, 'project.godot'), '');
-        fs.mkdirSync(path.join(projectDir, '.git'));
-
-        const project: ProjectDetails = {
-            name: 'Git Project',
-            version: '4.2.0',
-            version_number: 40200,
-            renderer: 'forward_plus',
-            path: projectDir,
-            editor_settings_path: '',
-            editor_settings_file: '',
-            last_opened: null,
-            release: {
-                version: '4.2.0',
-                version_number: 40200,
-                install_path: releaseDir,
-                editor_path: path.join(releaseDir, 'Godot.exe'),
-                platform: 'win32',
-                arch: 'x86_64',
-                mono: false,
-                prerelease: false,
-                config_version: 5,
-                published_at: null,
-                valid: true,
-            },
-            launch_path: path.join(projectDir, 'Godot.exe'),
-            config_version: 5,
-            codeEditorId: null,
-            withGit: false,
-            valid: true,
-        };
-
-        fs.writeFileSync(project.launch_path, '');
-        fs.writeFileSync(project.release.editor_path, '');
-
+        const project = createProject('Git Project');
         const gitService = {
             inspectRepository: vi.fn().mockResolvedValue({
                 status: 'inside-work-tree',
-                root: projectDir,
+                root: project.path,
                 isProjectRoot: true,
                 kind: 'standard',
             }),
@@ -339,52 +190,12 @@ config/icon="res://assets/icon.svg"
         );
 
         expect(validatedProject.withGit).toBe(true);
-        expect(gitService.inspectRepository).toHaveBeenCalledWith(projectDir);
-
-        fs.rmSync(projectDir, { recursive: true, force: true });
-        fs.rmSync(releaseDir, { recursive: true, force: true });
+        expect(gitService.inspectRepository).toHaveBeenCalledWith(project.path);
     });
 
     it('does not repair missing launch path when passive validation disables repair', async () => {
-        const projectDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), 'launcher-project-passive-'),
-        );
-        const releaseDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), 'launcher-release-passive-'),
-        );
-
-        fs.writeFileSync(path.join(projectDir, 'project.godot'), '');
-
-        const project: ProjectDetails = {
-            name: 'Passive Project',
-            version: '4.2.0',
-            version_number: 40200,
-            renderer: 'forward_plus',
-            path: projectDir,
-            editor_settings_path: '',
-            editor_settings_file: '',
-            last_opened: null,
-            release: {
-                version: '4.2.0',
-                version_number: 40200,
-                install_path: releaseDir,
-                editor_path: path.join(releaseDir, 'Godot.exe'),
-                platform: 'win32',
-                arch: 'x86_64',
-                mono: false,
-                prerelease: false,
-                config_version: 5,
-                published_at: null,
-                valid: true,
-            },
-            launch_path: path.join(projectDir, 'missing-Godot.exe'),
-            config_version: 5,
-            codeEditorId: null,
-            withGit: false,
-            valid: true,
-        };
-
-        fs.writeFileSync(project.release.editor_path, '');
+        const project = createProject('Passive Project');
+        files.delete(project.launch_path);
 
         const validatedProject = await checkProjectValid(project, {
             repairMissingLaunchPath: false,
@@ -393,7 +204,11 @@ config/icon="res://assets/icon.svg"
         expect(validatedProject.valid).toBe(true);
         expect(validatedProject.release.valid).toBe(true);
         expect(SetProjectEditorRelease).not.toHaveBeenCalled();
+    });
 
+    it('repairs a missing launch path with the selected export templates', async () => {
+        const project = createProject('Repair Project');
+        files.delete(project.launch_path);
         project.exportTemplateMode = 'shared';
         project.exportTemplateBuilds = {
             '4.2.stable': 'f62b4564-1e52-4b54-b740-876543210abc',
@@ -406,161 +221,41 @@ config/icon="res://assets/icon.svg"
             project.exportTemplateMode,
             project.exportTemplateBuilds,
         );
-
-        fs.rmSync(projectDir, { recursive: true, force: true });
-        fs.rmSync(releaseDir, { recursive: true, force: true });
     });
 
     it('preserves the persisted code editor selection during validation', async () => {
-        const projectDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), 'launcher-project-vscode-'),
+        const project = createProject('VSCode Project');
+        project.codeEditorId = 'vscode';
+        files.set(
+            project.editor_settings_file,
+            '[resource]\ntext_editor/external/use_external_editor = false\n',
         );
-        const releaseDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), 'launcher-release-'),
-        );
-
-        fs.writeFileSync(path.join(projectDir, 'project.godot'), '');
-        fs.mkdirSync(path.join(projectDir, '.vscode'));
-
-        const editorDataDir = path.join(projectDir, 'editor_data');
-        fs.mkdirSync(editorDataDir);
-
-        const editorSettingsPath = path.join(
-            editorDataDir,
-            'editor_settings-4.2.tres',
-        );
-        fs.writeFileSync(
-            editorSettingsPath,
-            `
-[resource]
-text_editor/external/use_external_editor = false
-`,
-        );
-
-        const project: ProjectDetails = {
-            name: 'VSCode Project',
-            version: '4.2.0',
-            version_number: 40200,
-            renderer: 'forward_plus',
-            path: projectDir,
-            editor_settings_path: editorDataDir,
-            editor_settings_file: editorSettingsPath,
-            last_opened: null,
-            release: {
-                version: '4.2.0',
-                version_number: 40200,
-                install_path: releaseDir,
-                editor_path: path.join(releaseDir, 'Godot.exe'),
-                platform: 'win32',
-                arch: 'x86_64',
-                mono: false,
-                prerelease: false,
-                config_version: 5,
-                published_at: null,
-                valid: true,
-            },
-            launch_path: path.join(projectDir, 'Godot.exe'),
-            config_version: 5,
-            codeEditorId: 'vscode',
-            withGit: false,
-            valid: true,
-        };
-
-        fs.writeFileSync(project.launch_path, '');
-        fs.writeFileSync(project.release.editor_path, '');
 
         const validatedProject = await checkProjectValid(project);
 
         expect(validatedProject.codeEditorId).toBe('vscode');
-
-        fs.rmSync(projectDir, { recursive: true, force: true });
-        fs.rmSync(releaseDir, { recursive: true, force: true });
     });
 });
 
 describe('checkAndUpdateProjects', () => {
     it('validates and persists through the canonical store update', async () => {
-        const project: ProjectDetails = {
-            name: 'Sample',
-            path: '/projects/sample',
-            version: '4.2.0',
-            version_number: 40200,
-            renderer: 'forward_plus',
-            editor_settings_path: '',
-            editor_settings_file: '',
-            last_opened: null,
-            open_windowed: false,
-            release: {
-                version: '4.2.0',
-                version_number: 40200,
-                install_path: '/godot',
-                editor_path: '/godot/Godot.exe',
-                platform: 'win32',
-                arch: 'x86_64',
-                mono: false,
-                prerelease: false,
-                config_version: 5,
-                published_at: null,
-                valid: true,
-            },
-            launch_path: '/godot/Godot.exe',
-            config_version: 5,
-            codeEditorId: null,
-            withGit: false,
-            valid: true,
-        };
-
+        const project = createProject('Sample');
+        files.delete(project.release.editor_path);
         const update = vi.fn(async (mutator) => mutator([project]));
         const store = { update } as unknown as ProjectsStore;
 
         const result = await checkAndUpdateProjects({}, undefined, store);
 
         expect(update).toHaveBeenCalledOnce();
-        expect(result).toHaveLength(1);
+        expect(result).toMatchObject([
+            { valid: false, invalid_reason: 'missing_editor' },
+        ]);
     });
 
     it('validates at most four projects through one Git session', async () => {
-        const rootDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), 'launcher-project-validation-'),
+        const projects = Array.from({ length: 5 }, (_, index) =>
+            createProject(`Project ${index}`),
         );
-        const releasePath = path.join(rootDir, 'Godot.exe');
-        fs.writeFileSync(releasePath, '');
-        const projects = Array.from({ length: 5 }, (_, index) => {
-            const projectDir = path.join(rootDir, `project-${index}`);
-            fs.mkdirSync(projectDir);
-            fs.writeFileSync(path.join(projectDir, 'project.godot'), '');
-            const launchPath = path.join(projectDir, 'Godot.exe');
-            fs.writeFileSync(launchPath, '');
-            return {
-                name: `Project ${index}`,
-                path: projectDir,
-                version: '4.2.0',
-                version_number: 40200,
-                renderer: 'forward_plus',
-                editor_settings_path: '',
-                editor_settings_file: '',
-                last_opened: null,
-                open_windowed: false,
-                release: {
-                    version: '4.2.0',
-                    version_number: 40200,
-                    install_path: rootDir,
-                    editor_path: releasePath,
-                    platform: 'win32',
-                    arch: 'x86_64',
-                    mono: false,
-                    prerelease: false,
-                    config_version: 5,
-                    published_at: null,
-                    valid: true,
-                },
-                launch_path: launchPath,
-                config_version: 5,
-                codeEditorId: null,
-                withGit: false,
-                valid: true,
-            } satisfies ProjectDetails;
-        });
         let activeInspections = 0;
         let maxActiveInspections = 0;
         const releaseInspections: Array<() => void> = [];
@@ -607,6 +302,5 @@ describe('checkAndUpdateProjects', () => {
 
         await expect(validation).resolves.toHaveLength(5);
         expect(maxActiveInspections).toBe(4);
-        fs.rmSync(rootDir, { recursive: true, force: true });
     });
 });

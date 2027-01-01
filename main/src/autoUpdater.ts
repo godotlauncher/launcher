@@ -59,6 +59,11 @@ function getComparableVersion(version: string): string | null {
     return semver.coerce(version)?.version ?? null;
 }
 
+/** Packaged development builds also stay off the public update feed. */
+function isDevelopmentBuild(): boolean {
+    return semver.prerelease(app.getVersion())?.[0] === 'dev';
+}
+
 /** Read the channel used by a prerelease build.
  * @param appVersion Installed application version.
  */
@@ -235,7 +240,7 @@ export async function changeBetaChannel(
 export async function startAutoUpdateChecks(
     intervalMs: number = 60 * 60 * 1000,
 ) {
-    if (interval) return;
+    if (interval || isDevelopmentBuild()) return;
     if (startChecksPromise) return startChecksPromise;
     const startedGeneration = schedulerGeneration;
     const starting = Promise.resolve().then(async () => {
@@ -343,6 +348,7 @@ export async function downloadAppUpdate() {
 export async function checkForUpdates(
     options?: AutoUpdateCheckOptions,
 ): Promise<AppUpdateMessage> {
+    if (isDevelopmentBuild()) return currentStatus;
     if (checkPromise) {
         if (options?.ignoreSkippedVersion && activeCheckOptions) {
             activeCheckOptions.ignoreSkippedVersion = true;

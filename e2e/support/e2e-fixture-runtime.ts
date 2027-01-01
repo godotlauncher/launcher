@@ -28,6 +28,7 @@ import type {
 } from '@shared/contracts';
 import {
     createFilesystemPreferences,
+    withFixtureEditors,
     createPreferences,
     DEFAULT_TOOL_INTEGRATIONS,
     SAMPLE_AVAILABLE_PRERELEASES,
@@ -277,7 +278,7 @@ export async function writeJson(file: string, data: unknown): Promise<void> {
 export async function seedLauncherData(homeDir: string): Promise<void> {
     const configDir = path.join(homeDir, '.gd-launcher');
     await fs.mkdir(configDir, { recursive: true });
-    await writeJson(path.join(configDir, 'projects.json'), SAMPLE_PROJECTS);
+    await writeJson(path.join(configDir, 'projects.json'), withFixtureEditors(homeDir, SAMPLE_PROJECTS));
     await writeJson(
         path.join(configDir, 'installed-releases.json'),
         SAMPLE_INSTALLED_RELEASES_WITH_CUSTOM,
@@ -312,8 +313,13 @@ export async function createFixtureHome(): Promise<string> {
     const tempHome = await fs.mkdtemp(
         path.join(os.tmpdir(), 'gd-launcher-e2e-'),
     );
-    await seedLauncherData(tempHome);
-    return tempHome;
+    try {
+        await seedLauncherData(tempHome);
+        return tempHome;
+    } catch (error) {
+        await fs.rm(tempHome, {recursive:true, force:true});
+        throw error;
+    }
 }
 
 /**
@@ -334,7 +340,7 @@ export async function applyTheme(
     await page.getByTestId('btnSettings').click();
     await page.getByTestId('tabAppearance').click();
     await page.getByTestId(theme.toggleTestId).check();
-    await page.waitForTimeout(400);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme.name);
     await expect(page.getByTestId('btnProjects')).toBeVisible({
         timeout: 15000,
     });
@@ -917,6 +923,67 @@ async function focusElectronApp(
 }
 
 /**
+ * Saves the real project handlers before the selection fixtures install stubs.
+ *
+ * @param page - The launcher window showing the project list.
+ * @param electronApp - The isolated Electron instance.
+ * @param channels - The channels the fixture restores after stubbing.
+ */
+export async function captureProjectSelectionHandlers(
+    page: ElectronPage,
+    electronApp: ElectronApplication,
+    channels: string[],
+): Promise<void> {
+    await page.getByTestId('btnProjects').waitFor({ state: 'visible' });
+    await retryCollectedElectronPromise(() =>
+        electronApp.evaluate(({ ipcMain }, names) => {
+            type Handlers = Map<string, (...args: unknown[]) => unknown>;
+            const ipc = ipcMain as typeof ipcMain & {
+                _invokeHandlers: Handlers;
+                selectionHandlers: Handlers;
+            };
+            const handlers: Handlers = new Map();
+            for (const name of names) {
+                const handler = ipc._invokeHandlers.get(name);
+                if (!handler) throw new Error(`Missing IPC handler for ${name}`);
+                handlers.set(name, handler);
+            }
+            ipc.selectionHandlers = handlers;
+        }, channels),
+    );
+}
+
+/**
+ * Restores project handlers and live project events from the disposable profile.
+ *
+ * @param page - The launcher window to reload on the Projects view.
+ * @param electronApp - The isolated Electron instance with captured handlers.
+ */
+export async function restoreProjectSelectionHandlers(
+    page: ElectronPage,
+    electronApp: ElectronApplication,
+): Promise<void> {
+    await electronApp.evaluate(({ ipcMain, BrowserWindow }) => {
+        const ipc = ipcMain as typeof ipcMain & {
+            selectionHandlers: Map<string, (...args: unknown[]) => unknown>;
+        };
+        for (const [name, handler] of ipc.selectionHandlers) {
+            ipcMain.removeHandler(name);
+            ipcMain.handle(name, handler);
+        }
+        for (const window of BrowserWindow.getAllWindows()) {
+            const contents = window.webContents as typeof window.webContents & {
+                __e2eFixtureProjects?: unknown;
+            };
+            contents.__e2eFixtureProjects = undefined;
+        }
+    });
+    await reloadE2eFixturePage(page);
+    await page.getByTestId('btnProjects').click();
+    await setE2eFixtureViewport(page, 800);
+}
+
+/**
  * Retries an idempotent Electron fixture operation if Chromium collects it.
  *
  * @param operation - The fixture operation to run.
@@ -1039,7 +1106,6 @@ export async function prepareOnboardingFixture(
     await expect(page.getByTestId('onboarding-step-heading')).toBeVisible({
         timeout: 15000,
     });
-    await page.waitForTimeout(500);
     await page.locator('main').evaluate((element) => {
         element.scrollTo({ top: 0, left: 0 });
     });
@@ -1052,24 +1118,7 @@ export async function prepareOnboardingFixture(
  * @returns A promise that resolves once the page has loaded.
  */
 export async function reloadE2eFixturePage(page: ElectronPage): Promise<void> {
-    let lastError: unknown;
-
-    for (let attempt = 1; attempt <= 3; attempt++) {
-        try {
-            await page.reload({ waitUntil: 'load', timeout: 15000 });
-            return;
-        } catch (error) {
-            lastError = error;
-            if (page.isClosed()) {
-                throw error;
-            }
-            await new Promise((resolve) => {
-                setTimeout(resolve, 500 * attempt);
-            });
-        }
-    }
-
-    throw lastError;
+    await retryCollectedElectronPromise(()=>page.reload({waitUntil:'load', timeout:15000}));
 }
 
 /**
@@ -1087,40 +1136,10 @@ export async function ensureMainNavigationReady(
     const btnInstalls = page.getByTestId('btnInstalls');
     const btnSettings = page.getByTestId('btnSettings');
 
-    for (let attempt = 1; attempt <= 3; attempt++) {
-        await prepareAppWithStubbedData(page, electronApp);
-        try {
-            await expect(btnProjects).toBeVisible({ timeout: 15000 });
-            await expect(btnInstalls).toBeVisible({ timeout: 15000 });
-            await expect(btnSettings).toBeVisible({ timeout: 15000 });
-            return;
-        } catch {
-            if (attempt === 3) {
-                const diagnostics = await page.evaluate(() => {
-                    const testIds = Array.from(
-                        document.querySelectorAll('[data-testid]'),
-                    )
-                        .map((el) => el.getAttribute('data-testid'))
-                        .filter((value): value is string => Boolean(value));
-
-                    return {
-                        title: document.title,
-                        testIds: testIds.slice(0, 25),
-                        bodyText: document.body?.innerText
-                            ?.replace(/\s+/g, ' ')
-                            .trim()
-                            .slice(0, 250),
-                    };
-                });
-
-                throw new Error(
-                    `Main navigation did not render after retrying app bootstrap. Diagnostics: ${JSON.stringify(
-                        diagnostics,
-                    )}`,
-                );
-            }
-        }
-    }
+    await prepareAppWithStubbedData(page, electronApp);
+    await expect(btnProjects).toBeVisible({timeout:15000});
+    await expect(btnInstalls).toBeVisible({timeout:15000});
+    await expect(btnSettings).toBeVisible({timeout:15000});
 }
 
 /**

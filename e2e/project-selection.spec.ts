@@ -1,9 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
+import { closeFixture, launchFixture, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
 import { getMainWindow } from './splashscreen/getMainWindow';
-import { SAMPLE_PREFS, SAMPLE_PROJECTS } from './support/e2e-fixture-data';
-import { applyTheme, createFixtureHome, prepareAppWithStubbedData, writeJson } from './support/e2e-fixture-runtime';
+import { SAMPLE_PREFS, SAMPLE_PROJECTS, withFixtureEditors } from './support/e2e-fixture-data';
+import { applyTheme, captureProjectSelectionHandlers, createFixtureHome, prepareAppWithStubbedData, restoreProjectSelectionHandlers, writeJson } from './support/e2e-fixture-runtime';
 import { THEMES } from './support/e2e-fixture-theme';
 
 let app: ElectronApplication;
@@ -16,36 +16,20 @@ test.setTimeout(60000);
 test.beforeEach(async () => {
     home = await createFixtureHome();
     const prototype = SAMPLE_PROJECTS.find((project) => project.name === 'My Prototype')!;
-    await writeJson(path.join(home, '.gd-launcher', 'projects.json'), [
+    await writeJson(path.join(home, '.gd-launcher', 'projects.json'), withFixtureEditors(home, [
         ...SAMPLE_PROJECTS,
         { ...prototype, name: 'Second Prototype', path: '/fixture/second-prototype' },
-    ]);
+    ]));
     await writeJson(path.join(home, '.gd-launcher', 'project-tags.json'), { tags: [{ id: 'prototype', name: 'Prototype', colour: 0 }], assignments: { [prototype.path]: ['prototype'] } });
-    const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
-    delete env.ELECTRON_RUN_AS_NODE;
-    app = await _electron.launch({ args: ['.', `--user-data-dir=${path.join(home, 'electron-user-data')}`], env: { ...env, GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: home } });
+    app = await launchFixture(home);
     page = await getMainWindow(app);
-    await app.evaluate(({ ipcMain }, names) => {
-        const ipc = ipcMain as typeof ipcMain & { _invokeHandlers: Map<string, (...args: unknown[]) => unknown>; selectionHandlers: Map<string, (...args: unknown[]) => unknown> };
-        ipc.selectionHandlers = new Map(names.map((name) => [name, ipc._invokeHandlers.get(name)!]));
-    }, channels);
+    await captureProjectSelectionHandlers(page, app, channels);
     await prepareAppWithStubbedData(page, app, { preferences: { ...SAMPLE_PREFS, language: 'en' } });
-    await app.evaluate(({ ipcMain, BrowserWindow }) => {
-        const ipc = ipcMain as typeof ipcMain & { selectionHandlers: Map<string, (...args: unknown[]) => unknown> };
-        for (const [name, handler] of ipc.selectionHandlers) { ipcMain.removeHandler(name); ipcMain.handle(name, handler); }
-        for (const window of BrowserWindow.getAllWindows()) {
-            const contents = window.webContents as typeof window.webContents & { __e2eFixtureProjects?: unknown };
-            contents.__e2eFixtureProjects = undefined;
-        }
-    });
-    await page.reload();
-    await page.getByTestId('btnProjects').click();
-    await page.setViewportSize({ width: 1024, height: 800 });
+    await restoreProjectSelectionHandlers(page, app);
     await expect(row('Second Prototype')).toBeVisible();
 });
 test.afterEach(async () => {
-    await app?.close();
-    if (home) await fs.rm(home, { recursive: true, force: true });
+    await closeFixture(app, home);
 });
 
 /** Finds a project independently of its view or current section.

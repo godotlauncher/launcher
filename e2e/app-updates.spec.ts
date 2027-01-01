@@ -1,6 +1,4 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { _electron, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
+import { closeFixture, launchFixture, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
 import type { AppUpdateMessage } from '@shared/contracts';
 import { getMainWindow } from './splashscreen/getMainWindow';
 import { SAMPLE_PREFS } from './support/e2e-fixture-data';
@@ -10,7 +8,7 @@ let electronApp: ElectronApplication;
 let page: Page;
 let fixtureHome: string;
 const offeredVersion = '99.0.0-beta.2';
-const notesUrl = 'https://docs.godotlauncher.org/release-notes/99.0.0/';
+const notesUrl = 'https://docs.godotlauncher.org/release-notes/99.0/';
 
 type UpdateFixtureState = {
     checks: unknown[];
@@ -29,10 +27,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
     fixtureHome = await createFixtureHome();
-    electronApp = await _electron.launch({
-        args: ['.', `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`],
-        env: createIsolatedLaunchEnvironment(fixtureHome),
-    });
+    electronApp = await launchFixture(fixtureHome, { env: { NODE_ENV: 'production' } });
     page = await getMainWindow(electronApp);
     await setAppLanguage(page, 'English');
 });
@@ -46,8 +41,7 @@ test.beforeEach(async () => {
 });
 
 test.afterAll(async () => {
-    await electronApp?.close();
-    if (fixtureHome) await fs.rm(fixtureHome, { recursive: true, force: true });
+    await closeFixture(electronApp, fixtureHome);
 });
 
 test('opens only on request and supports keyboard, outside dismissal and focus return', async () => {
@@ -436,21 +430,4 @@ async function stubUpdateActions(): Promise<void> {
             return { success: true, data: preferences };
         });
     }, SAMPLE_PREFS);
-}
-
-/**
- * Isolates preferences, app data and fixtures from the normal app.
- * @param homeDir - Temporary home used for this Electron session.
- */
-function createIsolatedLaunchEnvironment(homeDir: string): Record<string, string> {
-    const environment = {
-        ...Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string')),
-        APPDATA: path.join(homeDir, 'AppData', 'Roaming'), HOME: homeDir,
-        LOCALAPPDATA: path.join(homeDir, 'AppData', 'Local'), USERPROFILE: homeDir,
-        XDG_CACHE_HOME: path.join(homeDir, '.cache'), XDG_CONFIG_HOME: path.join(homeDir, '.config'),
-        XDG_DATA_HOME: path.join(homeDir, '.local', 'share'), XDG_STATE_HOME: path.join(homeDir, '.local', 'state'),
-        GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: homeDir, NODE_ENV: 'production',
-    };
-    delete (environment as Record<string, string>).ELECTRON_RUN_AS_NODE;
-    return environment;
 }

@@ -1,5 +1,5 @@
 import { get } from 'node:http';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { GitHubAuthLoopbackListenerService } from './github-auth-loopback-listener.service.js';
 
 describe('GitHubAuthLoopbackListenerService', () => {
@@ -10,6 +10,7 @@ describe('GitHubAuthLoopbackListenerService', () => {
         const oauthTicket = 'o'.repeat(38);
         const setupTicket = 's'.repeat(38);
         const listener = await service.start(nonce, true, controller.signal);
+        onTestFinished(() => listener.close());
         const host = listener.descriptor.host === '::1' ? '[::1]' : '127.0.0.1';
         const oauthResponsePromise = request(
             `http://${host}:${listener.descriptor.port}/oauth/github/callback/${nonce}?ticket=${oauthTicket}`,
@@ -39,7 +40,6 @@ describe('GitHubAuthLoopbackListenerService', () => {
             'http://127.0.0.1:8787/v1/oauth/github/complete',
         );
         expect(setupResponse.location).not.toContain(setupTicket);
-        await listener.close();
     });
 
     it('redirects to the production broker by default', async () => {
@@ -48,6 +48,7 @@ describe('GitHubAuthLoopbackListenerService', () => {
         const nonce = 'n'.repeat(43);
         const ticket = 't'.repeat(38);
         const listener = await service.start(nonce, false, controller.signal);
+        onTestFinished(() => listener.close());
         const host = listener.descriptor.host === '::1' ? '[::1]' : '127.0.0.1';
         const responsePromise = request(
             `http://${host}:${listener.descriptor.port}/oauth/github/callback/${nonce}?ticket=${ticket}`,
@@ -60,11 +61,12 @@ describe('GitHubAuthLoopbackListenerService', () => {
             status: 302,
             location: 'https://auth.godotlauncher.org/v1/oauth/github/complete',
         });
-        await listener.close();
     });
 });
 
-/** Sends one loopback request without following redirects. */
+/** Sends one loopback request without following redirects.
+ * @param url - Callback URL for this listener.
+ */
 function request(
     url: string,
 ): Promise<{ status: number | undefined; location: string | undefined }> {

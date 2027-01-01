@@ -1,6 +1,5 @@
 import fs from 'node:fs/promises';
-import path from 'node:path';
-import { _electron, expect, type Locator, test } from './support/electron.fixture';
+import { closeFixture, launchFixture, expect, type Locator, test } from './support/electron.fixture';
 import type { ReleaseInstallProgress } from '@shared/contracts';
 import {
     createFixtureHome,
@@ -9,7 +8,7 @@ import {
 } from './support/e2e-fixture-runtime.js';
 import { getMainWindow } from './splashscreen/getMainWindow';
 
-let electronApp: Awaited<ReturnType<typeof _electron.launch>>;
+let electronApp: Awaited<ReturnType<typeof launchFixture>>;
 let mainPage: Awaited<ReturnType<typeof electronApp.firstWindow>>;
 let fixtureHome: string;
 
@@ -17,18 +16,14 @@ test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
     fixtureHome = await createFixtureHome();
-    electronApp = await _electron.launch({
-        args: ['.', `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`],
-        env: createIsolatedLaunchEnvironment(fixtureHome),
-    });
+    electronApp = await launchFixture(fixtureHome, { env: { NODE_ENV: 'production' } });
     mainPage = await getMainWindow(electronApp);
     await setAppLanguage(mainPage, 'English');
     await prepareAppWithStubbedData(mainPage, electronApp);
 });
 
 test.afterAll(async () => {
-    await electronApp.close();
-    await fs.rm(fixtureHome, { recursive: true, force: true });
+    await closeFixture(electronApp, fixtureHome);
 });
 
 test('Can navigate the main window', async () => {
@@ -309,7 +304,7 @@ test('Can navigate the main window', async () => {
  * @returns A promise that ends after the event is sent.
  */
 async function publishInstallProgress(
-    app: Awaited<ReturnType<typeof _electron.launch>>,
+    app: Awaited<ReturnType<typeof launchFixture>>,
     progress: ReleaseInstallProgress,
 ): Promise<void> {
     await app.evaluate(
@@ -326,36 +321,4 @@ async function publishInstallProgress(
         },
         progress,
     );
-}
-
-/**
- * Creates an isolated environment for the main-window Electron app.
- *
- * @param homeDir - Fixture home used for launcher state.
- * @returns Environment variables for the isolated app.
- */
-function createIsolatedLaunchEnvironment(
-    homeDir: string,
-): Record<string, string> {
-    const launchEnvironment: Record<string, string> = {
-        ...Object.fromEntries(
-            Object.entries(process.env).filter(
-                (entry): entry is [string, string] =>
-                    typeof entry[1] === 'string',
-            ),
-        ),
-        APPDATA: path.join(homeDir, 'AppData', 'Roaming'),
-        HOME: homeDir,
-        LOCALAPPDATA: path.join(homeDir, 'AppData', 'Local'),
-        USERPROFILE: homeDir,
-        XDG_CACHE_HOME: path.join(homeDir, '.cache'),
-        XDG_CONFIG_HOME: path.join(homeDir, '.config'),
-        XDG_DATA_HOME: path.join(homeDir, '.local', 'share'),
-        XDG_STATE_HOME: path.join(homeDir, '.local', 'state'),
-        GODOT_LAUNCHER_E2E_FIXTURES: '1',
-        GODOT_LAUNCHER_E2E_HOME_DIR: homeDir,
-        NODE_ENV: 'production',
-    };
-    delete launchEnvironment.ELECTRON_RUN_AS_NODE;
-    return launchEnvironment;
 }

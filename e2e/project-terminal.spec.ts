@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, expect, test } from './support/electron.fixture';
+import { closeFixture, _electron, expect, test } from './support/electron.fixture';
 import {
     applyTheme,
     createFixtureHome,
@@ -13,15 +13,17 @@ import { getMainWindow } from './splashscreen/getMainWindow';
 test('remembers a terminal choice and opens a stored project through the real main bridge', async ({}, testInfo) => {
     test.setTimeout(60000);
     const fixtureHome = await createFixtureHome();
-    const targetId = process.platform === 'win32' ? 'command-prompt' : process.platform === 'darwin' ? 'macos-terminal' : 'gnome-terminal';
-    const projectPath = path.join(fixtureHome, 'project é ; $HOME ` quote\'');
-    await fs.mkdir(projectPath);
-    const project = { ...SAMPLE_PROJECTS[0], path: projectPath };
-    await fs.writeFile(path.join(fixtureHome, '.gd-launcher', 'projects.json'), JSON.stringify([project]));
-    const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
-    delete env.ELECTRON_RUN_AS_NODE;
-    const app = await _electron.launch({ args: ['.', `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`], env: { ...env, GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: fixtureHome } });
+    let launched: Awaited<ReturnType<typeof _electron.launch>> | undefined;
     try {
+        const targetId = process.platform === 'win32' ? 'command-prompt' : process.platform === 'darwin' ? 'macos-terminal' : 'gnome-terminal';
+        const projectPath = path.join(fixtureHome, 'project é ; $HOME ` quote\'');
+        await fs.mkdir(projectPath);
+        const project = { ...SAMPLE_PROJECTS[0], path: projectPath };
+        await fs.writeFile(path.join(fixtureHome, '.gd-launcher', 'projects.json'), JSON.stringify([project]));
+        const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
+        delete env.ELECTRON_RUN_AS_NODE;
+        const app = await _electron.launch({ args: ['.', `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`], env: { ...env, GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: fixtureHome } });
+        launched = app;
         const page = await getMainWindow(app);
         await setAppLanguage(page, 'English');
         await app.evaluate(async (_electron, { moduleUrl, targetId }) => {
@@ -82,46 +84,47 @@ test('remembers a terminal choice and opens a stored project through the real ma
         await expect(drawer.getByRole('radio', { name: 'Automatic', exact: true })).not.toBeChecked();
         await expect.poll(() => app.evaluate(() => (globalThis as typeof globalThis & { __terminalLaunches?: string[] }).__terminalLaunches)).toEqual([projectPath, projectPath]);
     } finally {
-        await app.close();
-        await fs.rm(fixtureHome, { recursive: true, force: true });
+        await closeFixture(launched, fixtureHome);
     }
 });
 
 test('recovers unsupported terminal settings through the warning shortcut', async ({}, testInfo) => {
     const fixtureHome = await createFixtureHome();
-    const configDir = path.join(fixtureHome, '.gd-launcher');
-    await fs.writeFile(
-        path.join(configDir, 'tool-integrations.json'),
-        JSON.stringify({
-            schemaVersion: 2,
-            tools: {
-                terminal: {
-                    settings: {
-                        enabled: true,
-                        executablePathOverride: null,
-                        executableArgsOverride: null,
-                    },
-                    configuration: { version: 2, preferences: { linux: 'custom' }, customTargets: ['legacy'] },
-                    installations: {},
-                },
-            },
-        }),
-    );
-    const env = Object.fromEntries(
-        Object.entries(process.env).filter(
-            (entry): entry is [string, string] => typeof entry[1] === 'string',
-        ),
-    );
-    delete env.ELECTRON_RUN_AS_NODE;
-    const app = await _electron.launch({
-        args: ['.', `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`],
-        env: {
-            ...env,
-            GODOT_LAUNCHER_E2E_FIXTURES: '1',
-            GODOT_LAUNCHER_E2E_HOME_DIR: fixtureHome,
-        },
-    });
+    let launched: Awaited<ReturnType<typeof _electron.launch>> | undefined;
     try {
+        const configDir = path.join(fixtureHome, '.gd-launcher');
+        await fs.writeFile(
+            path.join(configDir, 'tool-integrations.json'),
+            JSON.stringify({
+                schemaVersion: 2,
+                tools: {
+                    terminal: {
+                        settings: {
+                            enabled: true,
+                            executablePathOverride: null,
+                            executableArgsOverride: null,
+                        },
+                        configuration: { version: 2, preferences: { linux: 'custom' }, customTargets: ['legacy'] },
+                        installations: {},
+                    },
+                },
+            }),
+        );
+        const env = Object.fromEntries(
+            Object.entries(process.env).filter(
+                (entry): entry is [string, string] => typeof entry[1] === 'string',
+            ),
+        );
+        delete env.ELECTRON_RUN_AS_NODE;
+        const app = await _electron.launch({
+            args: ['.', `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`],
+            env: {
+                ...env,
+                GODOT_LAUNCHER_E2E_FIXTURES: '1',
+                GODOT_LAUNCHER_E2E_HOME_DIR: fixtureHome,
+            },
+        });
+        launched = app;
         const page = await getMainWindow(app);
         await setAppLanguage(page, 'English');
         await prepareAppWithStubbedData(page, app, {
@@ -218,8 +221,7 @@ test('recovers unsupported terminal settings through the warning shortcut', asyn
         await expect(drawer.getByRole('button', { name: 'Reset terminal settings', exact: true })).toHaveCount(0);
 
     } finally {
-        await app.close();
-        await fs.rm(fixtureHome, { recursive: true, force: true });
+        await closeFixture(launched, fixtureHome);
     }
 });
 
@@ -234,6 +236,5 @@ async function captureSettledScreenshot(
     page: Awaited<ReturnType<typeof getMainWindow>>,
     screenshotPath: string,
 ): Promise<void> {
-    await page.waitForTimeout(400);
     await page.screenshot({ path: screenshotPath, animations: 'disabled' });
 }

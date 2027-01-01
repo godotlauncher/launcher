@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, type ElectronApplication, type Page, expect, test } from './support/electron.fixture';
+import { closeFixture, _electron, type ElectronApplication, type Page, expect, test } from './support/electron.fixture';
 import { createFixtureHome, prepareAppWithStubbedData, setAppLanguage } from './support/e2e-fixture-runtime';
 import { SAMPLE_PROJECTS } from './support/e2e-fixture-data';
 import { getMainWindow } from './splashscreen/getMainWindow';
@@ -49,8 +49,7 @@ test.beforeAll(async () => {
     await launch();
 });
 test.afterAll(async () => {
-    await electronApp?.close();
-    if (fixtureHome) await fs.rm(fixtureHome, { recursive: true, force: true });
+    await closeFixture(electronApp, fixtureHome);
 });
 
 test('stages tags, supports keyboard selection and discard, and persists through restart', async () => {

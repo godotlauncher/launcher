@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
+import { closeFixture, launchFixture, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
 import type {
     InstalledRelease,
     ProjectDetails,
@@ -101,16 +101,13 @@ const catalogueRelease: ReleaseSummary = {
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => {
     fixtureHome = await createFixtureHome();
-    electronApp = await _electron.launch({
-        args: ['.', `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`],
-        env: createIsolatedLaunchEnvironment(fixtureHome),
-    });
+    electronApp = await launchFixture(fixtureHome);
     page = await getMainWindow(electronApp);
+    await page.clock.install();
     await setAppLanguage(page, 'English');
 });
 test.afterAll(async () => {
-    await electronApp.close();
-    await fs.rm(fixtureHome, { recursive: true, force: true });
+    await closeFixture(electronApp, fixtureHome);
 });
 
 test('refreshes the editor catalogue without losing staged settings or cached results', async () => {
@@ -285,11 +282,11 @@ for (const view of ['Cards', 'List', 'Dense'] as const) {
             (globalThis as typeof globalThis & { __betaMigrationReasons?: string[] }).__betaMigrationReasons ?? [],
         )).toContain('missing-editor');
         // Keep the editor unavailable beyond the automatic offer's 500ms interval.
-        await page.waitForTimeout(750);
+        await page.clock.fastForward(750);
         await expect(page.getByTestId('templateMigrationWizard')).toHaveCount(0);
         await expect(page.locator('[data-project-path]')).toHaveCount(1);
         await expect(page.locator('[role="dialog"][data-state]')).toHaveCount(0);
-        await page.screenshot({ path: test.info().outputPath(`beta-download-${view.toLowerCase()}.png`) });
+        await page.screenshot({ animations:'disabled', path: test.info().outputPath(`beta-download-${view.toLowerCase()}.png`) });
         await completeCatalogueEditorInstall();
         await expect.poll(readSettingsEvents).toContain('repair:4.8-beta2:false');
         await expect(launch).toBeEnabled();
@@ -563,7 +560,7 @@ test('supports keyboard navigation in both settings menus', async () => {
     await exportTemplates.press('Home');
     await expect(projectTab).toBeFocused();
     await expect(projectTab).toHaveAttribute('aria-selected', 'true');
-    await page.screenshot({ path: test.info().outputPath('project-settings-menu.png') });
+    await page.screenshot({ animations:'disabled', path: test.info().outputPath('project-settings-menu.png') });
     await drawer.getByRole('button', { name: 'Close', exact: true }).click();
 
     await page.getByTestId('btnSettings').click();
@@ -612,7 +609,7 @@ test('supports keyboard navigation in both settings menus', async () => {
         await page.emulateMedia({ colorScheme });
         await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
         await expect(updatesTab).toBeInViewport({ ratio: 1 });
-        await page.screenshot({ path: test.info().outputPath(`settings-menu-${colorScheme}.png`) });
+        await page.screenshot({ animations:'disabled', path: test.info().outputPath(`settings-menu-${colorScheme}.png`) });
     }
     await page.emulateMedia({ colorScheme: null });
     if (previousViewport) await page.setViewportSize(previousViewport);
@@ -666,7 +663,7 @@ test('marks changed fields and menu items and clears indicators when reverted', 
     await drawer.getByTestId('tabCreateProjectBrowseEditors').click();
     await drawer.getByTestId('createProjectCatalogueEditor_catalogue:4.9.3-stable:mono').click();
     await expect(dots).toHaveCount(4);
-    await page.screenshot({ path: test.info().outputPath('project-settings-pending-changes.png') });
+    await page.screenshot({ animations:'disabled', path: test.info().outputPath('project-settings-pending-changes.png') });
     await drawer.getByRole('button', { name: 'Close', exact: true }).click();
     await page.getByRole('dialog', { name: 'Unsaved changes', exact: true }).getByRole('button', { name: 'Discard', exact: true }).click();
     await page.getByTestId('btnProjectSettings').click();
@@ -920,23 +917,4 @@ async function completeCatalogueEditorInstall(): Promise<void> {
  */
 async function readSettingsEvents(): Promise<string[]> {
     return electronApp.evaluate(() => (globalThis as typeof globalThis & { __settingsCatalogueEvents?: string[] }).__settingsCatalogueEvents ?? []);
-}
-
-/**
- * Creates an isolated Electron fixture environment.
- *
- * @param homeDir - Fixture home used for launcher state.
- * @returns Environment variables for the fixture Electron process.
- */
-function createIsolatedLaunchEnvironment(homeDir: string): Record<string, string> {
-    const environment: Record<string, string> = {
-        ...Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string')),
-        APPDATA: path.join(homeDir, 'AppData', 'Roaming'), HOME: homeDir,
-        LOCALAPPDATA: path.join(homeDir, 'AppData', 'Local'), USERPROFILE: homeDir,
-        XDG_CACHE_HOME: path.join(homeDir, '.cache'), XDG_CONFIG_HOME: path.join(homeDir, '.config'),
-        XDG_DATA_HOME: path.join(homeDir, '.local', 'share'), XDG_STATE_HOME: path.join(homeDir, '.local', 'state'),
-        GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: homeDir,
-    };
-    delete environment.ELECTRON_RUN_AS_NODE;
-    return environment;
 }

@@ -228,7 +228,7 @@ describe('godot.utils.linux', () => {
             force: true,
         });
         expect(fsMocks.promises.rm).toHaveBeenCalledWith(
-            '/home/demo/Godot/Editors/.editor_config/CozyBuilder/GodotSharp',
+            path.resolve(path.dirname(launchPath), 'GodotSharp'),
             { force: true },
         );
     });

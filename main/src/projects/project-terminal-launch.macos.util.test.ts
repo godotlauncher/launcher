@@ -65,21 +65,24 @@ describe('macOS terminal launch script', () => {
             expect.objectContaining({ encoding: 'utf8' }),
             expect.any(Function),
         );
+        const executable = path.join(
+            "/editors/Mario's Godot.app",
+            'Contents',
+            'MacOS',
+            'Custom Godot',
+        );
         expect(fileMocks.access).toHaveBeenCalledWith(
-            path.join(
-                "/editors/Mario's Godot.app",
-                'Contents',
-                'MacOS',
-                'Custom Godot',
-            ),
+            executable,
             constants.X_OK,
         );
-        expect(scriptPath).toBe('/tmp/godot-launch-123456/launch.command');
+        expect(scriptPath).toBe(
+            path.join('/tmp/godot-launch-123456', 'launch.command'),
+        );
         const [writtenPath, script, options] =
             fileMocks.writeFile.mock.calls[0];
         expect(writtenPath).toBe(scriptPath);
         expect(script).toContain(
-            "'/editors/Mario'\\''s Godot.app/Contents/MacOS/Custom Godot' --path '/projects/artist'\\''s demo' -e -w",
+            `'${executable.replaceAll("'", "'\\''")}' --path '/projects/artist'\\''s demo' -e -w`,
         );
         expect(script).toContain('IFS= read -r _answer || true');
         expect(options).toEqual(

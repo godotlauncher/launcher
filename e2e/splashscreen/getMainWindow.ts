@@ -6,6 +6,12 @@ import {
 
 const MAIN_WINDOW_URL = 'http://localhost:5123';
 
+/**
+ * Waits for the initial navigation and preload bridge before a fixture can reload the page.
+ *
+ * @param electronApp - The isolated Electron instance.
+ * @returns The launcher's main window.
+ */
 export async function getMainWindow(
     electronApp: ElectronApplication,
 ): Promise<Page> {
@@ -29,5 +35,11 @@ export async function getMainWindow(
         throw new Error('Godot Launcher main window was not found');
     }
 
+    await mainWindow.waitForLoadState('load', { timeout: 15_000 });
+    await mainWindow.waitForFunction(
+        () => typeof window.__di_electron__?.invoke === 'function',
+        undefined,
+        { timeout: 15_000 },
+    );
     return mainWindow;
 }

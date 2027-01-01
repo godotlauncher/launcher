@@ -57,6 +57,7 @@ Add unit tests for changes to application logic. For changes to user interaction
 | `npm run lint` | Check formatting and lint rules with Biome. |
 | `npm run build:sources` | Build the renderer and Electron sources. |
 | `npm run test:unit` | Run the unit tests. |
+| `npm run test:integration` | Run the integration tests, including file storage and local socket checks. |
 | `npm run test:e2e` | Run the Playwright tests in Electron. |
 
 ### Testing distribution packages

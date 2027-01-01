@@ -1032,6 +1032,25 @@ describe('exclusive alias transactions', () => {
         expect(io.unlink).not.toHaveBeenCalled();
     });
 
+    it('reports a verified alias without execute permission as access denied', async () => {
+        await service.apply(editor(), 'godot48', [editor()]);
+        io.access.mockClear();
+        io.access.mockImplementation(async (file, mode) => {
+            if (file === destination('godot48') && mode === io.constants.X_OK)
+                throw Object.assign(new Error('Not executable'), {
+                    code: 'EACCES',
+                });
+        });
+        expect((await service.getState([editor()])).aliases[0]).toMatchObject({
+            problem: 'installs:aliases.errors.denied',
+            recovery: { canForget: false, canReveal: true },
+        });
+        expect(io.access).toHaveBeenCalledWith(
+            destination('godot48'),
+            io.constants.X_OK,
+        );
+    });
+
     it('keeps denied and pending aliases registered and diagnoses a missing editor', async () => {
         await service.apply(editor(), 'godot48', [editor()]);
         const { id } = entries[0].binding;

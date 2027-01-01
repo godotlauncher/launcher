@@ -2,7 +2,7 @@ import { parse } from 'semver';
 import { LAUNCHER_RELEASE_NOTES_URL } from '../app.constants';
 
 /**
- * Builds a shared major.minor.patch notes URL from a valid release version.
+ * Builds the shared notes URL for a minor release, preserving older patch URLs.
  * @param version - Version supplied by the update service.
  */
 export function getAppReleaseNotesUrl(
@@ -13,5 +13,10 @@ export function getAppReleaseNotesUrl(
     }
     const parsed = parse(version);
     if (!parsed) return undefined;
-    return `${LAUNCHER_RELEASE_NOTES_URL}${parsed.major}.${parsed.minor}.${parsed.patch}/`;
+    const { major, minor, patch } = parsed;
+    const sharedNotes = major > 1 || (major === 1 && minor >= 15);
+    const notesVersion = sharedNotes
+        ? `${major}.${minor}`
+        : `${major}.${minor}.${patch}`;
+    return `${LAUNCHER_RELEASE_NOTES_URL}${notesVersion}/`;
 }

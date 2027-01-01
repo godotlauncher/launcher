@@ -1,7 +1,6 @@
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
-    _electron,
+    closeFixture, _electron,
     type ElectronApplication,
     expect,
     type Page,
@@ -50,8 +49,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-    await app?.close();
-    if (home) await fs.rm(home, { recursive: true, force: true });
+    await closeFixture(app, home);
 });
 
 /** Installs deterministic project results through the Electron preload bridge.

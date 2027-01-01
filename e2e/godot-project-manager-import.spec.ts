@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
+import { closeFixture, _electron, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
 import { getMainWindow } from './splashscreen/getMainWindow';
 import { createFixtureHome, prepareAppWithStubbedData, setAppLanguage } from './support/e2e-fixture-runtime';
 
@@ -38,7 +38,7 @@ test.describe('Godot Project Manager import through Electron', () => {
         await setAppLanguage(page, 'English');
         await prepareAppWithStubbedData(page, app, { projects: [] });
     });
-    test.afterAll(async () => { await app?.close(); await fs.rm(home, { recursive: true, force: true }); });
+    test.afterAll(async () => { await closeFixture(app, home); });
 
     /** Opens the Godot source through the welcome tile or populated-view Add menu. */
     async function open() {
@@ -73,7 +73,7 @@ test.describe('Godot Project Manager import through Electron', () => {
         await modal.getByRole('button', { name: 'Cancel', exact: true }).click();
         expect(await fs.readFile(source, 'utf8')).toBe(before);
         expect(await fs.readFile(path.join(game, 'project.godot'), 'utf8')).toBe(original);
-        await expect(fs.stat(path.join(game, '.godotlauncher'))).rejects.toThrow();
+        await expect(fs.stat(path.join(game, '.godotlauncher'))).rejects.toMatchObject({code:'ENOENT'});
     });
 
     test('selects a portable list, handles picker cancellation and registers once using the real import service', async () => {

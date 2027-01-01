@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { getMainWindow } from './splashscreen/getMainWindow';
 import { createFixtureHome } from './support/e2e-fixture-runtime';
-import { _electron, expect, test } from './support/electron.fixture';
+import { closeFixture, _electron, expect, test } from './support/electron.fixture';
 
 /** Launches a fresh Electron home with pending startup migrations.
  * @param home - Isolated home directory seeded with committed fixtures.
@@ -10,6 +10,7 @@ import { _electron, expect, test } from './support/electron.fixture';
 async function launch(home: string) {
     const env = { ...process.env };
     delete env.ELECTRON_RUN_AS_NODE;
+    env.GIT_CONFIG_GLOBAL = path.join(home, 'unexpected.gitconfig');
     return _electron.launch({
         args: ['.', `--user-data-dir=${path.join(home, 'electron-user-data')}`],
         env: {
@@ -22,10 +23,17 @@ async function launch(home: string) {
 
 test('startup migrations rebuild caches using mocked GitHub releases', async () => {
     const home = await createFixtureHome();
-    const app = await launch(home);
+    let launched: Awaited<ReturnType<typeof _electron.launch>> | undefined;
     try {
+        const app = await launch(home);
+        launched = app;
         await getMainWindow(app);
         const configDir = path.join(home, '.gd-launcher');
+        expect(await app.evaluate(() => ({
+            path: process.env.PATH,
+            config: process.env.GIT_CONFIG_GLOBAL,
+        }))).toEqual({ path: path.join(home, 'empty-bin'), config: undefined });
+        await expect.poll(() => fs.stat(path.join(configDir, '.debug', 'logs', 'main.log')).then(file => file.size)).toBeGreaterThan(0);
         const state = JSON.parse(
             await fs.readFile(path.join(configDir, 'migrations.json'), 'utf8'),
         );
@@ -90,15 +98,16 @@ test('startup migrations rebuild caches using mocked GitHub releases', async () 
         expect(result.first[0].tag_name).toBe(expectedReleases[0].version);
         expect(result.second[0].tag_name).toBe(expectedReleases[1].version);
     } finally {
-        await app.close();
-        await fs.rm(home, { recursive: true, force: true });
+        await closeFixture(launched, home);
     }
 });
 
 test('unmocked GitHub requests fail teardown even when the app catches the error', async () => {
     const home = await createFixtureHome();
-    const app = await launch(home);
+    let launched: Awaited<ReturnType<typeof _electron.launch>> | undefined;
     try {
+        const app = await launch(home);
+        launched = app;
         await getMainWindow(app);
         const message = await app.evaluate(async () => {
             try {
@@ -131,15 +140,16 @@ test('unmocked GitHub requests fail teardown even when the app catches the error
             'Unexpected network request: https://api.github.com/user',
         );
     } finally {
-        await app.close();
-        await fs.rm(home, { recursive: true, force: true });
+        await closeFixture(launched, home);
     }
 });
 
 test('loopback fetch cannot follow a redirect around network mocks', async () => {
     const home = await createFixtureHome();
-    const app = await launch(home);
+    let launched: Awaited<ReturnType<typeof _electron.launch>> | undefined;
     try {
+        const app = await launch(home);
+        launched = app;
         await getMainWindow(app);
         const result = await app.evaluate(async () => {
             const { createServer } = process.getBuiltinModule('node:http');
@@ -173,22 +183,26 @@ test('loopback fetch cannot follow a redirect around network mocks', async () =>
         });
         expect(result).toEqual({ rejected: true, paths: ['/start'] });
     } finally {
-        await app.close();
-        await fs.rm(home, { recursive: true, force: true });
+        await closeFixture(launched, home);
     }
 });
 
 test('closing an app which quit itself remains safe', async () => {
     const home = await createFixtureHome();
-    const app = await launch(home);
+    let launched: Awaited<ReturnType<typeof _electron.launch>> | undefined;
     try {
-        await getMainWindow(app);
+        const app = await launch(home);
+        launched = app;
+        const page = await getMainWindow(app);
+        await expect(page.getByTestId('btnProjects')).toBeVisible();
         const closed = app.waitForEvent('close');
-        await app.evaluate(({ app }) => app.quit());
+        await app.evaluate(({ app }) => {
+            // Return the evaluation result before Electron closes the connection.
+            setImmediate(() => app.quit());
+        });
         await closed;
         await app.close();
     } finally {
-        await app.close();
-        await fs.rm(home, { recursive: true, force: true });
+        await closeFixture(launched, home);
     }
 });

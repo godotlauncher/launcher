@@ -1,10 +1,10 @@
-import { execFile } from 'node:child_process';
+import { commandPath, createCommandLineEditors, invokeEditor, manifestPlatform, registration, runWrapper, windows, withDeniedCommand } from './support/command-line-fixture';
 import { randomUUID } from 'node:crypto';
 import { createGodotWrapper } from '../main/src/editor-installs/command-line-godot.util';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { _electron, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
+import { closeFixture, launchFixture, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
 import { getMainWindow } from './splashscreen/getMainWindow';
 import { THEMES } from './support/e2e-fixture-theme';
 import { SAMPLE_INSTALLED_RELEASES_WITH_CUSTOM } from './support/e2e-fixture-data';
@@ -14,33 +14,22 @@ let app: ElectronApplication;
 let page: Page;
 let home: string;
 
-let appClosed = false;
 let wrapper: string;
+let executable: string;
 let firstRowId: string;
 let secondRowId: string;
 let firstRow: ReturnType<Page['getByTestId']>;
 let secondRow: ReturnType<Page['getByTestId']>;
 test.describe.configure({ mode: 'serial' });
-test.skip(os.platform() === 'win32', 'POSIX fixture wrapper; Windows execution requires a native host.');
 
 test.beforeAll(async () => {
     home = await fs.realpath(await createFixtureHome());
-    const first = path.join(home, "Editors with spaces and 'quotes'", 'first');
-    const second = path.join(home, 'Editors', 'second');
-    const releases = [];
-    for (const [index, directory] of [first, second].entries()) {
-        const editorPath = os.platform() === 'darwin' ? `${directory}.app` : directory;
-        const target = os.platform() === 'darwin' ? path.join(editorPath, 'Contents', 'MacOS', 'Godot') : editorPath;
-        await fs.mkdir(path.dirname(target), { recursive: true });
-        await fs.writeFile(target, '#!/bin/sh\nprintf "%s\\n" "$PWD" "$@"\nprintf "%s\\n" "editor stderr" >&2\nexit 23\n', { mode: 0o755 });
-
-        releases.push({ ...SAMPLE_INSTALLED_RELEASES_WITH_CUSTOM[index], ...(index === 1 ? { source: 'custom' as const, managed_by_launcher: false, name: 'Test Custom Editor' } : {}), editor_path: editorPath, install_path: os.platform() === 'darwin' ? editorPath : path.dirname(editorPath), console_path: undefined, valid: true });
-    }
+    const editors = await createCommandLineEditors(home, SAMPLE_INSTALLED_RELEASES_WITH_CUSTOM);
+    const { releases } = editors;
+    executable = editors.executable;
     await writeJson(path.join(home, '.gd-launcher', 'installed-releases.json'), releases);
     await writeJson(path.join(home, '.gd-launcher', 'projects.json'), []);
-    const env: Record<string, string> = { ...Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string')), PATH: '/usr/bin:/bin', GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: home };
-    delete env.ELECTRON_RUN_AS_NODE;
-    app = await _electron.launch({ args: ['.', `--user-data-dir=${path.join(home, 'electron-user-data')}`], env });
+    app = await launchFixture(home);
     page = await getMainWindow(app);
     await setAppLanguage(page, 'English');
     await page.getByTestId('btnInstalls').click();
@@ -48,12 +37,11 @@ test.beforeAll(async () => {
     secondRowId = `installedReleaseRow_${releases[1].version}_${releases[1].mono ? 'mono' : 'standard'}`;
     firstRow = page.getByTestId(firstRowId);
     secondRow = page.getByTestId(secondRowId);
-    wrapper = os.platform() === 'darwin' ? path.join(home, 'Library', 'Application Support', 'GodotLauncher', 'bin', 'godot') : path.join(home, '.local', 'share', 'godot-launcher', 'bin', 'godot');
+    wrapper = commandPath(home);
 });
 
 test.afterAll(async () => {
-    if (!appClosed) await app?.close();
-    if (home) await fs.rm(home, { recursive: true, force: true });
+    await closeFixture(app, home);
 });
 
 
@@ -61,7 +49,10 @@ const drawer = () => page.getByTestId('installSettingsDrawer');
 const toggle = () => drawer().getByRole('checkbox', { name: 'Named alias', exact: true });
 const field = () => drawer().getByRole('textbox', { name: 'Command name', exact: true });
 const apply = () => drawer().getByRole('button', { name: 'Apply', exact: true });
-const aliasFile = (name: string) => path.join(path.dirname(wrapper), name);
+/** Resolves a named command in the temporary user bin.
+ * @param name - Alias to inspect.
+ */
+const aliasFile = (name: string) => commandPath(home, name);
 
 /** Closes transient setup feedback without altering the drawer. */
 async function dismissAlert() {
@@ -136,7 +127,7 @@ test('stages the version suggestion, validates names and cancels setup without w
     await expect(field()).toHaveValue(/^godot\d+$/);
     await expect(drawer().getByText('Available', { exact: true })).toBeVisible();
     const suggestion = await field().inputValue();
-    await expect(fs.access(aliasFile(suggestion))).rejects.toThrow();
+    await expect(fs.access(aliasFile(suggestion))).rejects.toMatchObject({code:'ENOENT'});
     await field().fill('godot');
     await expectUnavailable(/This command name is reserved/);
     await expect(apply()).toBeDisabled();
@@ -169,7 +160,7 @@ test('stages the version suggestion, validates names and cancels setup without w
     await expect(dialog.locator('code')).toHaveText('godot-studio');
     await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(fs.access(aliasFile('godot-studio'))).rejects.toThrow();
+    await expect(fs.access(aliasFile('godot-studio'))).rejects.toMatchObject({code:'ENOENT'});
     await expect(apply()).toBeFocused();
 });
 
@@ -189,12 +180,12 @@ test('retries a failed availability check without losing the draft or creating a
     await expect(drawer().getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
     await expect(apply()).toBeDisabled();
     await expect(field()).toHaveValue('godot-retry');
-    await expect(fs.access(aliasFile('godot-retry'))).rejects.toThrow();
+    await expect(fs.access(aliasFile('godot-retry'))).rejects.toMatchObject({code:'ENOENT'});
     await drawer().getByRole('button', { name: 'Retry', exact: true }).click();
     await expect(drawer().getByText('Available', { exact: true })).toBeVisible();
     await expect(field()).toHaveValue('godot-retry');
     await expect(apply()).toBeEnabled();
-    await expect(fs.access(aliasFile('godot-retry'))).rejects.toThrow();
+    await expect(fs.access(aliasFile('godot-retry'))).rejects.toMatchObject({code:'ENOENT'});
     await field().fill('godot-studio');
     await expect(drawer().getByText('Available', { exact: true })).toBeVisible();
 });
@@ -214,7 +205,7 @@ test('returns a failed initial Apply to the editable drawer with its error visib
     await expect(drawer().getByRole('alert')).toContainText('Simulated alias apply failure');
     await expect(field()).toHaveValue('godot-studio');
     await expect(field()).toBeFocused();
-    await expect(fs.access(aliasFile('godot-studio'))).rejects.toThrow();
+    await expect(fs.access(aliasFile('godot-studio'))).rejects.toMatchObject({code:'ENOENT'});
 });
 
 test('protects dirty close and discards only the unapplied alias draft', async () => {
@@ -248,24 +239,22 @@ test('blocks unmanaged destinations, then applies a named wrapper without settin
     await expect(firstRow.getByRole('img', { name: 'Named alias: godot-studio', exact: true })).toBeVisible();
     await expect(secondRow.getByRole('img', { name: 'Named alias: godot-studio', exact: true })).toHaveCount(0);
     await expect(drawer().getByRole('checkbox', { name: 'Default terminal editor', exact: true })).not.toBeChecked();
-    await expect(fs.access(wrapper)).rejects.toThrow();
-    const execution = await new Promise<{ code: number; stdout: string; stderr: string }>(resolve => {
-        execFile(aliasFile('godot-studio'), ['--path', 'a project', "quote's $value"], { cwd: home }, (error, stdout, stderr) => resolve({ code: Number((error as NodeJS.ErrnoException & { code?: number })?.code ?? 0), stdout, stderr }));
-    });
-    expect(execution.code).toBe(23); expect(execution.stdout).toContain(home); expect(execution.stdout).toContain("quote's $value"); expect(execution.stderr).toContain('editor stderr');
-    await page.screenshot({ path: path.join(os.tmpdir(), 'story2-alias-drawer.png') });
+    await expect(fs.access(wrapper)).rejects.toMatchObject({code:'ENOENT'});
+    const execution = await runWrapper(aliasFile('godot-studio'),['--path', 'a project', "quote's $value"],home);
+    expect(execution.code).toBe(23);
+    expect(execution.stdout.split('\n')).toEqual([executable, home, '--path', 'a project', "quote's $value", '']);
+    expect(execution.stderr).toContain('editor stderr');
+    await page.screenshot({ path: test.info().outputPath('story2-alias-drawer.png') });
 });
 
 test('preserves a saved alias across restart and blocks the same name on another installation', async () => {
-    await app.close(); appClosed = true;
+    await app.close();
     const registryPath = path.join(home, '.gd-launcher', 'command-line-aliases.json');
     const registry = JSON.parse(await fs.readFile(registryPath, 'utf8'));
     registry[0].operation = { kind: 'create' };
     await fs.unlink(aliasFile('godot-studio'));
     await writeJson(registryPath, registry);
-    const env: Record<string, string> = { ...Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string')), PATH: '/usr/bin:/bin', GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: home };
-    delete env.ELECTRON_RUN_AS_NODE;
-    app = await _electron.launch({ args: ['.', `--user-data-dir=${path.join(home, 'electron-user-data')}`], env }); appClosed = false;
+    app = await launchFixture(home);
     page = await getMainWindow(app); await page.getByTestId('btnInstalls').click();
     firstRow = page.getByTestId(firstRowId); secondRow = page.getByTestId(secondRowId);
     await expect(firstRow.getByRole('img', { name: 'Named alias: godot-studio', exact: true })).toBeVisible();
@@ -297,7 +286,7 @@ test('edits a saved alias without writing on unchanged, cancelled or discarded d
     await field().fill('godot-work');
     await expect(drawer().getByText('Available', { exact: true })).toBeVisible();
     await field().blur();
-    await expect(fs.access(aliasFile('godot-work'))).rejects.toThrow();
+    await expect(fs.access(aliasFile('godot-work'))).rejects.toMatchObject({code:'ENOENT'});
     await expect(fs.access(aliasFile('godot-studio'))).resolves.toBeUndefined();
     await drawer().getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(field()).toHaveCount(0); await expect(edit).toBeFocused();
@@ -342,7 +331,7 @@ test('retains a failed pending rename draft through close and reopen, then appli
     await firstRow.getByRole('button', { name: 'Settings', exact: true }).click();
     await expect(field()).toHaveValue('godot-work'); await expect(field()).toBeDisabled();
     await expect(fs.access(aliasFile('godot-studio'))).resolves.toBeUndefined();
-    await expect(fs.access(aliasFile('godot-work'))).rejects.toThrow();
+    await expect(fs.access(aliasFile('godot-work'))).rejects.toMatchObject({code:'ENOENT'});
     expect(await app.evaluate(() => (globalThis as typeof globalThis & { renameCalls: number }).renameCalls)).toBe(1);
     await app.evaluate(() => (globalThis as typeof globalThis & { releaseRename: () => void }).releaseRename());
     await expect(drawer().getByRole('alert')).toContainText('Simulated rename failure');
@@ -355,27 +344,25 @@ test('retains a failed pending rename draft through close and reopen, then appli
     await expect(drawer().getByRole('button', { name: 'Rename alias', exact: true })).toBeFocused();
     await expect(firstRow.getByRole('img', { name: 'Named alias: godot-work', exact: true })).toBeVisible();
     await expect(firstRow.getByRole('img', { name: 'Named alias: godot-studio', exact: true })).toHaveCount(0);
-    await expect(fs.access(aliasFile('godot-studio'))).rejects.toThrow();
-    await expect(fs.access(wrapper)).rejects.toThrow();
-    const execution = await new Promise<{ code: number; stdout: string; stderr: string }>(resolve => {
-        execFile(aliasFile('godot-work'), ['--path', 'renamed project'], { cwd: home }, (error, stdout, stderr) => resolve({ code: typeof error?.code === 'number' ? error.code : error ? -1 : 0, stdout, stderr }));
-    });
-    expect(execution.code).toBe(23); expect(execution.stdout).toContain(home); expect(execution.stdout).toContain('renamed project'); expect(execution.stderr).toContain('editor stderr');
+    await expect(fs.access(aliasFile('godot-studio'))).rejects.toMatchObject({code:'ENOENT'});
+    await expect(fs.access(wrapper)).rejects.toMatchObject({code:'ENOENT'});
+    const execution = await runWrapper(aliasFile('godot-work'),['--path', 'renamed project'],home);
+    expect(execution.code).toBe(23);
+    expect(execution.stdout.split('\n')).toEqual([executable, home, '--path', 'renamed project', '']);
+    expect(execution.stderr).toContain('editor stderr');
     await drawer().getByRole('button', { name: 'Close', exact: true }).last().click();
 });
 
 /** Restarts the fixture app after deliberately persisted interruption states. */
 async function launchAfterInterruption() {
-    const env: Record<string, string> = { ...Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string')), PATH: '/usr/bin:/bin', GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: home };
-    delete env.ELECTRON_RUN_AS_NODE;
-    app = await _electron.launch({ args: ['.', `--user-data-dir=${path.join(home, 'electron-user-data')}`], env }); appClosed = false;
+    app = await launchFixture(home);
     page = await getMainWindow(app); await page.getByTestId('btnInstalls').click();
     firstRow = page.getByTestId(firstRowId); secondRow = page.getByTestId(secondRowId);
 }
 
 test('rolls back prepared renames and completes committed renames through real startup recovery', async () => {
     for (const phase of ['prepare', 'commit'] as const) {
-        await app.close(); appClosed = true;
+        await app.close();
         const registryPath = path.join(home, '.gd-launcher', 'command-line-aliases.json');
         const entries = JSON.parse(await fs.readFile(registryPath, 'utf8'));
         const previous = entries[0].binding;
@@ -394,7 +381,7 @@ test('rolls back prepared renames and completes committed renames through real s
         await expect(firstRow.getByRole('img', { name: `Named alias: ${expected}`, exact: true })).toBeVisible();
         const recovered = JSON.parse(await fs.readFile(registryPath, 'utf8'));
         expect(recovered[0].binding.name).toBe(expected); expect(recovered[0].operation).toBeUndefined();
-        await expect(fs.access(aliasFile(phase === 'prepare' ? 'godot-abandoned' : 'godot-work'))).rejects.toThrow();
+        await expect(fs.access(aliasFile(phase === 'prepare' ? 'godot-abandoned' : 'godot-work'))).rejects.toMatchObject({code:'ENOENT'});
         await expect(fs.access(aliasFile(expected))).resolves.toBeUndefined();
         expect(await fs.readFile(aliasFile('foreign-alias'), 'utf8')).toBe('foreign');
     }
@@ -463,9 +450,9 @@ test('confirms switch-off removal, preserves cancellation and failure, and remov
     await expect(toggle()).toBeFocused();
     await expect(apply()).toHaveCount(0);
     await expect(firstRow.getByRole('img', { name: 'Named alias: godot-studio', exact: true })).toHaveCount(0);
-    await expect.poll(async () => { try { await fs.access(aliasFile('godot-studio')); return true; } catch { return false; } }).toBe(false);
+    await expect(fs.access(aliasFile('godot-studio'))).rejects.toMatchObject({code:'ENOENT'});
     expect(await fs.readFile(aliasFile('foreign-alias'), 'utf8')).toBe('foreign');
-    expect(await fs.readFile(path.join(home, '.bashrc'), 'utf8')).toContain('# >>> Godot Launcher PATH >>>');
+    expect(await fs.readFile(registration(home), 'utf8')).toContain(path.dirname(wrapper));
     await expect(drawer().getByRole('checkbox', { name: 'Default terminal editor', exact: true })).not.toBeChecked();
 });
 
@@ -481,19 +468,21 @@ test('retries a missing alias and forgets only its registration after confirmati
     for (const theme of THEMES) {
         await applyTheme(page, theme);
         await page.getByTestId('btnInstalls').click();
-        await page.evaluate(async ({ editor, name }) => {
-            const bridge = window.__di_electron__;
-            if (!bridge) throw new Error('Missing bridge');
-            const result = await bridge.invoke('editorInstalls.setCommandLineAlias', editor, name);
-            if (!result.success) throw new Error(result.error.message);
-        }, { editor, name });
+        await invokeEditor(page, 'editorInstalls.setCommandLineAlias', editor, name);
         const before = await fs.readFile(registry, 'utf8');
-        await fs.chmod(command, 0o644);
-        await firstRow.getByRole('button', { name: 'Settings', exact: true }).click();
-        await expect(drawer().getByRole('alert')).toContainText('Access denied');
-        await expect(reveal).toBeVisible();
-        await expect(forget).toHaveCount(0);
-        await fs.chmod(command, 0o755);
+        /** Checks the recovery actions offered for a protected alias. */
+        const verifyDenied = async () => {
+            await firstRow.getByRole('button', { name: 'Settings', exact: true }).click();
+            await expect(drawer().getByRole('alert')).toContainText('Access denied');
+            await expect(reveal).toBeVisible();
+            await expect(forget).toHaveCount(0);
+        };
+        if (windows) await withDeniedCommand(app,command,'open',verifyDenied);
+        else {
+            await fs.chmod(command,0o644);
+            try { await verifyDenied(); }
+            finally { await fs.chmod(command,0o755); }
+        }
         await fs.unlink(command);
         await drawer().getByRole('button', { name: 'Retry', exact: true }).click();
         await expect(drawer().getByRole('alert')).toContainText('command file is missing');
@@ -581,7 +570,7 @@ test('keeps both commands cleared after partial deletion and permits a safe remo
     const registry = JSON.parse(await fs.readFile(path.join(home, '.gd-launcher', 'installed-releases.json'), 'utf8'));
     const target = registry.find((release: { source: string }) => release.source !== 'custom');
     const executable = os.platform() === 'darwin' ? path.join(target.editor_path, 'Contents', 'MacOS', 'Godot') : target.editor_path;
-    const script = await fs.readFile(executable, 'utf8');
+    const script = await fs.readFile(executable);
     await firstRow.getByRole('button', { name: 'Settings', exact: true }).click();
     await expect(toggle()).toBeChecked();
     await drawer().getByRole('button', { name: 'Close', exact: true }).last().click();
@@ -604,8 +593,8 @@ test('keeps both commands cleared after partial deletion and permits a safe remo
         await firstRow.getByRole('button', { name: /Remove|Delete/ }).click();
         await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
         await expect(dialog.getByRole('alert')).toBeVisible();
-        await expect(fs.access(wrapper)).rejects.toThrow();
-        await expect(fs.access(aliasFile('godot-lifecycle'))).rejects.toThrow();
+        await expect(fs.access(wrapper)).rejects.toMatchObject({code:'ENOENT'});
+        await expect(fs.access(aliasFile('godot-lifecycle'))).rejects.toMatchObject({code:'ENOENT'});
         expect(JSON.parse(await fs.readFile(path.join(home, '.gd-launcher', 'command-line-godot.json'), 'utf8'))).toBeNull();
         expect(JSON.parse(await fs.readFile(path.join(home, '.gd-launcher', 'installed-releases.json'), 'utf8'))).toHaveLength(2);
     } finally {
@@ -623,7 +612,7 @@ test('keeps both commands cleared after partial deletion and permits a safe remo
     await expect(firstRow).toHaveCount(0);
     await expect(secondRow).toBeVisible();
     expect(await fs.readFile(aliasFile('foreign-alias'), 'utf8')).toBe('foreign');
-    expect(await fs.readFile(path.join(home, '.bashrc'), 'utf8')).toContain('# >>> Godot Launcher PATH >>>');
+    expect(await fs.readFile(registration(home), 'utf8')).toContain(path.dirname(wrapper));
 });
 
 test('preserves both command bindings across custom replacement, rejects stale removal and unregisters without deleting custom files', async () => {
@@ -639,22 +628,16 @@ test('preserves both command bindings across custom replacement, rejects stale r
     await drawer().getByRole('button', { name: 'Close', exact: true }).last().click();
     const registryPath = path.join(home, '.gd-launcher', 'installed-releases.json');
     const original = JSON.parse(await fs.readFile(registryPath, 'utf8'))[0];
-    const replacementPath = path.join(home, os.platform() === 'darwin' ? 'custom-replacement.app' : 'custom-replacement');
+    const replacementPath = path.join(home, os.platform() === 'darwin' ? 'custom-replacement.app' : windows ? 'custom-replacement.exe' : 'custom-replacement');
     const executable = os.platform() === 'darwin' ? path.join(replacementPath, 'Contents', 'MacOS', 'Godot') : replacementPath;
     await fs.mkdir(path.dirname(executable), { recursive: true });
     await fs.writeFile(executable, '#!/bin/sh\nprintf "replacement\\n"\n', { mode: 0o755 });
     const manifest = path.join(home, 'replacement-manifest.json');
-    await writeJson(manifest, { schema_version: 1, version: original.version, name: 'Replaced Custom Editor', base_version: '4.5', flavor: original.mono ? 'dotnet' : 'standard', config_version: 5, platforms: [{ platform: os.platform() === 'darwin' ? 'macos' : 'linux', arch: os.arch(), paths: { editor: replacementPath } }] });
-    const outcomes = await app.evaluate(async ({ ipcMain, BrowserWindow }, data) => {
-        const ipc = ipcMain as typeof ipcMain & { _invokeHandlers: Map<string, (...args: unknown[]) => unknown> };
-        const sender = BrowserWindow.getAllWindows().find(window => window.webContents.getURL().startsWith('http://localhost:5123'))!.webContents;
-        const event = { sender, senderFrame: sender.mainFrame };
-        const replacement = await ipc._invokeHandlers.get('editorInstalls.registerCustomEditor')!(event, data.manifest, { replaceExisting: true });
-        const staleRemoval = await ipc._invokeHandlers.get('editorInstalls.removeEditor')!(event, data.original);
-        return { replacement, staleRemoval };
-    }, { manifest, original });
-    expect(outcomes.replacement).toMatchObject({ success: true, data: { success: true } });
-    expect(outcomes.staleRemoval).toMatchObject({ success: true, data: { success: false } });
+    await writeJson(manifest, { schema_version: 1, version: original.version, name: 'Replaced Custom Editor', base_version: '4.5', flavor: original.mono ? 'dotnet' : 'standard', config_version: 5, platforms: [{ platform: manifestPlatform, arch: os.arch(), paths: { editor: replacementPath } }] });
+    const replacement = await invokeEditor(page,'editorInstalls.registerCustomEditor',manifest,{replaceExisting:true});
+    const staleRemoval = await invokeEditor(page,'editorInstalls.removeEditor',original);
+    expect(replacement).toMatchObject({success:true});
+    expect(staleRemoval).toMatchObject({success:false});
     expect(await fs.readFile(wrapper, 'utf8')).toContain(replacementPath);
     expect(await fs.readFile(aliasFile('godot-custom-life'), 'utf8')).toContain(replacementPath);
     await page.reload();
@@ -666,8 +649,8 @@ test('preserves both command bindings across custom replacement, rejects stale r
     await confirmation.getByRole('button', { name: 'Remove', exact: true }).click();
     await expect(confirmation).toBeHidden();
     await expect(secondRow).toHaveCount(0);
-    await expect(fs.access(wrapper)).rejects.toThrow();
-    await expect(fs.access(aliasFile('godot-custom-life'))).rejects.toThrow();
+    await expect(fs.access(wrapper)).rejects.toMatchObject({code:'ENOENT'});
+    await expect(fs.access(aliasFile('godot-custom-life'))).rejects.toMatchObject({code:'ENOENT'});
     await expect(fs.access(executable)).resolves.toBeUndefined();
     await expect(fs.access(original.editor_path)).resolves.toBeUndefined();
     expect(JSON.parse(await fs.readFile(registryPath, 'utf8'))).toEqual([]);

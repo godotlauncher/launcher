@@ -64,6 +64,9 @@ jobs:
       - name: Run Unit tests
         run: npm run test:unit
 
+      - name: Run integration tests
+        run: npm run test:integration
+
   tag-release:
     needs: checks
     runs-on: ubuntu-latest

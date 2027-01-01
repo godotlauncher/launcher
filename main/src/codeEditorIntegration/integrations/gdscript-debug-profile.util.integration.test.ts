@@ -114,20 +114,21 @@ describe('addGDScriptDebugProfile', () => {
         ).toEqual([profile]);
     });
 
-    it.skipIf(process.platform === 'win32')(
-        'leaves malformed configuration alone in a linked workspace directory',
-        async () => {
-            const linkedWorkspace = path.join(project, 'other-workspace');
-            await mkdir(linkedWorkspace);
-            await rm(path.dirname(launchFile), { recursive: true });
-            await symlink(linkedWorkspace, path.dirname(launchFile), 'dir');
-            const raw = '{ "configurations": [';
-            await writeFile(launchFile, raw);
+    it('leaves malformed configuration alone in a linked workspace directory', async () => {
+        const linkedWorkspace = path.join(project, 'other-workspace');
+        await mkdir(linkedWorkspace);
+        await rm(path.dirname(launchFile), { recursive: true });
+        await symlink(
+            linkedWorkspace,
+            path.dirname(launchFile),
+            process.platform === 'win32' ? 'junction' : 'dir',
+        );
+        const raw = '{ "configurations": [';
+        await writeFile(launchFile, raw);
 
-            await expect(addGDScriptDebugProfile(project)).rejects.toThrow(
-                'Invalid code editor workspace directory',
-            );
-            await expect(readFile(launchFile, 'utf8')).resolves.toBe(raw);
-        },
-    );
+        await expect(addGDScriptDebugProfile(project)).rejects.toThrow(
+            'Invalid code editor workspace directory',
+        );
+        await expect(readFile(launchFile, 'utf8')).resolves.toBe(raw);
+    });
 });

@@ -5,6 +5,10 @@ import {
     type ExistingRepositoryConsequences,
 } from './create-project-existing-repository-dialog.component';
 
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({ t: (key: string) => key }),
+}));
+
 const t = (key: string, values?: Record<string, string>) =>
     values?.root ? `${key}:${values.root}` : key;
 

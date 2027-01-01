@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, type ElectronApplication, type Locator, type Page, expect, test } from './support/electron.fixture';
+import { closeFixture, _electron, type ElectronApplication, type Locator, type Page, expect, test } from './support/electron.fixture';
 import { createFixtureHome, prepareAppWithStubbedData, setAppLanguage } from './support/e2e-fixture-runtime';
 import { getMainWindow } from './splashscreen/getMainWindow';
 
@@ -64,7 +64,7 @@ async function moveRow(row: Locator, direction: 'ArrowUp' | 'ArrowDown') {
 }
 
 test.beforeAll(async () => { home = await createFixtureHome(); await launch(); });
-test.afterAll(async () => { await app?.close(); if (home) await fs.rm(home, { recursive: true, force: true }); });
+test.afterAll(async () => { await closeFixture(app, home); });
 test.beforeEach(async () => {
     await restorePreferences();
     await page.getByTestId('inputProjectSearch').fill('');

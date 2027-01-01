@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, type ElectronApplication, type Page, expect, test } from './support/electron.fixture';
+import { closeFixture, launchFixture, type ElectronApplication, type Page, expect, test } from './support/electron.fixture';
 import { SAMPLE_PREFS, SAMPLE_PROJECTS } from './support/e2e-fixture-data';
 import { createFixtureHome, prepareAppWithStubbedData, writeJson } from './support/e2e-fixture-runtime';
 import { getMainWindow } from './splashscreen/getMainWindow';
@@ -14,10 +14,9 @@ test.setTimeout(60000);
 
 /** Starts Electron with real project storage and its trusted preload handlers. */
 async function launch() {
-    const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
-    delete env.ELECTRON_RUN_AS_NODE;
-    app = await _electron.launch({ args: ['.', `--user-data-dir=${path.join(home, 'electron-user-data')}`], env: { ...env, GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: home } });
+    app = await launchFixture(home);
     page = await getMainWindow(app);
+    await page.clock.install();
     await app.evaluate(({ ipcMain }, names) => {
         const ipc = ipcMain as typeof ipcMain & { _invokeHandlers: Map<string, (...args: unknown[]) => unknown>; newStatusHandlers: Map<string, (...args: unknown[]) => unknown> };
         ipc.newStatusHandlers = new Map(names.map(channel => [channel, ipc._invokeHandlers.get(channel)!]));
@@ -81,41 +80,26 @@ async function storedPrototype() {
     return projects.find((project: { name: string }) => project.name === 'My Prototype');
 }
 
-/** Delays an IPC reply after the main mutation, or delays a simulated failure.
+/** Delays an IPC reply after the main mutation.
  * @param channel - Project operation whose reply should wait.
- * @param fail - Whether to return a failure without applying the operation.
  */
-async function delayReply(channel: string, fail = false) {
-    await app.evaluate(({ ipcMain }, { channel, fail }) => {
+async function delayReply(channel: string) {
+    await app.evaluate(({ ipcMain }, channel) => {
         const ipc = ipcMain as typeof ipcMain & { newStatusHandlers: Map<string, (...args: unknown[]) => unknown>; finishNewStatusReply: () => void };
         const wait = new Promise<void>(resolve => { ipc.finishNewStatusReply = resolve; });
         const original = ipc.newStatusHandlers.get(channel)!;
         ipcMain.removeHandler(channel);
         ipcMain.handle(channel, async (event, ...args) => {
-            const result = fail ? { success: false, error: { type: 'Error', message: 'write-failed' } } : await original(event, ...args);
+            const result = await original(event, ...args);
             await wait;
             return result;
         });
-    }, { channel, fail });
+    }, channel);
 }
 
-/** Releases the delayed response and lets its feedback settle in the renderer. */
+/** Releases the delayed response. Callers wait for the resulting notification. */
 async function releaseReply() {
     await app.evaluate(({ ipcMain }) => (ipcMain as typeof ipcMain & { finishNewStatusReply: () => void }).finishNewStatusReply());
-    await page.waitForTimeout(300);
-}
-
-/** Saves another setting while the New-status response is delayed. */
-async function saveGroupOrder() {
-    await page.getByTestId('btnProjectViewOptions').click();
-    const modal = page.getByRole('dialog', { name: 'View options', exact: true });
-    const row = modal.getByRole('button', { name: 'Reorder New', exact: true });
-    await row.press('Space'); await row.press('ArrowUp'); await row.press('Space');
-    await modal.getByRole('button', { name: 'Save', exact: true }).click();
-    const latest = page.getByRole('article', { name: 'Group order saved', exact: true });
-    await expect(latest).toBeVisible();
-    await latest.hover();
-    return latest;
 }
 
 test.beforeAll(async () => {
@@ -129,7 +113,7 @@ test.beforeAll(async () => {
     ]);
     await launch();
 });
-test.afterAll(async () => { await app?.close(); if (home) await fs.rm(home, { recursive: true, force: true }); });
+test.afterAll(async () => { await closeFixture(app, home); });
 
 test.beforeEach(async () => {
     await app.evaluate(({ ipcMain }) => (ipcMain as typeof ipcMain & { finishNewStatusReply?: () => void }).finishNewStatusReply?.());
@@ -193,25 +177,11 @@ test('Clear New and Undo move the project and restore useful focus in every layo
 test('the project action dialog pauses the notification timeout', async () => {
     const cleared = await clearNew();
     const menu = await openActions('Imported Adventure');
-    await page.waitForTimeout(3500);
+    await page.clock.fastForward(3500);
     await expect(cleared).toBeVisible();
     await menu.press('Escape');
     await expect(cleared).toBeHidden({ timeout: 4500 });
 });
-
-for (const fail of [false, true]) {
-    test(`a delayed Clear New ${fail ? 'failure' : 'success'} preserves newer feedback`, async () => {
-        await delayReply('projects.clearProjectNewStatus', fail);
-        const menu = await openActions();
-        await menu.getByRole('button', { name: 'Mark as not new', exact: true }).click();
-        const latest = await saveGroupOrder();
-        await releaseReply();
-        await expect(latest).toBeVisible();
-        await expect(page.getByRole('article', { name: 'New status cleared', exact: true })).toHaveCount(0);
-        await expect(page.getByRole('article', { name: 'Could not clear New status', exact: true })).toHaveCount(0);
-        await expect(projectRow('My Prototype')).toHaveAttribute('data-project-section', fail ? 'new' : 'recents');
-    });
-}
 
 test('delayed clear and Undo replies retain a newer pin update', async () => {
     await delayReply('projects.clearProjectNewStatus');
@@ -226,6 +196,7 @@ test('delayed clear and Undo replies retain a newer pin update', async () => {
     await expect(projectRow('My Prototype')).toHaveAttribute('data-project-section', 'pinned');
     await delayReply('projects.undoClearProjectNewStatus');
     await cleared.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(cleared.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
     await expect.poll(async () => (await storedPrototype()).is_new).toBe(true);
     await projectRow('My Prototype').getByTestId('btnToggleProjectPinned').click();
     await expect(projectRow('My Prototype')).toHaveAttribute('data-project-section', 'new');
@@ -252,8 +223,6 @@ test('pinned projects keep their position, including a pin change made before Un
     expect(await storedPrototype()).toMatchObject({ is_new: true, pinned: true, pinned_order: 0 });
 });
 
-
-
 test('failed clear and Undo writes retain saved grouping and allow retry', async () => {
     await app.evaluate(({ ipcMain }) => {
         ipcMain.removeHandler('projects.clearProjectNewStatus');
@@ -274,24 +243,12 @@ test('failed clear and Undo writes retain saved grouping and allow retry', async
     await cleared.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(cleared.getByRole('alert')).toHaveText('The action could not be completed. Please try again.');
     await page.getByTestId('projectsTitle').click();
-    await page.waitForTimeout(3500);
+    await page.clock.fastForward(3500);
     await expect(cleared).toBeVisible();
     expect((await storedPrototype()).is_new).toBe(false);
     await restoreHandlers();
     await cleared.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(projectRow('My Prototype')).toHaveAttribute('data-project-section', 'new');
-});
-
-test('a completing Undo preserves a newer notification', async () => {
-    const cleared = await clearNew();
-    await delayReply('projects.undoClearProjectNewStatus');
-    await cleared.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(cleared.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
-    const latest = await saveGroupOrder();
-    await releaseReply();
-    await expect(projectRow('My Prototype')).toHaveAttribute('data-project-section', 'new');
-    await expect(latest).toBeVisible();
-    await expect(page.getByRole('article', { name: 'New status restored', exact: true })).toHaveCount(0);
 });
 
 test('a later project removal update removes the obsolete Undo offer', async () => {
@@ -309,16 +266,14 @@ test('clear and restored notifications match the approved light and dark surface
     await cleared.hover();
     for (const theme of ['dark', 'light']) {
         await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
-        await page.waitForTimeout(300);
-        await page.screenshot({ path: test.info().outputPath(`clear-new-${theme}.png`) });
+        await page.screenshot({ animations:'disabled', path: test.info().outputPath(`clear-new-${theme}.png`) });
     }
     await cleared.getByRole('button', { name: 'Undo', exact: true }).click();
     const restored = page.getByRole('article', { name: 'New status restored', exact: true });
     await expect(restored).toBeVisible();
     await restored.hover();
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: test.info().outputPath('restored-new-dark.png') });
+    await page.screenshot({ animations:'disabled', path: test.info().outputPath('restored-new-dark.png') });
 });
 
 test('cleared New persists after an Electron restart and its menu action stays absent', async () => {

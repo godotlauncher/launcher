@@ -13,7 +13,7 @@ const fs = vi.hoisted(() => ({
 const execution = vi.hoisted(() => ({ execFile: vi.fn() }));
 vi.mock('node:fs/promises', () => fs);
 vi.mock('node:child_process', () => execution);
-const home = path.resolve('fixture-home');
+const home = '/fixture-home';
 
 describe('per-user command PATH registration', () => {
     beforeEach(() => {
@@ -39,6 +39,28 @@ describe('per-user command PATH registration', () => {
             },
         );
     });
+
+    it.each(['win32', 'darwin', 'linux'] as const)(
+        'isolates single and bulk fixture lookups on %s',
+        async (platform) => {
+            const adapter = new CommandLinePathAdapter({
+                home,
+                platform,
+                env: {},
+                fixture: true,
+                shell: '/bin/bash',
+            });
+            expect(await adapter.findConflict('godot')).toBeNull();
+            expect(await adapter.findConflicts(['godot', 'studio'])).toEqual(
+                new Map([
+                    ['godot', null],
+                    ['studio', null],
+                ]),
+            );
+            expect(await adapter.register()).toMatchObject({ conflict: null });
+            expect(execution.execFile).not.toHaveBeenCalled();
+        },
+    );
 
     it('preserves Zsh content and uses ZDOTDIR without duplicating its block', async () => {
         const dotdir = path.join(home, 'zsh');
@@ -82,6 +104,23 @@ describe('per-user command PATH registration', () => {
         expect(fs.appendFile.mock.calls.map((call) => call[0])).toEqual([
             path.join(home, '.bashrc'),
             path.join(home, '.profile'),
+        ]);
+    });
+
+    it('reports a Bash function ahead of the installed command', async () => {
+        execution.execFile.mockImplementation(
+            (_file, _args, _options, callback) => callback(null, 'godot\n', ''),
+        );
+        const adapter = new CommandLinePathAdapter({
+            platform: 'linux',
+            home,
+            env: {},
+            shell: '/bin/bash',
+        });
+        expect(await adapter.findConflict('godot')).toBe('godot');
+        expect(execution.execFile.mock.calls[0][1]).toEqual([
+            '-ic',
+            'command -v godot',
         ]);
     });
 

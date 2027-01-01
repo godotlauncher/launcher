@@ -1,6 +1,5 @@
-import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
+import { closeFixture, _electron, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
 import { SAMPLE_PROJECTS } from './support/e2e-fixture-data';
 import { createFixtureHome, prepareAppWithStubbedData, setAppLanguage, stubCreateProjectPublicationTargets, stubCreateProjectRepositoryNameAvailability, stubGlobalGitIdentity } from './support/e2e-fixture-runtime';
 import { getMainWindow } from './splashscreen/getMainWindow';
@@ -19,8 +18,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-    await application?.close();
-    await fs.rm(home, { recursive: true, force: true });
+    await closeFixture(application, home);
 });
 
 test('uses two steps, retains choices on Back and submits only from More options', async () => {

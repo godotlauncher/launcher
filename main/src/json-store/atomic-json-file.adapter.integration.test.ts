@@ -61,8 +61,8 @@ describe('AtomicJsonFileAdapter', () => {
         await expect(fs.readdir(directory)).resolves.toEqual(['settings.json']);
     });
 
-    it.skipIf(process.platform === 'win32')(
-        'leaves a concurrent workspace save intact even when its permissions match',
+    it.runIf(process.platform !== 'win32')(
+        'protects a concurrent save with matching native POSIX permissions',
         async () => {
             const directory = await createTemporaryDirectory();
             const filePath = path.join(directory, 'settings.json');
@@ -159,6 +159,7 @@ describe('AtomicJsonFileAdapter', () => {
     });
 });
 
+/** Creates a disposable directory for an atomic replacement. */
 async function createTemporaryDirectory(): Promise<string> {
     const directory = await fs.mkdtemp(
         path.join(os.tmpdir(), 'launcher-json-store-'),

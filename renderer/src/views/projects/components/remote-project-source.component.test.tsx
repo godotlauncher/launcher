@@ -6,6 +6,10 @@ import {
     RemoteProjectRepositorySource,
 } from './remote-project-source.component';
 
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({ t: (key: string) => key }),
+}));
+
 const translate = (key: string) => key;
 
 const defaultProps = {

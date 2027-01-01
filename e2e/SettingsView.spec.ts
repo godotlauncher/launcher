@@ -1,26 +1,20 @@
-import { _electron, expect, test } from './support/electron.fixture';
+import { closeFixture, launchFixture, expect, test } from './support/electron.fixture';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { ToolIntegrationSummary, UserPreferences } from '@shared/contracts';
+import type { AppIntegrationSummary, ToolIntegrationSummary, UserPreferences } from '@shared/contracts';
 import {
     createFixtureHome,
     setAppLanguage,
 } from './support/e2e-fixture-runtime';
 import { getMainWindow } from './splashscreen/getMainWindow';
 
-let electronApp: Awaited<ReturnType<typeof _electron.launch>>;
+let electronApp: Awaited<ReturnType<typeof launchFixture>>;
 let mainPage: Awaited<ReturnType<typeof electronApp.firstWindow>>;
 let fixtureHome: string;
 
 test.beforeEach(async () => {
     fixtureHome = await createFixtureHome();
-    electronApp = await _electron.launch({
-        args: [
-            '.',
-            `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`,
-        ],
-        env: createIsolatedLaunchEnvironment(fixtureHome),
-    });
+    electronApp = await launchFixture(fixtureHome);
     mainPage = await getMainWindow(electronApp);
     await setAppLanguage(mainPage, 'English', false);
     const settingsView = await mainPage.getByTestId('settingsTitle');
@@ -29,8 +23,7 @@ test.beforeEach(async () => {
 });
 
 test.afterEach(async () => {
-    await electronApp?.close();
-    await fs.rm(fixtureHome, { recursive: true, force: true });
+    await closeFixture(electronApp, fixtureHome);
 });
 
 test('isolates persisted preferences and Electron user data', async () => {
@@ -220,7 +213,29 @@ test('uses search keywords from the selected language', async () => {
     ).toBeFocused();
 });
 
+/** Controls the connection state without relying on the desktop keyring.
+ * @param state - GitHub status reported to the settings page.
+ */
+async function setGitHubState(state: AppIntegrationSummary['state']) {
+    const integration: AppIntegrationSummary = {
+        id: 'github',
+        displayName: 'GitHub',
+        state,
+        connectionStage: null,
+        connections: [],
+        connectionOptions: [],
+    };
+    await electronApp.evaluate(({ ipcMain }, summary) => {
+        ipcMain.removeHandler('appIntegrations.listIntegrations');
+        ipcMain.handle('appIntegrations.listIntegrations', () => ({
+            success: true,
+            data: [summary],
+        }));
+    }, integration);
+}
+
 test('Can open Extensions and return to Connections through Settings', async () => {
+    await setGitHubState('not-connected');
     const extensionsShortcut = mainPage.getByTestId('btnExtensions');
     await extensionsShortcut.click();
     await expect(mainPage).toHaveURL(/\/extensions$/);
@@ -250,11 +265,12 @@ test('Can open Extensions and return to Connections through Settings', async () 
     );
     const githubCard = mainPage.getByTestId('app-integration-github');
     await expect(githubCard).toBeVisible();
-    await expect(
-        mainPage.getByRole('button', {
-            name: /Connect GitHub|Add connection/,
-        }),
-    ).toBeEnabled();
+    const connect = mainPage.getByRole('button', { name: /Connect GitHub|Add connection/ });
+    await expect(connect).toBeEnabled();
+    await setGitHubState('secure-storage-unavailable');
+    await mainPage.reload();
+    await expect(githubCard).toBeVisible();
+    await expect(connect).toBeDisabled();
 });
 
 const locationConfigurations = [
@@ -450,35 +466,4 @@ async function releaseSettingsLocationDialog(): Promise<void> {
         }
         release();
     });
-}
-
-/**
- * Creates an isolated environment for one Electron E2E app.
- *
- * @param homeDir - Fixture home used for launcher state.
- * @returns Environment variables for the isolated app.
- */
-function createIsolatedLaunchEnvironment(
-    homeDir: string,
-): Record<string, string> {
-    const launchEnvironment: Record<string, string> = {
-        ...Object.fromEntries(
-            Object.entries(process.env).filter(
-                (entry): entry is [string, string] =>
-                    typeof entry[1] === 'string',
-            ),
-        ),
-        APPDATA: path.join(homeDir, 'AppData', 'Roaming'),
-        HOME: homeDir,
-        LOCALAPPDATA: path.join(homeDir, 'AppData', 'Local'),
-        USERPROFILE: homeDir,
-        XDG_CACHE_HOME: path.join(homeDir, '.cache'),
-        XDG_CONFIG_HOME: path.join(homeDir, '.config'),
-        XDG_DATA_HOME: path.join(homeDir, '.local', 'share'),
-        XDG_STATE_HOME: path.join(homeDir, '.local', 'state'),
-        GODOT_LAUNCHER_E2E_FIXTURES: '1',
-        GODOT_LAUNCHER_E2E_HOME_DIR: homeDir,
-    };
-    delete launchEnvironment.ELECTRON_RUN_AS_NODE;
-    return launchEnvironment;
 }

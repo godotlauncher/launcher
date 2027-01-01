@@ -3,6 +3,7 @@ vi.mock(
     () => ({ TerminalService: class {} }),
 );
 
+import * as path from 'node:path';
 import type { InstalledRelease, ProjectDetails } from '@shared/contracts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -2185,7 +2186,7 @@ describe('ProjectsService', () => {
             );
 
             expect(mocks.setProjectEditorRelease).toHaveBeenCalledWith(
-                '/install/.editor_config/Game',
+                path.resolve('/install', '.editor_config', 'Game'),
                 installedRelease,
                 previousRelease,
                 undefined,

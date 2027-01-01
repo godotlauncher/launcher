@@ -80,6 +80,8 @@ globalThis.fetch = async (input, init) => {
 // Chromium requests use a different transport from Node fetch. Prevent GitHub
 // navigation and downloads there as well, including redirect destinations.
 const { app, session } = require('electron');
+// Onboarding must never change the desktop login configuration.
+app.setLoginItemSettings = () => {};
 const guardedSessions = new WeakSet();
 
 /** Installs the guard in every Chromium session, including the updater's.
