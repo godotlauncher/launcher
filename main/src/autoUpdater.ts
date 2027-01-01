@@ -388,7 +388,7 @@ export async function checkForUpdates(
     }
 }
 
-/** Resolve version and platform eligibility for a completed check.
+/** Offer a newer version only when the updater accepts the system and rollout.
  * @param result Updater check result.
  * @param options Skip preferences and manual-check overrides.
  * @param startedGeneration Lifecycle that started the check.
@@ -401,7 +401,7 @@ async function reportCheckResult(
     const newVersion = result?.updateInfo.version;
     const currentVersion = autoUpdater.currentVersion.version;
     const hasNewVersion =
-        result !== null &&
+        result?.isUpdateAvailable === true &&
         newVersion !== undefined &&
         isNewerVersion(newVersion, currentVersion);
     // Read the final skip policy after platform detection so a joining manual

@@ -176,9 +176,7 @@ describe('autoUpdater', () => {
 
     it('does not report an older version as an available update', async () => {
         mocks.autoUpdater.currentVersion = { version: '1.9.0-rc.1' };
-        mocks.checkForUpdates.mockResolvedValue({
-            updateInfo: { version: '1.9.0-beta.5' },
-        });
+        mocks.checkForUpdates.mockResolvedValue(eligibleUpdate('1.9.0-beta.5'));
 
         const browserWindow = { webContents: {} } as BrowserWindow;
         await setupAutoUpdate(browserWindow, false);
@@ -192,9 +190,7 @@ describe('autoUpdater', () => {
 
     it('reports a newer version as an available update', async () => {
         mocks.autoUpdater.currentVersion = { version: '1.9.0-rc.1' };
-        mocks.checkForUpdates.mockResolvedValue({
-            updateInfo: { version: '1.9.0-rc.2' },
-        });
+        mocks.checkForUpdates.mockResolvedValue(eligibleUpdate('1.9.0-rc.2'));
 
         const browserWindow = { webContents: {} } as BrowserWindow;
         await setupAutoUpdate(browserWindow, false);
@@ -206,11 +202,36 @@ describe('autoUpdater', () => {
         expect(payload.version).toBe('1.9.0-rc.2');
     });
 
+    it.each([
+        ['background', {}],
+        ['manual', { skippedVersion: '1.9.1', ignoreSkippedVersion: true }],
+    ] as const)(
+        'does not offer or download a newer release rejected during a %s check',
+        async (_, options) => {
+            setPlatform('darwin');
+            mocks.checkForUpdates.mockResolvedValue({
+                isUpdateAvailable: false,
+                updateInfo: {
+                    version: '1.9.1',
+                    minimumSystemVersion: '22.0.0',
+                },
+            });
+
+            const status = await checkForUpdates(options);
+            expect(status).toMatchObject({
+                type: 'none',
+                available: false,
+                downloaded: false,
+            });
+            expect(lastStatus()).toEqual(status);
+            await downloadAppUpdate();
+            expect(mocks.downloadUpdate).not.toHaveBeenCalled();
+        },
+    );
+
     it('suppresses a skipped version during background checks', async () => {
         mocks.autoUpdater.currentVersion = { version: '1.9.0' };
-        mocks.checkForUpdates.mockResolvedValue({
-            updateInfo: { version: '1.9.1' },
-        });
+        mocks.checkForUpdates.mockResolvedValue(eligibleUpdate());
 
         const browserWindow = { webContents: {} } as BrowserWindow;
         await setupAutoUpdate(browserWindow, false);
@@ -224,9 +245,7 @@ describe('autoUpdater', () => {
 
     it('allows manual check override for a skipped version', async () => {
         mocks.autoUpdater.currentVersion = { version: '1.9.0' };
-        mocks.checkForUpdates.mockResolvedValue({
-            updateInfo: { version: '1.9.1' },
-        });
+        mocks.checkForUpdates.mockResolvedValue(eligibleUpdate());
 
         const browserWindow = { webContents: {} } as BrowserWindow;
         await setupAutoUpdate(browserWindow, false);
@@ -245,9 +264,7 @@ describe('autoUpdater', () => {
         setPlatform('linux');
         mocks.existsSync.mockReturnValue(true);
         mocks.autoUpdater.currentVersion = { version: '1.9.0' };
-        mocks.checkForUpdates.mockResolvedValue({
-            updateInfo: { version: '1.9.1' },
-        });
+        mocks.checkForUpdates.mockResolvedValue(eligibleUpdate());
 
         const browserWindow = { webContents: {} } as BrowserWindow;
         await setupAutoUpdate(browserWindow, false);
@@ -320,12 +337,17 @@ describe('autoUpdater', () => {
     });
 });
 
+/** Build a check result accepted by the updater.
+ * @param version Version reported by the provider.
+ */
+function eligibleUpdate(version = '1.9.1') {
+    return { isUpdateAvailable: true, updateInfo: { version } };
+}
+
 /** Select a downloadable update through the check boundary. */
 async function selectUpdate() {
     await setupAutoUpdate({ webContents: {} } as BrowserWindow, false);
-    mocks.checkForUpdates.mockResolvedValue({
-        updateInfo: { version: '1.9.1' },
-    });
+    mocks.checkForUpdates.mockResolvedValue(eligibleUpdate());
     await checkForUpdates();
 }
 /** Emit an updater event through its registered handler.
@@ -404,7 +426,7 @@ describe('update operation ordering', () => {
     it('does not overwrite a check error event with a successful result', async () => {
         mocks.checkForUpdates.mockImplementationOnce(async () => {
             emit('error', new Error('offline'));
-            return { updateInfo: { version: '1.9.1' } };
+            return eligibleUpdate();
         });
         expect(await checkForUpdates()).toMatchObject({
             type: 'error',
@@ -558,9 +580,7 @@ describe('update operation ordering', () => {
         expect(lastStatus().type).toBe('ready');
     });
     it('does not download manually managed or skipped releases', async () => {
-        mocks.checkForUpdates.mockResolvedValue({
-            updateInfo: { version: '1.9.1' },
-        });
+        mocks.checkForUpdates.mockResolvedValue(eligibleUpdate());
         await checkForUpdates({ skippedVersion: '1.9.1' });
         await downloadAppUpdate();
         expect(mocks.downloadUpdate).not.toHaveBeenCalled();
@@ -633,13 +653,13 @@ describe('update operation ordering', () => {
         expect(vi.getTimerCount()).toBe(0);
     });
     it('does not publish a late check after setup replaces the lifecycle', async () => {
-        const pending = deferred<{ updateInfo: { version: string } }>();
+        const pending = deferred<ReturnType<typeof eligibleUpdate>>();
         mocks.checkForUpdates.mockReturnValueOnce(pending.promise);
         const check = checkForUpdates();
         await Promise.resolve();
         await setupAutoUpdate({ webContents: {} } as BrowserWindow, false);
         mocks.ipcWebContentsSend.mockClear();
-        pending.resolve({ updateInfo: { version: '1.9.1' } });
+        pending.resolve(eligibleUpdate());
         expect(await check).toMatchObject({ type: 'none' });
         expect(mocks.ipcWebContentsSend).not.toHaveBeenCalled();
     });
@@ -660,9 +680,7 @@ describe('update operation ordering', () => {
         setPlatform('linux');
         const pending = deferred<string | null>();
         mocks.findExecutable.mockReturnValueOnce(pending.promise);
-        mocks.checkForUpdates.mockResolvedValueOnce({
-            updateInfo: { version: '1.9.1' },
-        });
+        mocks.checkForUpdates.mockResolvedValueOnce(eligibleUpdate());
         const check = checkForUpdates();
         await Promise.resolve();
         await Promise.resolve();
@@ -687,11 +705,11 @@ describe('update operation ordering', () => {
         expect(mocks.autoUpdater.autoInstallOnAppQuit).toBe(false);
     });
     it('promotes a pending background check when a manual override joins it', async () => {
-        const pending = deferred<{ updateInfo: { version: string } }>();
+        const pending = deferred<ReturnType<typeof eligibleUpdate>>();
         mocks.checkForUpdates.mockReturnValueOnce(pending.promise);
         const background = checkForUpdates({ skippedVersion: '1.9.1' });
         const manual = checkForUpdates({ ignoreSkippedVersion: true });
-        pending.resolve({ updateInfo: { version: '1.9.1' } });
+        pending.resolve(eligibleUpdate());
         expect(await background).toMatchObject({
             type: 'available',
             version: '1.9.1',
@@ -706,9 +724,7 @@ describe('update operation ordering', () => {
         setPlatform('linux');
         const platform = deferred<string | null>();
         mocks.findExecutable.mockReturnValueOnce(platform.promise);
-        mocks.checkForUpdates.mockResolvedValueOnce({
-            updateInfo: { version: '1.9.1' },
-        });
+        mocks.checkForUpdates.mockResolvedValueOnce(eligibleUpdate());
         const background = checkForUpdates({ skippedVersion: '1.9.1' });
         await Promise.resolve();
         await Promise.resolve();
