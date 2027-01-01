@@ -1,6 +1,7 @@
+import { captureClipboard, missingFile } from './support/fixture-io';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { ProjectDetails, RunProjectResult } from '@shared/contracts';
+import type { AppEventMap, ProjectDetails, RunProjectResult } from '@shared/contracts';
 import { getMainWindow } from './splashscreen/getMainWindow';
 import { SAMPLE_PROJECTS } from './support/e2e-fixture-data';
 import { applyTheme, createFixtureHome, prepareAppWithStubbedData, setAppLanguage } from './support/e2e-fixture-runtime';
@@ -11,6 +12,7 @@ let applicationOpen = false;
 let page: Page;
 let home: string;
 let project: ProjectDetails;
+const windows = process.platform === 'win32';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -18,9 +20,11 @@ test.beforeAll(async () => {
     home = await createFixtureHome();
     const projectPath = path.join(home, "artist's demo with spaces $HOME;");
     await fs.mkdir(projectPath);
-    let executable = process.execPath;
+    let executable = path.join(home, 'fixture-godot.exe');
     let launchPath = executable;
-    if (process.platform !== 'win32') {
+    if (windows) {
+        await fs.writeFile(executable, 'Fixture for project readiness checks');
+    } else {
         launchPath = process.platform === 'darwin' ? path.join(home, 'Custom Godot.app') : path.join(home, 'fixture-godot');
         executable = process.platform === 'darwin' ? path.join(launchPath, 'Contents', 'MacOS', 'Custom Godot') : launchPath;
         await fs.mkdir(path.dirname(executable), { recursive: true });
@@ -58,14 +62,13 @@ async function launchFixtureApp() {
 }
 
 test.afterAll(async () => {
-    if (applicationOpen) await closeFixtureApp();
-    if (home) await fs.rm(home, { recursive: true, force: true });
+    try { if (applicationOpen) await closeFixtureApp(); } finally { if (home) await fs.rm(home, { recursive: true, force: true }); }
 });
 
 /** Closes Electron while allowing the detached fixture runtime to continue. */
 async function closeFixtureApp() {
-    await application.close();
     applicationOpen = false;
+    await application.close();
 }
 
 /** Opens the existing menu for the sole fixture project. */
@@ -99,24 +102,64 @@ test('keeps Run in the menu with a visible disabled reason in every view', async
 });
 
 test('dispatches the assigned native executable without editor arguments or history writes', async () => {
-    test.skip(process.platform === 'win32', 'The native fixture is a POSIX executable; Windows dispatch is covered by unit tests.');
+    test.skip(windows, 'The fixture executable requires a POSIX shell.');
     const before = await fs.readFile(path.join(home, '.gd-launcher', 'projects.json'), 'utf8');
     const menu = await openMenu();
     await menu.getByRole('button', { name: 'Run project', exact: true }).click();
     await expect(menu).not.toBeVisible();
-    await expect.poll(() => fs.readFile(path.join(project.path, 'launched-arguments.txt'), 'utf8').catch(() => '')).toBe(`--path\n${project.path}\n`);
+    await expect.poll(() => fs.readFile(path.join(project.path, 'launched-arguments.txt'), 'utf8').catch(missingFile)).toBe(`--path\n${project.path}\n`);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(await fs.readFile(path.join(home, '.gd-launcher', 'projects.json'), 'utf8')).toBe(before);
 });
 
-test('shows failures after startup even when another view is open', async () => {
-    test.skip(process.platform === 'win32', 'The delayed native fixture is a POSIX executable.');
-    const executable = project.release.editor_path;
-    const original = await fs.readFile(executable, 'utf8');
+/** Limits the lifetime of a detached shell if its test is interrupted.
+ * @param marker - File released by the test in the project directory.
+ */
+function waitForShellMarker(marker: 'view-open' | 'show-warning' | 'stop-runtime.txt' | 'launcher-closed.txt') {
+    return `attempt=0
+while [ ! -f ${marker} ]; do
+    [ "$attempt" -lt 200 ] || exit 1
+    /bin/sleep 0.1
+    attempt=$((attempt + 1))
+done`;
+}
+
+/** Starts a run through the UI, using the POSIX executable where available.
+ * @param script - Runtime behaviour for the native shell fixture.
+ */
+async function startFixtureRun(script: string) {
+    if (windows) await stubRunResult({ launched: true });
+    else await fs.writeFile(project.release.editor_path, `#!/bin/sh\n${script}\n`, { mode: 0o700 });
+    const menu = await openMenu();
+    const run = menu.getByRole('button', { name: 'Run project', exact: true });
+    await expect(run).toBeEnabled();
+    await run.click();
+    if (windows) {
+        await expect.poll(() => application.evaluate(() =>
+            (globalThis as typeof globalThis & { runRequestPath?: string }).runRequestPath,
+        )).toBe(project.path);
+    }
+}
+
+/** Delivers a runtime event through the Windows fixture's Electron preload.
+ * @param channel - Runtime notification sent to the renderer.
+ * @param payload - Project and diagnostic details.
+ */
+async function sendRunEvent<Key extends 'project-run-failed' | 'project-run-diagnostic'>(channel: Key, payload: AppEventMap[Key]) {
+    const main = await application.browserWindow(page);
     try {
-        await fs.writeFile(executable, '#!/bin/sh\nsleep 2\nexit 7\n', { mode: 0o700 });
-        await (await openMenu()).getByRole('button', { name: 'Run project', exact: true }).click();
+        await main.evaluate((window, event) => window.webContents.send(event.channel, event.payload), { channel, payload });
+    } finally {
+        await main.dispose();
+    }
+}
+
+test('shows failures after startup even when another view is open', async () => {
+    try {
+        await startFixtureRun(`${waitForShellMarker('view-open')}\nexit 7`);
         await page.getByTestId('btnInstalls').click();
+        if (windows) await sendRunEvent('project-run-failed', { project, reason: 'launch_failed' });
+        else await fs.writeFile(path.join(project.path, 'view-open'), '');
         const failure = page.getByRole('dialog', { name: 'Project stopped unexpectedly', exact: true });
         await expect(failure.getByText('Godot stopped this project unexpectedly. Open it in Godot to check for errors.')).toBeVisible({ timeout: 10000 });
         await expect(failure.getByRole('button', { name: 'Edit in Godot', exact: true })).toBeEnabled();
@@ -124,33 +167,27 @@ test('shows failures after startup even when another view is open', async () => 
         await expect(page.getByRole('dialog')).toHaveCount(0);
         await page.getByTestId('btnProjects').click();
     } finally {
-        await fs.writeFile(executable, original, { mode: 0o700 });
+        if (!windows) await fs.writeFile(path.join(project.path, 'view-open'), '');
     }
 });
 
 test('shows one diagnostic warning and replaces it when the running project fails', async () => {
-    test.skip(process.platform === 'win32', 'The native fixture is a POSIX executable.');
-    const executable = project.release.editor_path;
-    const original = await fs.readFile(executable, 'utf8');
+    const diagnostic = 'ERROR: Recovered graphics error.';
     const stopFile = path.join(project.path, 'stop-runtime.txt');
     try {
-        await fs.writeFile(executable, `#!/bin/sh
-sleep 1
-printf "ERROR: Recovered graphics error.\\n" >&2
+        await startFixtureRun(`${waitForShellMarker('show-warning')}
+printf "${diagnostic}\\n" >&2
 printf "SCRIPT ERROR: Another diagnostic.\\n" >&2
-attempt=0
-while [ ! -f stop-runtime.txt ] && [ "$attempt" -lt 100 ]; do
-    sleep 0.1
-    attempt=$((attempt + 1))
-done
-exit 7
-`, { mode: 0o700 });
-        await (await openMenu()).getByRole('button', { name: 'Run project', exact: true }).click();
+${waitForShellMarker('stop-runtime.txt')}
+exit 7`);
         await page.getByTestId('btnInstalls').click();
+        if (windows) await sendRunEvent('project-run-diagnostic', { project, diagnostic });
+        else await fs.writeFile(path.join(project.path, 'show-warning'), '');
         const warning = page.getByRole('dialog', { name: 'Godot reported an error', exact: true });
-        await expect(warning.getByText('ERROR: Recovered graphics error.')).toBeVisible();
+        await expect(warning.getByText(diagnostic)).toBeVisible();
         await expect(page.getByRole('dialog')).toHaveCount(1);
-        await fs.writeFile(stopFile, 'stop');
+        if (windows) await sendRunEvent('project-run-failed', { project, reason: 'launch_failed', diagnostic });
+        else await fs.writeFile(stopFile, 'stop');
         const failure = page.getByRole('dialog', { name: 'Project stopped unexpectedly', exact: true });
         await expect(failure).toBeVisible();
         await expect(warning).not.toBeVisible();
@@ -158,16 +195,14 @@ exit 7
         await expect(page.getByRole('dialog')).toHaveCount(0);
         await page.getByTestId('btnProjects').click();
     } finally {
-        await fs.writeFile(stopFile, 'stop');
-        await fs.writeFile(executable, original, { mode: 0o700 });
-        await fs.rm(stopFile, { force: true });
+        if (!windows) {
+            await fs.writeFile(stopFile, 'stop');
+            await fs.writeFile(path.join(project.path, 'show-warning'), '');
+        }
     }
 });
 
-test('shows Godot error output even with exit code zero and offers Edit recovery', async ({}, testInfo) => {
-    test.skip(process.platform === 'win32', 'The error-output fixture is a POSIX executable.');
-    const executable = project.release.editor_path;
-    const original = await fs.readFile(executable, 'utf8');
+test('shows Godot error output without a reported failure and offers Edit recovery', async ({}, testInfo) => {
     await fs.writeFile(path.join(project.path, 'project.godot'), '[application]\nrun/main_scene="uid://b"\n');
     await application.evaluate(({ ipcMain }) => {
         const state = globalThis as typeof globalThis & { runRecoveryEdits?: string[] };
@@ -178,28 +213,23 @@ test('shows Godot error output even with exit code zero and offers Edit recovery
             return { success: true, data: { launched: true } };
         });
     });
-    try {
-        await fs.writeFile(executable, '#!/bin/sh\nprintf "ERROR: Resource imports are missing. Open the project in Godot.\\n" >&2\nexit 0\n', { mode: 0o700 });
-        const menu = await openMenu();
-        await expect(menu.getByRole('button', { name: 'Run project', exact: true })).toBeEnabled();
-        await menu.getByRole('button', { name: 'Run project', exact: true }).click();
-        const failure = page.getByRole('dialog', { name: 'Godot reported an error', exact: true });
-        await expect(failure.getByText('The project may still be running. Godot can recover from some errors automatically. Open the project in Godot to check it.')).toBeVisible();
-        const diagnostic = 'ERROR: Resource imports are missing. Open the project in Godot.';
-        const output = failure.getByText(diagnostic, { exact: true });
-        await expect(output).toBeVisible();
-        await page.screenshot({ path: testInfo.outputPath('godot-error-output.png') });
-        await output.dblclick({ position: { x: 5, y: 5 } });
-        expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('ERROR');
-        await failure.getByRole('button', { name: 'Copy', exact: true }).click();
-        await expect.poll(() => application.evaluate(({ clipboard }) => clipboard.readText())).toBe(diagnostic);
-        await expect(failure.getByRole('button', { name: 'Success', exact: true })).toBeVisible();
-        await failure.getByRole('button', { name: 'Edit in Godot', exact: true }).click();
-        await expect(failure).not.toBeVisible();
-        await expect.poll(() => application.evaluate(() => (globalThis as typeof globalThis & { runRecoveryEdits?: string[] }).runRecoveryEdits)).toEqual([project.path]);
-    } finally {
-        await fs.writeFile(executable, original, { mode: 0o700 });
-    }
+    const diagnostic = 'ERROR: Resource imports are missing. Open the project in Godot.';
+    await startFixtureRun(`printf "${diagnostic}\\n" >&2\nexit 0`);
+    if (windows) await sendRunEvent('project-run-diagnostic', { project, diagnostic });
+    const warning = page.getByRole('dialog', { name: 'Godot reported an error', exact: true });
+    await expect(warning.getByText('The project may still be running. Godot can recover from some errors automatically. Open the project in Godot to check it.')).toBeVisible();
+    const output = warning.getByText(diagnostic, { exact: true });
+    await expect(output).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('godot-error-output.png') });
+    await output.dblclick({ position: { x: 5, y: 5 } });
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('ERROR');
+    const copied = await captureClipboard(page);
+    await warning.getByRole('button', { name: 'Copy', exact: true }).click();
+    await expect.poll(copied).toBe(diagnostic);
+    await expect(warning.getByRole('button', { name: 'Success', exact: true })).toBeVisible();
+    await warning.getByRole('button', { name: 'Edit in Godot', exact: true }).click();
+    await expect(warning).not.toBeVisible();
+    await expect.poll(() => application.evaluate(() => (globalThis as typeof globalThis & { runRecoveryEdits?: string[] }).runRecoveryEdits)).toEqual([project.path]);
     await fs.writeFile(path.join(project.path, 'project.godot'), '[application]\nrun/main_scene="res://main.tscn"\n');
     await stubRunResult({ launched: false, reason: 'launch_failed' });
 
@@ -212,11 +242,12 @@ test('shows Godot error output even with exit code zero and offers Edit recovery
 });
 
 test('disables another start while the first request is pending and refreshes on focus', async () => {
-    await stubRunResult({ launched: true }, 4000);
+    await stubRunResult({ launched: true }, true);
     await (await openMenu()).getByRole('button', { name: 'Run project', exact: true }).click();
     const reopened = await openMenu();
     await expect(reopened.getByRole('button', { name: /^Run project/ })).toBeDisabled();
     await expect(reopened.getByText('Starting project...')).toBeVisible();
+    await application.evaluate(() => (globalThis as typeof globalThis & { releaseRun: () => void }).releaseRun());
     await expect(reopened.getByRole('button', { name: 'Run project', exact: true })).toBeEnabled({ timeout: 10000 });
     await fs.writeFile(path.join(project.path, 'project.godot'), '[application]\n');
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -227,16 +258,18 @@ test('disables another start while the first request is pending and refreshes on
 
 /** Injects a deterministic native run result through the actual preload bridge.
  * @param result - Result to return from the main process.
- * @param delay - Optional startup delay for repeated-click coverage.
+ * @param pending - Hold the request until the disabled state has been checked.
  */
-async function stubRunResult(result: RunProjectResult, delay = 0) {
+async function stubRunResult(result: RunProjectResult, pending = false) {
     await application.evaluate(({ ipcMain }, injected) => {
         ipcMain.removeHandler('projects.runProject');
-        ipcMain.handle('projects.runProject', async () => {
-            if (injected.delay) await new Promise(resolve => setTimeout(resolve, injected.delay));
+        Object.assign(globalThis, { runRequestPath: undefined });
+        ipcMain.handle('projects.runProject', async (_event, projectPath: string) => {
+            Object.assign(globalThis, { runRequestPath: projectPath });
+            if (injected.pending) await new Promise<void>(resolve => { Object.assign(globalThis, {releaseRun:resolve}); });
             return { success: true, data: injected.result };
         });
-    }, { result, delay });
+    }, { result, pending });
 }
 
 test('keeps Run available for uncertain overrides and unprepared C# projects', async () => {
@@ -280,23 +313,18 @@ test('preserves the missing-code-editor warning opened by Edit recovery', async 
 });
 
 test('lets a running project write output and finish after Godot Launcher quits', async () => {
-    test.skip(process.platform === 'win32', 'The native fixture checks POSIX broken-pipe handling.');
+    test.skip(windows, 'Tests POSIX broken-pipe handling after the launcher quits.');
     await closeFixtureApp();
     await fs.writeFile(path.join(project.path, 'project.godot'), '[application]\nrun/main_scene="res://main.tscn"\n');
     await fs.writeFile(project.release.editor_path, `#!/bin/sh
 printf ready > runtime-ready.txt
-attempt=0
-while [ ! -f launcher-closed.txt ] && [ "$attempt" -lt 100 ]; do
-    sleep 0.1
-    attempt=$((attempt + 1))
-done
-[ -f launcher-closed.txt ] || exit 1
+${waitForShellMarker('launcher-closed.txt')}
 printf "Output after launcher exit\\n"
 printf survived > runtime-survived.txt
 `, { mode: 0o700 });
     await launchFixtureApp();
     await (await openMenu()).getByRole('button', { name: 'Run project', exact: true }).click();
-    await expect.poll(() => fs.readFile(path.join(project.path, 'runtime-ready.txt'), 'utf8').catch(() => '')).toBe('ready');
+    await expect.poll(() => fs.readFile(path.join(project.path, 'runtime-ready.txt'), 'utf8').catch(missingFile)).toBe('ready');
     const nativeExit = new Promise<void>((resolve) => {
         application.process().once('exit', () => resolve());
     });
@@ -305,5 +333,5 @@ printf survived > runtime-survived.txt
     await nativeExit;
     await fs.writeFile(path.join(project.path, 'launcher-closed.txt'), 'closed');
     await closing;
-    await expect.poll(() => fs.readFile(path.join(project.path, 'runtime-survived.txt'), 'utf8').catch(() => ''), { timeout: 10000 }).toContain('survived');
+    await expect.poll(() => fs.readFile(path.join(project.path, 'runtime-survived.txt'), 'utf8').catch(missingFile), { timeout: 10000 }).toContain('survived');
 });

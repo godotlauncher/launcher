@@ -9,6 +9,25 @@ import type {
 } from '../../tool-integration.types.js';
 import { GitService } from './git.service.js';
 
+vi.mock('node:fs', () => {
+    /** Only the volume root exists in this simulated project tree.
+     * @param candidate - Absolute path requested by the repository inspector.
+     */
+    function existingRoot(candidate: string) {
+        if (candidate === path.parse(candidate).root) return candidate;
+        throw Object.assign(new Error('Missing'), { code: 'ENOENT' });
+    }
+    return {
+        promises: {
+            stat: async (candidate: string) => {
+                existingRoot(candidate);
+                return { isDirectory: () => true, isFile: () => false };
+            },
+            realpath: async (candidate: string) => existingRoot(candidate),
+        },
+    };
+});
+
 vi.mock('electron-log', () => ({
     default: {
         error: vi.fn(),

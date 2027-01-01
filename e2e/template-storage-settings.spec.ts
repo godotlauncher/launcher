@@ -1,8 +1,10 @@
+import { missingFile } from './support/fixture-io';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
-    _electron,
+    launchFixture,
+    closeFixture,
     type ElectronApplication,
     expect,
     type Page,
@@ -34,23 +36,32 @@ let officialRoot: string;
 let importedRoot: string;
 let build: ImportedTemplateBuild & { directoryName: string };
 let projects: ProjectDetails[];
-let launchEnvironment: Record<string, string>;
+const onboardingPlatform = process.platform === 'win32' || process.platform === 'darwin'
+    ? process.platform
+    : 'linux';
 
 test.setTimeout(90_000);
 
 /** Opens the storage settings through the real Electron preload bridge. */
 async function launch(): Promise<void> {
-    app = await _electron.launch({
-        args: [
-            '.',
-            `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`,
-        ],
-        env: launchEnvironment,
-    });
+    app = await launchFixture(fixtureHome);
     page = await getMainWindow(app);
     await page.getByTestId('btnSettings').click();
     await page.getByTestId('tabExportTemplates').click();
     await expect(page.getByTestId('templateStorage-official')).toBeVisible();
+}
+
+/** Interrupts the fixture's Electron process, which Playwright starts through a shell on Windows. */
+async function interruptStorageMove(): Promise<void> {
+    const { pid, userData } = await app.evaluate(({ app }) => ({
+        pid: process.pid,
+        userData: app.getPath('userData'),
+    }));
+    expect(userData).toBe(path.join(fixtureHome, 'electron-user-data'));
+    const closed = app.waitForEvent('close', { timeout: 15_000 });
+    process.kill(pid, 'SIGKILL');
+    await closed;
+    await app.close();
 }
 
 /** Reads the main-owned move state independently of the settings component. */
@@ -218,29 +229,11 @@ test.beforeEach(async () => {
         path.join(config, 'projects.json'),
         JSON.stringify(projects),
     );
-    const environment: NodeJS.ProcessEnv = {
-        ...process.env,
-        HOME: fixtureHome,
-        USERPROFILE: fixtureHome,
-        APPDATA: path.join(fixtureHome, 'AppData', 'Roaming'),
-        LOCALAPPDATA: path.join(fixtureHome, 'AppData', 'Local'),
-        XDG_CONFIG_HOME: path.join(fixtureHome, '.config'),
-        XDG_DATA_HOME: path.join(fixtureHome, '.local', 'share'),
-        GODOT_LAUNCHER_E2E_FIXTURES: '1',
-        GODOT_LAUNCHER_E2E_HOME_DIR: fixtureHome,
-    };
-    delete environment.ELECTRON_RUN_AS_NODE;
-    launchEnvironment = Object.fromEntries(
-        Object.entries(environment).filter(
-            (entry): entry is [string, string] => entry[1] !== undefined,
-        ),
-    );
     await launch();
 });
 
 test.afterEach(async () => {
-    await app?.close().catch(() => undefined);
-    if (fixtureHome) await fs.rm(fixtureHome, { recursive: true, force: true });
+    await closeFixture(app, fixtureHome);
 });
 
 test('moves both complete stores, preserves project links and survives restart', async () => {
@@ -477,7 +470,7 @@ test('a second move removes the previous physical store without breaking its can
     const second = path.join(fixtureHome, 'second-imported');
     await moveStorage('imported', first);
     await moveStorage('imported', second);
-    expect(await fs.lstat(first).catch(() => null)).toBeNull();
+    expect(await fs.lstat(first).catch(missingFile)).toBeNull();
     expect(await fs.realpath(importedRoot)).toBe(await fs.realpath(second));
     expect(
         await fs.realpath(path.join(activeTemplates(projects[1]), '4.4.stable')),
@@ -536,7 +529,7 @@ for (const linkedParent of [false, true]) {
             page.getByTestId('templateStoragePath-official'),
         ).toHaveValue(officialRoot);
         expect((await fs.lstat(officialRoot)).isDirectory()).toBe(true);
-        expect(await fs.stat(destination).catch(() => null)).toBeNull();
+        expect(await fs.stat(destination).catch(missingFile)).toBeNull();
         expect(
             await fs.readFile(
                 path.join(officialRoot, 'user-notes.txt'),
@@ -563,7 +556,7 @@ for (const linkedParent of [false, true]) {
 }
 
 test('chooses imported template storage during first-run setup', async () => {
-    await prepareOnboardingFixture(page, app, 'linux', 'setup');
+    await prepareOnboardingFixture(page, app, onboardingPlatform, 'setup');
     await expect(page.getByTestId('onboarding-step-heading')).toBeVisible();
     const field = page.getByTestId('onboarding-imported-templates-location');
     await expect(field).toBeVisible();
@@ -589,7 +582,7 @@ test('chooses imported template storage during first-run setup', async () => {
 });
 
 test('retries a first-run move that rolled back cleanly', async () => {
-    await prepareOnboardingFixture(page, app, 'linux', 'setup');
+    await prepareOnboardingFixture(page, app, onboardingPlatform, 'setup');
     const destination = path.join(fixtureHome, 'retry-first-run-imported');
     await page.getByTestId('onboarding-imported-templates-location').fill(destination);
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
@@ -619,7 +612,7 @@ test('retries a first-run move that rolled back cleanly', async () => {
 });
 
 test('recovers an interrupted first-run move before retrying setup', async () => {
-    await prepareOnboardingFixture(page, app, 'linux', 'setup');
+    await prepareOnboardingFixture(page, app, onboardingPlatform, 'setup');
     const destination = path.join(fixtureHome, 'interrupted-first-run-imported');
     await page.getByTestId('onboarding-imported-templates-location').fill(destination);
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
@@ -665,7 +658,7 @@ test('recovers an interrupted first-run move before retrying setup', async () =>
     await expect(recover).toBeHidden();
     expect((await storageState()).recoveryRequired).toBe(false);
     expect((await fs.lstat(importedRoot)).isDirectory()).toBe(true);
-    expect(await fs.stat(destination).catch(() => null)).toBeNull();
+    expect(await fs.stat(destination).catch(missingFile)).toBeNull();
     await expect(
         page.getByTestId('onboarding-imported-templates-location'),
     ).toHaveValue(destination);
@@ -679,7 +672,7 @@ test('recovers an interrupted first-run move before retrying setup', async () =>
 });
 
 test('finishes first-run setup when recovery completes the storage move', async () => {
-    await prepareOnboardingFixture(page, app, 'linux', 'setup');
+    await prepareOnboardingFixture(page, app, onboardingPlatform, 'setup');
     const destination = path.join(fixtureHome, 'completed-first-run-imported');
     await page.getByTestId('onboarding-imported-templates-location').fill(destination);
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
@@ -794,7 +787,7 @@ test('shows destination capacity and prevents confirmation when it is insufficie
         }),
     ).toBeVisible();
     expect((await fs.lstat(officialRoot)).isDirectory()).toBe(true);
-    expect(await fs.stat(destination).catch(() => null)).toBeNull();
+    expect(await fs.stat(destination).catch(missingFile)).toBeNull();
 });
 
 test('an unavailable imported drive is reported without creating an empty replacement library', async () => {
@@ -821,7 +814,7 @@ test('an unavailable imported drive is reported without creating an empty replac
         )
         .toBe('unavailable');
     expect((await fs.lstat(importedRoot)).isSymbolicLink()).toBe(true);
-    expect(await fs.stat(destination).catch(() => null)).toBeNull();
+    expect(await fs.stat(destination).catch(missingFile)).toBeNull();
     expect(
         JSON.parse(
             await fs.readFile(path.join(disconnected, 'imported-templates.json'), 'utf8'),
@@ -956,15 +949,7 @@ test('recovers a process interruption during the canonical link switch before lo
             ),
         )
         .toBe(true);
-    const interruptedProcess = app.process();
-    interruptedProcess.kill('SIGKILL');
-    await expect
-        .poll(
-            () =>
-                interruptedProcess.exitCode !== null ||
-                interruptedProcess.signalCode !== null,
-        )
-        .toBe(true);
+    await interruptStorageMove();
     await launch();
     expect((await storageState()).recoveryRequired).toBe(false);
     expect((await fs.lstat(officialRoot)).isDirectory()).toBe(true);
@@ -978,14 +963,14 @@ test('recovers a process interruption during the canonical link switch before lo
             'utf8',
         ),
     ).toBe('official fixture contents');
-    expect(await fs.stat(destination).catch(() => null)).toBeNull();
+    expect(await fs.stat(destination).catch(missingFile)).toBeNull();
 });
 
 for (const existingDestination of [false, true]) {
     test(`keeps the move modal active and cancels without changing the source (existing destination: ${existingDestination})`, async () => {
         const destination = path.join(fixtureHome, 'cancelled-official');
         if (existingDestination) await fs.mkdir(destination, { mode: 0o700 });
-        const originalDestination = await fs.stat(destination).catch(() => null);
+        const originalDestination = await fs.stat(destination).catch(missingFile);
         const contents = Buffer.alloc(3 * 1024 * 1024, 42);
         const source = path.join(
             officialRoot,
@@ -1087,7 +1072,7 @@ for (const existingDestination of [false, true]) {
                 birthtimeMs: originalDestination.birthtimeMs,
             });
         } else {
-            expect(await fs.stat(destination).catch(() => null)).toBeNull();
+            expect(await fs.stat(destination).catch(missingFile)).toBeNull();
         }
     });
 }
@@ -1171,7 +1156,7 @@ for (const outcome of ['complete', 'cancel', 'restart'] as const) {
         const destination = path.join(fixtureHome, 'moved-imported');
         if (outcome === 'complete') {
             await moveStorage('imported', destination);
-            expect(await fs.stat(source).catch(() => null)).toBeNull();
+            expect(await fs.stat(source).catch(missingFile)).toBeNull();
             await app.close();
             await launch();
             expect(await fs.realpath(importedRoot)).toBe(
@@ -1243,19 +1228,11 @@ for (const outcome of ['complete', 'cancel', 'restart'] as const) {
                 await expect(dialog).toBeHidden();
                 await app.close();
             } else {
-                const interruptedProcess = app.process();
-                interruptedProcess.kill('SIGKILL');
-                await expect
-                    .poll(
-                        () =>
-                            interruptedProcess.exitCode !== null ||
-                            interruptedProcess.signalCode !== null,
-                    )
-                    .toBe(true);
+                await interruptStorageMove();
             }
             await launch();
             expect(await fs.realpath(importedRoot)).toBe(source);
-            expect(await fs.stat(destination).catch(() => null)).toBeNull();
+            expect(await fs.stat(destination).catch(missingFile)).toBeNull();
         }
         expect((await storageState()).recoveryRequired).toBe(false);
         expect(
@@ -1267,7 +1244,7 @@ for (const outcome of ['complete', 'cancel', 'restart'] as const) {
                         'template-storage-move.json',
                     ),
                 )
-                .catch(() => null),
+                .catch(missingFile),
         ).toBeNull();
         expect(
             await fs.readFile(

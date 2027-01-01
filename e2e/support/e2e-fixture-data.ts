@@ -209,6 +209,17 @@ export const SAMPLE_PROJECTS: ProjectDetails[] = [
     },
 ];
 
+/** Keeps project editor removal inside the disposable profile.
+ * @param home - Fixture home directory.
+ * @param projects - Projects whose identities are used by the renderer.
+ */
+export function withFixtureEditors(home: string, projects: ProjectDetails[]): ProjectDetails[] {
+    return projects.map((project,index) => ({
+        ...project,
+        launch_path: path.join(home, 'project-editors', String(index), 'Godot'),
+    }));
+}
+
 export const SAMPLE_PROJECT_PROTOTYPE = SAMPLE_PROJECTS[2];
 
 export const SAMPLE_PROJECT_WITH_MISSING_EDITOR: ProjectDetails = {
@@ -276,7 +287,7 @@ export const SAMPLE_PREFS: UserPreferences = {
     first_run: false,
     export_template_migration_offered: true,
     windows_enable_symlinks: true,
-    language: 'system',
+    language: 'en',
 };
 
 /**

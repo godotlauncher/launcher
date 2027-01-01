@@ -1,11 +1,12 @@
 import { promises as fs } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GitCloneService } from './git-clone.service.js';
 
+vi.mock('node:fs', () => ({ promises: { writeFile: vi.fn() } }));
+
 describe('GitCloneService', () => {
-    let supportDirectory: string;
+    const supportDirectory = path.resolve('git-clone-test');
     const executeStreaming = vi.fn();
     const closeCredential = vi.fn();
     const logger = { warn: vi.fn() };
@@ -25,16 +26,12 @@ describe('GitCloneService', () => {
         })),
     };
 
-    beforeEach(async () => {
+    beforeEach(() => {
         vi.clearAllMocks();
-        supportDirectory = await fs.mkdtemp(
-            path.join(os.tmpdir(), 'git-clone-test-'),
-        );
         executeStreaming.mockResolvedValue({ success: true, exitCode: 0 });
     });
 
-    afterEach(async () => {
-        await fs.rm(supportDirectory, { recursive: true, force: true });
+    afterEach(() => {
         vi.unstubAllEnvs();
         vi.unstubAllGlobals();
     });
@@ -89,6 +86,14 @@ describe('GitCloneService', () => {
             GIT_ASKPASS: '/attempt/reject-askpass',
         });
         expect(processRequest.env.GIT_CONFIG_COUNT).toBeUndefined();
+        for (const key of ['GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM']) {
+            const file = processRequest.env[key];
+            expect(path.dirname(file)).toBe(supportDirectory);
+            expect(fs.writeFile).toHaveBeenCalledWith(file, '', {
+                flag: 'wx',
+                mode: 0o600,
+            });
+        }
         expect(processRequest.env.GITHUB_TOKEN).toBeUndefined();
         expect(processRequest.env.APPDIR).toBeUndefined();
         expect(processRequest.env.APPIMAGE).toBeUndefined();

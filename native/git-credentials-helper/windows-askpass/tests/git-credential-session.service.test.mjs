@@ -1,6 +1,10 @@
 import { execFile } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { promisify } from 'node:util';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { gitEnvironment } from './git-environment.mjs';
 import { GitCredentialSessionService } from '../../../../dist-electron/tool-integration/integrations/git/git-credential-session.service.js';
 
 vi.mock('electron', () => ({
@@ -8,6 +12,12 @@ vi.mock('electron', () => ({
 }));
 
 const execute = promisify(execFile);
+let home;
+
+beforeEach(async () => {
+    home = await mkdtemp(path.join(tmpdir(), 'godot-launcher-git-session-'));
+    return () => rm(home, { recursive: true, force: true });
+});
 
 it('answers Git prompts with the requested field', async () => {
     const session = await new GitCredentialSessionService().open({
@@ -17,7 +27,9 @@ it('answers Git prompts with the requested field', async () => {
     try {
         /** @param {string} prompt Prompt from Git. */
         const ask = (prompt) => execute(session.environment.GIT_ASKPASS, [prompt], {
-            env: { ...process.env, ...session.environment },
+            cwd: home,
+            env: { ...gitEnvironment(home), ...session.environment },
+            windowsHide: true,
             timeout: 5_000,
         });
         expect((await ask('Username:')).stdout).toBe('test-user\n');
@@ -43,12 +55,11 @@ it('provides credentials only for the repository selected by the session', async
                 '-c', 'credential.useHttpPath=true',
                 'credential', 'fill',
             ], {
+                cwd: home,
+                windowsHide: true,
                 env: {
-                    ...process.env,
+                    ...gitEnvironment(home),
                     ...session.environment,
-                    GIT_CONFIG_GLOBAL: process.platform === 'win32' ? 'NUL' : '/dev/null',
-                    GIT_CONFIG_NOSYSTEM: '1',
-                    GIT_TERMINAL_PROMPT: '0',
                     GIT_ASKPASS: '',
                     SSH_ASKPASS: '',
                 },

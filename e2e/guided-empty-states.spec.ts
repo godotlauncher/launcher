@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
-    _electron,
+    closeFixture, launchFixture,
     type ElectronApplication,
     expect,
     type Page,
@@ -45,17 +45,13 @@ test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
     fixtureHome = await createFixtureHome();
-    electronApp = await _electron.launch({
-        args: ['.', `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`],
-        env: createIsolatedLaunchEnvironment(fixtureHome),
-    });
+    electronApp = await launchFixture(fixtureHome);
     mainPage = await getMainWindow(electronApp);
     await setAppLanguage(mainPage, 'English');
 });
 
 test.afterAll(async () => {
-    await electronApp.close();
-    await fs.rm(fixtureHome, { recursive: true, force: true });
+    await closeFixture(electronApp, fixtureHome);
 });
 
 test('Installs empty primary action opens and closes the editor drawer', async () => {
@@ -1377,11 +1373,16 @@ test('Preserved clone recovery remains contained with a long locale', async () =
                 await expect(modal).not.toBeVisible();
             }
         }
-        await mainPage.getByTestId('btnSettings').click();
-        await mainPage.getByTestId('tabAppearance').click();
-        await languageSelector.click();
-        await mainPage.getByRole('option', { name: 'English' }).click();
-        await expect(languageSelector).toContainText('English');
+        // The preferences stub still reports English when the selector remounts.
+        // Restore the actual main-process locale before the next page reload.
+        const restored = await mainPage.evaluate(async () => {
+            const bridge = window.__di_electron__;
+            if (!bridge) throw new Error('Missing preload bridge');
+            return bridge.invoke('app.changeLanguage', 'en');
+        });
+        expect(restored).toMatchObject({ success: true, data: 'en' });
+        await reloadE2eFixturePage(mainPage);
+        await expect(mainPage.getByTestId('btnProjects')).toContainText('Projects');
     }
 });
 
@@ -2876,35 +2877,4 @@ async function publishReleaseInstallProgress(
         },
         progress,
     );
-}
-
-/**
- * Creates an isolated environment for one Electron E2E app.
- *
- * @param homeDir - Fixture home used for launcher state.
- * @returns Environment variables for the isolated app.
- */
-function createIsolatedLaunchEnvironment(
-    homeDir: string,
-): Record<string, string> {
-    const launchEnvironment: Record<string, string> = {
-        ...Object.fromEntries(
-            Object.entries(process.env).filter(
-                (entry): entry is [string, string] =>
-                    typeof entry[1] === 'string',
-            ),
-        ),
-        APPDATA: path.join(homeDir, 'AppData', 'Roaming'),
-        HOME: homeDir,
-        LOCALAPPDATA: path.join(homeDir, 'AppData', 'Local'),
-        USERPROFILE: homeDir,
-        XDG_CACHE_HOME: path.join(homeDir, '.cache'),
-        XDG_CONFIG_HOME: path.join(homeDir, '.config'),
-        XDG_DATA_HOME: path.join(homeDir, '.local', 'share'),
-        XDG_STATE_HOME: path.join(homeDir, '.local', 'state'),
-        GODOT_LAUNCHER_E2E_FIXTURES: '1',
-        GODOT_LAUNCHER_E2E_HOME_DIR: homeDir,
-    };
-    delete launchEnvironment.ELECTRON_RUN_AS_NODE;
-    return launchEnvironment;
 }

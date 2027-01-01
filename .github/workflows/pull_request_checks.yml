@@ -78,6 +78,9 @@ jobs:
       - name: Run Unit tests
         run: npm run test:unit
 
+      - name: Run integration tests
+        run: npm run test:integration
+
   windows-git-askpass:
     needs: windows-packaging-changes
     if: needs.windows-packaging-changes.outputs.changed == 'true'

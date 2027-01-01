@@ -29,29 +29,30 @@ afterEach(async () => {
     await rm(project, { recursive: true, force: true });
 });
 
-test.skipIf(process.platform === 'win32')(
-    'preserves mode when replacing existing workspace files',
-    async () => {
-        const launch = path.join(workspace, 'launch.json');
-        const settings = path.join(workspace, 'settings.json');
-        await writeFile(launch, '{"configurations":[]}', { mode: 0o600 });
-        await writeFile(settings, '{}', { mode: 0o600 });
+test('updates existing workspace files and preserves native POSIX permissions', async () => {
+    const launch = path.join(workspace, 'launch.json');
+    const settings = path.join(workspace, 'settings.json');
+    await writeFile(launch, '{"configurations":[]}', { mode: 0o600 });
+    await writeFile(settings, '{}', { mode: 0o600 });
+    if (process.platform !== 'win32') {
         await chmod(launch, 0o600);
         await chmod(settings, 0o640);
+    }
 
-        await syncProjectDebugProfile(project, undefined, 42100);
-        await syncProjectLspWorkspace(project, undefined, 42101);
+    await syncProjectDebugProfile(project, undefined, 42100);
+    await syncProjectLspWorkspace(project, undefined, 42101);
 
+    if (process.platform !== 'win32') {
         expect((await stat(launch)).mode & 0o777).toBe(0o600);
         expect((await stat(settings)).mode & 0o777).toBe(0o640);
-        expect(
-            parse(await readFile(launch, 'utf8')).configurations,
-        ).toHaveLength(1);
-        expect(parse(await readFile(settings, 'utf8'))).toEqual({
-            'godotTools.lsp.serverPort': 42101,
-        });
-    },
-);
+    }
+    expect(parse(await readFile(launch, 'utf8')).configurations).toHaveLength(
+        1,
+    );
+    expect(parse(await readFile(settings, 'utf8'))).toEqual({
+        'godotTools.lsp.serverPort': 42101,
+    });
+});
 
 test('removes the final managed debug profile from a compact array without corrupting it', async () => {
     const launch = path.join(workspace, 'launch.json');

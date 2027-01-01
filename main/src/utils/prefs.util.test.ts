@@ -497,7 +497,7 @@ suite('prefs.util', (_test) => {
         const prefsPath = '/home/user/.godot/prefs.json';
         const prefs = await readPrefsFromDisk(prefsPath, { a: 1 });
 
-        expect(fsMock.existsSync).toBeCalledWith(prefsPath);
+        expect(fsMock.existsSync).toBeCalledWith(path.resolve(prefsPath));
         expect(prefs).toEqual({
             a: 1,
             auto_create_editor_aliases: false,
@@ -597,7 +597,7 @@ suite('prefs.util', (_test) => {
         await writePrefsToDisk(prefsPath, { a: 1 });
 
         expect(fsPromisesMock.writeFile).toBeCalledWith(
-            prefsPath,
+            path.resolve(prefsPath),
             JSON.stringify({ a: 1 }, null, 4),
             'utf-8',
         );

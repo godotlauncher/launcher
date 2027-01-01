@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import type {
     ProjectDetails,
     TemplateStorageKind,
@@ -72,6 +73,7 @@ const error = (key: string) =>
     new Error(`exportTemplates:storage.errors.${key}`);
 const SPACE_MARGIN_BYTES = 16 * 1024 * 1024;
 const MAX_PENDING_REVIEWS = 16;
+const JOURNAL_RETRY_DELAYS_MS = [25, 50, 100] as const;
 /** Owns relocation state independently of the renderer and imported template root. */
 export class TemplateStorageService {
     private reviews = new Map<
@@ -152,7 +154,35 @@ export class TemplateStorageService {
         return JSON.parse(await fs.promises.readFile(filename, 'utf8')) as T;
     }
 
-    /** Atomically replaces one launcher-owned JSON record.
+    /** Publishes a synced record, allowing a brief Windows lock on the move journal.
+     * @param temporary - Completed file in the same directory as the record.
+     * @param filename - Record to replace without removing the previous version first.
+     */
+    private async replaceRecord(
+        temporary: string,
+        filename: string,
+    ): Promise<void> {
+        const delays =
+            process.platform === 'win32' && filename === this.journalPath
+                ? JOURNAL_RETRY_DELAYS_MS
+                : [];
+        for (let attempt = 0; ; attempt++) {
+            try {
+                await fs.promises.rename(temporary, filename);
+                return;
+            } catch (cause) {
+                const wait = delays[attempt];
+                if (
+                    wait === undefined ||
+                    (cause as NodeJS.ErrnoException)?.code !== 'EPERM'
+                )
+                    throw cause;
+                await delay(wait);
+            }
+        }
+    }
+
+    /** Writes and syncs one launcher-owned JSON record before atomic replacement.
      * @param filename - Record under the app configuration directory.
      * @param value - Complete next record.
      */
@@ -167,7 +197,7 @@ export class TemplateStorageService {
             } finally {
                 await handle.close();
             }
-            await fs.promises.rename(temporary, filename);
+            await this.replaceRecord(temporary, filename);
             if (process.platform !== 'win32') {
                 const directory = await fs.promises.open(
                     path.dirname(filename),

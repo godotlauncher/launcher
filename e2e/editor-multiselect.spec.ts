@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
+import { closeFixture, _electron, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
 import type { EditorRemovalSelection, InstalledRelease } from '@shared/contracts';
 import { getMainWindow } from './splashscreen/getMainWindow';
 import {
@@ -43,8 +43,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-    await electronApp?.close();
-    if (fixtureHome) await fs.rm(fixtureHome, { recursive: true, force: true });
+    await closeFixture(electronApp, fixtureHome);
 });
 
 test('selection follows the existing toolbar, preserves search and offers unused editors at zero', async () => {
@@ -278,7 +277,7 @@ test('the actual batch handler deletes managed fixture files and preserves custo
     expect(result).toMatchObject({ success: true, data: { outcomes: [
         { status: 'removed' }, { status: 'removed' },
     ], releases: [] } });
-    await expect(fs.access(managed.install_path)).rejects.toThrow();
+    await expect(fs.access(managed.install_path)).rejects.toMatchObject({code:'ENOENT'});
     await expect(fs.readFile(custom.editor_path, 'utf8')).resolves.toBe('fixture editor');
 });
 

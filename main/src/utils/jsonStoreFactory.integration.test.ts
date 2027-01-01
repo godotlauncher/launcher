@@ -15,24 +15,25 @@ type SampleData = {
     value: number;
 };
 
-const TEMP_DIR = path.join(
-    os.tmpdir(),
-    'godot-launcher-json-store-factory-tests',
-);
+let directory: string;
 
+/** Resolves a file in this test's store.
+ * @param name - Store filename.
+ */
 function filePath(name: string): string {
-    return path.join(TEMP_DIR, name);
+    return path.join(directory, name);
 }
 
 describe('jsonStoreFactory', () => {
     beforeEach(async () => {
-        fs.rmSync(TEMP_DIR, { recursive: true, force: true });
-        fs.mkdirSync(TEMP_DIR, { recursive: true });
+        directory = fs.mkdtempSync(
+            path.join(os.tmpdir(), 'launcher-json-store-'),
+        );
         await __resetJsonStoreFactoryForTesting();
     });
 
     afterEach(async () => {
-        fs.rmSync(TEMP_DIR, { recursive: true, force: true });
+        fs.rmSync(directory, { recursive: true, force: true });
         await __resetJsonStoreFactoryForTesting();
         vi.restoreAllMocks();
     });

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import * as path from 'node:path';
 import type { AssetSummary, ReleaseSummary } from '@shared/contracts';
 import {
     afterEach,
@@ -650,6 +651,8 @@ suite('Releases Utils', () => {
     });
 
     describe('Available releases storage', () => {
+        const releasesPath = path.resolve('/tmp/releases.json');
+
         beforeEach(async () => {
             vi.mocked(fs.existsSync).mockReset();
             vi.mocked(fs.promises.readFile).mockReset();
@@ -668,13 +671,13 @@ suite('Releases Utils', () => {
             );
 
             const cached = await storeAvailableReleases(
-                '/tmp/releases.json',
+                releasesPath,
                 testDate,
                 releases,
             );
 
             expect(fs.promises.writeFile).toHaveBeenCalledWith(
-                '/tmp/releases.json',
+                releasesPath,
                 expect.any(String),
                 'utf-8',
             );
@@ -695,12 +698,11 @@ suite('Releases Utils', () => {
                 }),
             );
 
-            const result =
-                await getStoredAvailableReleases('/tmp/releases.json');
+            const result = await getStoredAvailableReleases(releasesPath);
 
-            expect(fs.existsSync).toHaveBeenCalledWith('/tmp/releases.json');
+            expect(fs.existsSync).toHaveBeenCalledWith(releasesPath);
             expect(fs.promises.readFile).toHaveBeenCalledWith(
-                '/tmp/releases.json',
+                releasesPath,
                 'utf-8',
             );
             expect(result.lastPublishDate).toEqual(new Date(testDateStr));
@@ -712,8 +714,7 @@ suite('Releases Utils', () => {
         test('should return empty releases when file does not exist', async () => {
             vi.mocked(fs.existsSync).mockReturnValue(false);
 
-            const result =
-                await getStoredAvailableReleases('/tmp/releases.json');
+            const result = await getStoredAvailableReleases(releasesPath);
 
             expect(result).toEqual({
                 integrityMetadataRefreshed: false,
@@ -729,8 +730,7 @@ suite('Releases Utils', () => {
                 new Error('Failed to read'),
             );
 
-            const result =
-                await getStoredAvailableReleases('/tmp/releases.json');
+            const result = await getStoredAvailableReleases(releasesPath);
 
             expect(result).toEqual({
                 integrityMetadataRefreshed: false,

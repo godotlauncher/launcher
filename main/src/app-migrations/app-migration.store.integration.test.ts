@@ -211,6 +211,9 @@ describe('normalizeMigrationState', () => {
     });
 });
 
+/** Creates a store for a disposable migration file.
+ * @param stateFilePath - Isolated state file.
+ */
 function createStore(stateFilePath: string): LauncherAppMigrationStore {
     const configService = new ConfigService<AppConfig>({
         paths: { migrationStatePath: stateFilePath },
@@ -218,11 +221,18 @@ function createStore(stateFilePath: string): LauncherAppMigrationStore {
     return new LauncherAppMigrationStore(configService);
 }
 
+/** Seeds a migration file.
+ * @param stateFilePath - Isolated state file.
+ * @param state - State to persist.
+ */
 function writeState(stateFilePath: string, state: unknown): void {
     mkdirSync(path.dirname(stateFilePath), { recursive: true });
     writeFileSync(stateFilePath, JSON.stringify(state), 'utf-8');
 }
 
+/** Reads the persisted migration state.
+ * @param stateFilePath - Isolated state file.
+ */
 function readState(stateFilePath: string): unknown {
     return JSON.parse(readFileSync(stateFilePath, 'utf-8')) as unknown;
 }

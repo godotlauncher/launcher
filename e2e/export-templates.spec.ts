@@ -1,3 +1,4 @@
+import { missingFile } from './support/fixture-io';
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -7,7 +8,7 @@ import type {
     ImportedTemplateInventory,
 } from '@shared/contracts';
 import {
-    _electron,
+    closeFixture, _electron,
     type ElectronApplication,
     expect,
     type Locator,
@@ -31,6 +32,18 @@ let root: string;
 let local: string;
 let launchEnv: Record<string, string>;
 let packages: { url: string; bytes: string }[];
+const sharedReadError = 'The shared folder could not be read. Check its location and permissions, then refresh.';
+
+/** Checks the read failure separately from any matching inventory issues. */
+async function expectReadError() {
+    const alert = page.getByTestId('exportTemplatesContent').getByRole('alert').filter({
+        hasText: sharedReadError,
+        hasNot: page.getByRole('list'),
+    });
+    await expect(alert).toBeVisible();
+    await expect(alert).toHaveText(sharedReadError);
+}
+
 type BridgeWindow = Window & {
     __di_electron__: { invoke: (channel: string, ...args: unknown[]) => Promise<unknown> };
 };
@@ -148,12 +161,12 @@ test.beforeAll(async () => {
     })));
     await installPackageFixtures();
     page = await getMainWindow(app);
+    await page.clock.install();
     await setAppLanguage(page, 'English');
     await page.getByTestId('btnExportTemplates').click();
 });
 test.afterAll(async () => {
-    await app?.close();
-    await fs.rm(home, { recursive: true, force: true });
+    await closeFixture(app, home);
 });
 
 test('includes every stored Official and Imported package in the header totals', async () => {
@@ -310,7 +323,7 @@ for (const surface of ['library', 'project'] as const) {
             const dirtyReads = await templateReadCounts();
             await fs.writeFile(path.join(directory, 'later.txt'), 'later');
             await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-            await page.waitForTimeout(300);
+            await page.clock.fastForward(300);
             await expect(file).not.toBeChecked();
             const afterDirty = await templateReadCounts();
             expect(afterDirty.getProjectPackage).toBe(dirtyReads.getProjectPackage);
@@ -322,7 +335,7 @@ for (const surface of ['library', 'project'] as const) {
                 await drawer.getByTestId('tabProjectSettings_project').click();
                 const hiddenReads = await templateReadCounts();
                 await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-                await page.waitForTimeout(300);
+                await page.clock.fastForward(300);
                 expect(await templateReadCounts()).toEqual(hiddenReads);
                 await drawer.getByTestId('tabProjectSettings_exportTemplates').click();
                 await expect(drawer.getByRole('checkbox', { name: 'later.txt', exact: true })).toBeChecked();
@@ -332,7 +345,7 @@ for (const surface of ['library', 'project'] as const) {
             await page.getByTestId('btnProjects').click();
             const closedReads = await templateReadCounts();
             await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-            await page.waitForTimeout(300);
+            await page.clock.fastForward(300);
             expect(await templateReadCounts()).toEqual(closedReads);
         } finally {
             await app.evaluate(() => {
@@ -392,16 +405,7 @@ test('clears transient inventory and imported-library read errors after refresh'
     });
     const refresh = page.getByRole('button', { name: 'Refresh', exact: true });
     try {
-        for (const [source, message] of [
-            [
-                'library',
-                'The shared folder could not be read. Check its location and permissions, then refresh.',
-            ],
-            [
-                'inventory',
-                'The shared folder could not be read. Check its location and permissions, then refresh.',
-            ],
-        ] as const) {
+        for (const source of ['library', 'inventory'] as const) {
             await app.evaluate((_electron, next) => {
                 const state = globalThis as typeof globalThis & {
                     __templateReadFixture?: { fail: string | null };
@@ -409,7 +413,7 @@ test('clears transient inventory and imported-library read errors after refresh'
                 state.__templateReadFixture!.fail = next;
             }, source);
             await refresh.click();
-            await expect(page.getByText(message, { exact: true })).toBeVisible();
+            await expectReadError();
             await expect(page.getByTestId('exportTemplatesToolbar').locator('dd').nth(1)).toHaveText('Size unavailable');
             await app.evaluate(() => {
                 (globalThis as typeof globalThis & {
@@ -417,7 +421,7 @@ test('clears transient inventory and imported-library read errors after refresh'
                 }).__templateReadFixture.fail = null;
             });
             await refresh.click();
-            await expect(page.getByText(message, { exact: true })).toHaveCount(0);
+            await expect(page.getByText(sharedReadError, { exact: true })).toHaveCount(0);
         }
     } finally {
         await app.evaluate(() => {
@@ -447,12 +451,12 @@ test('keeps an accepted download submitted when the following job read fails', a
     try {
         await drawer.getByRole('button', { name: 'Save changes', exact: true }).click();
         await expect(drawer).toBeHidden();
-        await expect(page.getByText('The shared folder could not be read. Check its location and permissions, then refresh.', { exact: true })).toBeVisible();
-        await expect.poll(() => fs.readFile(path.join(directory, 'linux_release.x86_64'), 'utf8').catch(() => null)).toBe('official release');
+        await expectReadError();
+        await expect.poll(() => fs.readFile(path.join(directory, 'linux_release.x86_64'), 'utf8').catch(missingFile)).toBe('official release');
     } finally {
         await restoreReadAfterAction();
         await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-        await expect(page.getByText('The shared folder could not be read. Check its location and permissions, then refresh.', { exact: true })).toHaveCount(0);
+        await expect(page.getByText(sharedReadError, { exact: true })).toHaveCount(0);
         await fs.rm(directory, { recursive: true, force: true });
         await page.getByRole('button', { name: 'Refresh', exact: true }).click();
     }
@@ -476,14 +480,14 @@ test('shows a library read error after a committed import and recovers on refres
         await modal.getByRole('textbox', { name: 'Name', exact: true }).fill('Read recovery fixture');
         await modal.getByRole('button', { name: 'Save', exact: true }).click();
         await expect(modal).toBeHidden();
-        await expect(page.getByText('The shared folder could not be read. Check its location and permissions, then refresh.', { exact: true })).toBeVisible();
+        await expectReadError();
         await expect(page.getByTestId('exportTemplatesToolbar').locator('dd').nth(1)).toHaveText('Size unavailable');
         const registry = JSON.parse(await fs.readFile(registryPath, 'utf8'));
         expect(registry.builds.some((build: { label: string }) => build.label === 'Read recovery fixture')).toBe(true);
         await restoreReadAfterAction();
         await page.getByRole('button', { name: 'Refresh', exact: true }).click();
         await expect(page.getByRole('article', { name: 'Read recovery fixture', exact: true })).toBeVisible();
-        await expect(page.getByText('The shared folder could not be read. Check its location and permissions, then refresh.', { exact: true })).toHaveCount(0);
+        await expect(page.getByText(sharedReadError, { exact: true })).toHaveCount(0);
     } finally {
         await restoreReadAfterAction();
         if (original === undefined) await fs.rm(registryPath, { force: true });
@@ -613,7 +617,7 @@ test('stores imported builds under readable names and rejects folder collisions'
         await expect(renamedRow.getByRole('button', { name: 'Rename', exact: true })).toBeEnabled();
         const nextFolder = path.join(libraryRoot, 'imported', build.setId, 'Renamed Build');
         expect(await fs.readFile(path.join(nextFolder, 'web_release.zip'), 'utf8')).toBe(replacementContents);
-        expect(await fs.stat(firstFolder).catch(() => null)).toBeNull();
+        expect(await fs.stat(firstFolder).catch(missingFile)).toBeNull();
 
         const caseOnly = await page.evaluate(async (id: string) =>
             (window as unknown as BridgeWindow).__di_electron__.invoke('exportTemplates.renameImportedTemplate', id, 'renamed build'),
@@ -656,7 +660,7 @@ test('selects template files in the compact version drawer without downloading',
     await versionSearch.fill('no-such-version');
     await expect(popover.getByText('No matching versions', { exact: true })).toBeVisible();
     await versionSearch.fill('4.6');
-    await page.screenshot({ path: test.info().outputPath('template-version-picker.png') });
+    await page.screenshot({ animations:'disabled', path: test.info().outputPath('template-version-picker.png') });
     await popover.getByRole('button', { name: '4.6-stable Standard', exact: true }).click();
     await expect(popover).toBeHidden();
     const tree = page.getByTestId('templateFileTree');
@@ -684,7 +688,7 @@ test('selects template files in the compact version drawer without downloading',
     await page.setViewportSize({ width: 1024, height: 600 });
     await expect.poll(() => drawer.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
     await expect(drawer.getByRole('button', { name: 'Save changes', exact: true })).toBeInViewport();
-    await page.screenshot({ path: test.info().outputPath('template-file-selector.png') });
+    await page.screenshot({ animations:'disabled', path: test.info().outputPath('template-file-selector.png') });
     await page.keyboard.press('Escape');
     await expect(drawer).toBeHidden();
     for (const theme of THEMES) {
@@ -695,14 +699,14 @@ test('selects template files in the compact version drawer without downloading',
         await picker.click();
         await popover.getByRole('button', { name: 'All', exact: true }).click();
         await popover.getByRole('textbox').fill('4.6');
-        await page.screenshot({ path: test.info().outputPath(`template-picker-${theme.name}.png`) });
+        await page.screenshot({ animations:'disabled', path: test.info().outputPath(`template-picker-${theme.name}.png`) });
         await popover.getByRole('button', { name: '4.6-stable Standard', exact: true }).click();
         await tree.getByRole('button', { name: 'Linux', exact: true }).click();
         await tree.getByRole('button', { name: 'Linux x86_64', exact: true }).click();
         await tree.getByRole('checkbox', { name: 'Linux x86_64', exact: true }).check();
         await expect(drawer.getByRole('button', { name: 'Save changes', exact: true })).toBeInViewport();
         await expect.poll(() => tree.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
-        await page.screenshot({ path: test.info().outputPath(`template-tree-${theme.name}.png`) });
+        await page.screenshot({ animations:'disabled', path: test.info().outputPath(`template-tree-${theme.name}.png`) });
         await page.keyboard.press('Escape');
         await expect(drawer).toBeHidden();
     }
@@ -759,7 +763,7 @@ test('saves selected additions and removals through the preload bridge', async (
     await tree.getByRole('button', { name: 'Linux x86_64', exact: true }).click();
     await tree.getByRole('checkbox', { name: 'linux_release.x86_64', exact: true }).uncheck();
     await expect(drawer.getByRole('button', { name: 'Remove templates', exact: true })).toBeEnabled();
-    await page.screenshot({ path: test.info().outputPath('manage-template-files.png') });
+    await page.screenshot({ animations:'disabled', path: test.info().outputPath('manage-template-files.png') });
     await drawer.getByRole('button', { name: 'Remove templates', exact: true }).click();
     await expect(drawer).toBeHidden();
     await waitForTemplateStage('complete');
@@ -801,7 +805,7 @@ test('keeps queued operations in their rows and shows sidebar activity across na
         await expect(drawer).toBeHidden();
         const mono = page.getByRole('article', { name: '4.6.stable.mono', exact: true });
         await expect(mono.getByText('Queued', { exact: true })).toBeVisible();
-        await page.screenshot({ path: test.info().outputPath('queued-template-rows.png') });
+        await page.screenshot({ animations:'disabled', path: test.info().outputPath('queued-template-rows.png') });
         await mono.getByRole('button', { name: 'Cancel', exact: true }).click();
         await expect(mono).toBeHidden();
         await expect(standard).toBeVisible();
@@ -828,10 +832,12 @@ test('merges project files, links a project and removes only shared templates', 
     await fs.writeFile(path.join(root, '4.4.stable', 'version.txt'), '4.4.stable\n');
     await fs.writeFile(path.join(root, '4.4.stable', 'windows_release_x86_64.exe'), 'shared bytes');
     await fs.writeFile(path.join(root, '4.4.stable', 'web_release.zip'), 'web template');
-    if ((await fs.lstat(local).catch(() => null))?.isSymbolicLink()) await fs.unlink(local);
+    if ((await fs.lstat(local).catch(missingFile))?.isSymbolicLink()) await fs.unlink(local);
     await fs.mkdir(path.join(local, '4.4.stable'), { recursive: true });
-    if (process.platform !== 'win32')
-        await fs.chmod(path.join(root, '4.4.stable', 'version.txt'), 0o600);
+    const metadata = path.join(root,'4.4.stable','version.txt');
+    const windows = process.platform === 'win32';
+    await fs.chmod(metadata, windows ? 0o444 : 0o600);
+    try {
     await fs.writeFile(
         path.join(local, '4.4.stable', 'version.txt'),
         '4.4.stable\n',
@@ -853,8 +859,8 @@ test('merges project files, links a project and removes only shared templates', 
     await expect(migration).toBeHidden();
     expect((await fs.lstat(path.join(local, '4.4.stable'))).isSymbolicLink()).toBe(true);
     expect(await fs.realpath(path.join(local, '4.4.stable'))).toBe(await fs.realpath(path.join(root, '4.4.stable')));
-    if (process.platform !== 'win32')
-        expect((await fs.stat(path.join(root, '4.4.stable', 'version.txt'))).mode & 0o777).toBe(0o600);
+    expect((await fs.stat(metadata)).mode & (windows ? 0o200 : 0o777)).toBe(windows ? 0 : 0o600);
+    } finally { if (windows) await fs.chmod(metadata,0o666); }
     expect(
         await fs.readFile(
             path.join(root, '4.4.stable', 'windows_release_x86_64.exe'),
@@ -870,7 +876,7 @@ test('merges project files, links a project and removes only shared templates', 
     const localEntries = await fs.readdir(path.join(home, 'editor', 'editor_data'));
     expect(localEntries).toContain('export_templates');
     expect(localEntries.some(name => name.startsWith('export_templates.launcher-'))).toBe(false);
-    await page.screenshot({ path: test.info().outputPath('export-templates.png') });
+    await page.screenshot({ animations:'disabled', path: test.info().outputPath('export-templates.png') });
     await page
         .getByRole('button', { name: 'Remove 4.4.stable', exact: true })
         .click();
@@ -909,7 +915,7 @@ test('rejects unsafe imported archives without changing ordinary templates', asy
     await expect(modal.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
     await modal.getByRole('button', { name: 'Cancel', exact: true }).click();
     expect(await fs.readFile(path.join(root, '4.4.stable', 'new-file'), 'utf8')).toBe('external change');
-    expect(await fs.stat(path.join(home, '.gd-launcher', 'export-templates', '.staging', 'outside')).catch(() => null)).toBeNull();
+    expect(await fs.stat(path.join(home, '.gd-launcher', 'export-templates', '.staging', 'outside')).catch(missingFile)).toBeNull();
 });
 
 test('recovers an interrupted directory swap without removing newer user changes', async () => {
@@ -987,7 +993,7 @@ test('recovers an interrupted directory swap without removing newer user changes
     expect(await fs.readFile(path.join(root, set, 'version.txt'), 'utf8')).toBe(
         'original',
     );
-    expect(await fs.stat(work).catch(() => null)).toBeNull();
+    expect(await fs.stat(work).catch(missingFile)).toBeNull();
 });
 
 test('cancels an imported package preview and refuses damaged contents', async () => {
@@ -1044,11 +1050,11 @@ test('cancels TPZ preparation with Cancel and Escape and cleans staging', async 
         fs.promises.stat = (async (...args: Parameters<typeof original>) => {
             if (String(args[0]) === selected) {
                 (globalThis as any).templateImportStatStarted = true;
-                await new Promise(resolve => setTimeout(resolve, 750));
+                await new Promise<void>(resolve=>{(globalThis as any).releaseTemplateImportStat=resolve;});
             }
             return original(...args);
         }) as typeof original;
-        (globalThis as any).restoreTemplateImportStat = () => { fs.promises.stat = original; };
+        (globalThis as any).restoreTemplateImportStat = () => { fs.promises.stat = original; (globalThis as any).releaseTemplateImportStat?.(); delete (globalThis as any).releaseTemplateImportStat; delete (globalThis as any).templateImportStatStarted; };
     }, archive);
     try {
         for (const close of ['Cancel', 'Escape']) {
@@ -1060,9 +1066,10 @@ test('cancels TPZ preparation with Cancel and Escape and cleans staging', async 
             await expect(modal.getByRole('button', { name: 'Cancel', exact: true })).toBeEnabled();
             if (close === 'Cancel') await modal.getByRole('button', { name: 'Cancel', exact: true }).click();
             else await page.keyboard.press('Escape');
+            await app.evaluate(()=>{(globalThis as any).releaseTemplateImportStat();delete (globalThis as any).releaseTemplateImportStat;});
             await expect(modal).toBeHidden();
             const staging = path.join(home, '.gd-launcher', 'export-templates', '.staging');
-            await expect.poll(async () => fs.readdir(staging).catch(() => [])).toEqual([]);
+            await expect.poll(async () => (await fs.readdir(staging).catch(missingFile)) ?? []).toEqual([]);
             const library = await page.evaluate(async () => (window as unknown as BridgeWindow).__di_electron__.invoke('exportTemplates.getImportedTemplates')) as { data: { builds: unknown[] } };
             expect(library.data.builds).toEqual([]);
             await app.evaluate(() => { (globalThis as any).templateImportStatStarted = false; });
@@ -1196,7 +1203,7 @@ test('connects an unchanged merge without replacing shared files and keeps the r
         });
         await removeButton.scrollIntoViewIfNeeded();
         await expect(removeButton).toBeInViewport({ ratio: 1 });
-        await page.screenshot({ path: test.info().outputPath(`registry-${theme.name}.png`) });
+        await page.screenshot({ animations:'disabled', path: test.info().outputPath(`registry-${theme.name}.png`) });
         await downloadTrigger.click();
         await expect(download).toBeInViewport({ ratio: 1 });
         await expect.poll(() => download.boundingBox()).toEqual({
@@ -1208,7 +1215,7 @@ test('connects an unchanged merge without replacing shared files and keeps the r
         await expect(page.getByTestId('templateVersionPicker')).toBeInViewport({ ratio: 1 });
         await expect(download.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled();
         await expect.poll(() => download.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
-        await page.screenshot({ path: test.info().outputPath(`template-selector-${theme.name}.png`) });
+        await page.screenshot({ animations:'disabled', path: test.info().outputPath(`template-selector-${theme.name}.png`) });
 
         await page.keyboard.press('Escape');
         await expect(download).toBeHidden();
@@ -1319,7 +1326,7 @@ async function chooseProjectBuild(drawer: ReturnType<Page['getByRole']>, name: s
 test('saves local versions as named imports and switches version links on Update', async () => {
     await app.close();
     await fs.rm(path.join(home, 'editor', 'editor_data', 'launcher_export_templates'), { recursive: true, force: true });
-    if ((await fs.lstat(local).catch(() => null))?.isSymbolicLink()) await fs.unlink(local);
+    if ((await fs.lstat(local).catch(missingFile))?.isSymbolicLink()) await fs.unlink(local);
     else await fs.rm(local, { recursive: true, force: true });
     await fs.mkdir(path.join(local, '4.4.stable'), { recursive: true });
     await fs.mkdir(path.join(local, '4.3.stable.mono'), { recursive: true });
@@ -1339,7 +1346,7 @@ test('saves local versions as named imports and switches version links on Update
     await page.getByTestId('btnExportTemplates').click();
     await page.getByRole('button', { name: 'Refresh', exact: true }).click();
     const migration = await openMigrationChoices('Keep current templates');
-    await page.screenshot({ path: test.info().outputPath('template-migration-review.png') });
+    await page.screenshot({ animations:'disabled', path: test.info().outputPath('template-migration-review.png') });
     // A direct import migration must never connect the active parent to Official.
     await app.evaluate((_electron, active) => {
         const fs = process.getBuiltinModule('node:fs');
@@ -1367,14 +1374,14 @@ test('saves local versions as named imports and switches version links on Update
     expect((await fs.lstat(path.join(local, '4.4.stable'))).isSymbolicLink()).toBe(true);
     expect(await fs.readFile(path.join(local, '4.4.stable', 'web_release.zip'), 'utf8')).toBe('project custom build');
     expect((await fs.stat(path.join(local, '4.4.stable', 'web_release.zip'))).mode).toBe(originalTemplate.mode);
-    expect(await fs.stat(path.join(home, '.gd-launcher', 'export-templates', 'saved-project-migration.json')).catch(() => null)).toBeNull();
+    expect(await fs.stat(path.join(home, '.gd-launcher', 'export-templates', 'saved-project-migration.json')).catch(missingFile)).toBeNull();
     expect(await fs.readFile(path.join(root, '4.4.stable', 'linux_release.x86_64'), 'utf8')).toBe('shared official');
-    expect(await fs.stat(path.join(root, '4.4.stable', 'web_release.zip')).catch(() => null)).toBeNull();
+    expect(await fs.stat(path.join(root, '4.4.stable', 'web_release.zip')).catch(missingFile)).toBeNull();
     let drawer = await openProjectTemplates();
     await expect(drawer.getByRole('button', { name: /^Export template build:/ })).toHaveCount(1);
     await expect(drawer.getByRole('list', { name: 'Template files' })).toContainText('web_release.zip');
     await expect(drawer.getByRole('checkbox')).toHaveCount(0);
-    await page.screenshot({ path: test.info().outputPath('project-imported-selection.png') });
+    await page.screenshot({ animations:'disabled', path: test.info().outputPath('project-imported-selection.png') });
     await chooseProjectBuild(drawer, 'Official - 4.4.stable - Standard');
     expect((await fs.lstat(local)).isSymbolicLink()).toBe(false);
     await drawer.getByRole('button', { name: 'Close', exact: true }).click();
@@ -1407,7 +1414,7 @@ test('saves local versions as named imports and switches version links on Update
     expect((await fs.lstat(path.join(local, '4.4.stable'))).isSymbolicLink()).toBe(true);
     expect(await fs.realpath(path.join(local, '4.4.stable'))).toBe(await fs.realpath(path.join(root, '4.4.stable')));
     drawer = await openProjectTemplates();
-    await page.screenshot({ path: test.info().outputPath('project-official-selection.png') });
+    await page.screenshot({ animations:'disabled', path: test.info().outputPath('project-official-selection.png') });
     await chooseProjectBuild(drawer, 'Template migration - 4.4.stable - Standard');
     await drawer.getByRole('button', { name: 'Update', exact: true }).click();
     await expect(drawer).toBeHidden();
@@ -1454,10 +1461,10 @@ test('imports do not change projects and Official file edits apply to shared sto
     expect(await treeArea.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
     expect(await selector.boundingBox()).toEqual(selectorBefore);
     await expect(drawer.getByRole('button', { name: 'Update', exact: true })).toBeInViewport();
-    await page.screenshot({ path: test.info().outputPath('project-official-tree-scroll.png') });
+    await page.screenshot({ animations:'disabled', path: test.info().outputPath('project-official-tree-scroll.png') });
     if (originalViewport) await page.setViewportSize(originalViewport);
 
-    expect(await fs.stat(path.join(root, '4.4.stable', 'linux_debug.x86_64')).catch(() => null)).toBeNull();
+    expect(await fs.stat(path.join(root, '4.4.stable', 'linux_debug.x86_64')).catch(missingFile)).toBeNull();
     await drawer.getByRole('button', { name: 'Update', exact: true }).click();
     await expect(drawer).toBeHidden();
     expect(await fs.readFile(path.join(root, '4.4.stable', 'linux_debug.x86_64'), 'utf8')).toBe('official debug');

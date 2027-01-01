@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, type ElectronApplication, type Page, expect, test } from './support/electron.fixture';
+import { closeFixture, _electron, type ElectronApplication, type Page, expect, test } from './support/electron.fixture';
 import type { UserPreferences } from '@shared/contracts';
 import { createFixtureHome, prepareAppWithStubbedData, setAppLanguage } from './support/e2e-fixture-runtime';
 import { getMainWindow } from './splashscreen/getMainWindow';
@@ -17,6 +17,7 @@ async function launch() {
     delete env.ELECTRON_RUN_AS_NODE;
     app = await _electron.launch({ args: ['.', `--user-data-dir=${path.join(home, 'electron-user-data')}`], env: { ...env, GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: home } });
     page = await getMainWindow(app);
+    await page.clock.install();
     await setAppLanguage(page, 'English');
     await app.evaluate(({ ipcMain }) => {
         const ipc = ipcMain as typeof ipcMain & { _invokeHandlers: Map<string, (...args: unknown[]) => unknown>; notificationHandlers: Map<string, (...args: unknown[]) => unknown> };
@@ -59,7 +60,7 @@ async function saveOrder() {
 }
 
 test.beforeAll(async () => { home = await createFixtureHome(); await launch(); });
-test.afterAll(async () => { await app?.close(); if (home) await fs.rm(home, { recursive: true, force: true }); });
+test.afterAll(async () => { await closeFixture(app, home); });
 test.beforeEach(async () => {
     await restorePreferences();
     await page.getByTestId('btnProjects').click();
@@ -90,18 +91,19 @@ test('appears at bottom left with both actions, preserves focus, and times out',
 
 test('hover pauses dismissal and preserves the remaining time', async () => {
     const card = await saveOrder();
-    await page.waitForTimeout(1000);
+    await page.clock.fastForward(1000);
     await card.hover();
-    await page.waitForTimeout(6500);
+    await page.clock.fastForward(6500);
     await expect(card).toBeVisible();
     await page.getByTestId('projectsTitle').hover();
+    await page.clock.fastForward(4000);
     await expect(card).toBeHidden({ timeout: 4000 });
 });
 
 test('focus pauses dismissal, and Escape and close restore focus', async () => {
     let card = await saveOrder();
     await card.getByRole('button', { name: 'Undo', exact: true }).focus();
-    await page.waitForTimeout(6500);
+    await page.clock.fastForward(6500);
     await expect(card).toBeVisible();
     await card.press('Escape');
     await expect(card).toBeHidden();
@@ -152,7 +154,7 @@ test('action failures stay visible for retry and do not dismiss a later result',
     await card.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(card.getByRole('alert')).toHaveText('The action could not be completed. Please try again.');
     await page.getByTestId('projectsTitle').click();
-    await page.waitForTimeout(6500);
+    await page.clock.fastForward(6500);
     await expect(card).toBeVisible();
     await expect(card.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
     await restorePreferences();
@@ -165,11 +167,10 @@ test('a modal pauses the timer and notifications match both approved themes', as
     await card.hover();
     for (const theme of ['dark', 'light']) {
         await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
-        await page.waitForTimeout(300);
-        await page.screenshot({ path: test.info().outputPath(`notification-${theme}.png`) });
+        await page.screenshot({ animations:'disabled', path: test.info().outputPath(`notification-${theme}.png`) });
     }
     const modal = await openOptions();
-    await page.waitForTimeout(6500);
+    await page.clock.fastForward(6500);
     await expect(card).toBeVisible();
     await modal.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(card).toBeHidden({ timeout: 7500 });
@@ -184,29 +185,30 @@ test('a pending action runs once and pauses dismissal until its result replaces 
         ipcMain.removeHandler('app.setUserPreferences');
         ipcMain.handle('app.setUserPreferences', async (event, ...args) => {
             ipc.notificationActionWrites += 1;
-            await new Promise(resolve => setTimeout(resolve, 9000));
+            await new Promise<void>(resolve => {Object.assign(ipc,{finishNotificationAction:resolve});});
             return original(event, ...args);
         });
     });
     await card.getByRole('button', { name: 'Undo', exact: true }).dblclick();
     await page.getByTestId('inputProjectSearch').click();
-    await page.waitForTimeout(6500);
+    await page.clock.fastForward(6500);
     await expect(card).toBeVisible();
     await expect(card.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+    await app.evaluate(({ipcMain})=>(ipcMain as typeof ipcMain & {finishNotificationAction:()=>void}).finishNotificationAction());
     await expect(page.getByRole('article', { name: 'Previous order restored', exact: true })).toBeVisible({ timeout: 5000 });
     expect(await app.evaluate(({ ipcMain }) => (ipcMain as typeof ipcMain & { notificationActionWrites: number }).notificationActionWrites)).toBe(1);
 });
 
 test('document visibility changes pause and resume the remaining notification time', async () => {
     const card = await saveOrder();
-    await page.waitForTimeout(1000);
+    await page.clock.fastForward(1000);
     // Playwright keeps the native page visible, so drive its visibility signal explicitly.
     await page.evaluate(() => {
         Object.defineProperty(document, 'hidden', { configurable: true, value: true });
         document.dispatchEvent(new Event('visibilitychange'));
     });
     try {
-        await page.waitForTimeout(6500);
+        await page.clock.fastForward(6500);
         await expect(card).toBeVisible();
     } finally {
         await page.evaluate(() => {
@@ -216,5 +218,6 @@ test('document visibility changes pause and resume the remaining notification ti
     }
     await expect(card).toBeVisible();
     await page.getByTestId('projectsTitle').hover();
+    await page.clock.fastForward(4000);
     await expect(card).toBeHidden({ timeout: 4000 });
 });

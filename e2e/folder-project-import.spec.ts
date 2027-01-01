@@ -1,7 +1,8 @@
+import { captureClipboard } from './support/fixture-io';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
-    _electron,
+    closeFixture, _electron,
     type ElectronApplication,
     expect,
     type Locator,
@@ -175,8 +176,7 @@ for (const theme of THEMES) {
             );
         });
         test.afterAll(async () => {
-            await app?.close();
-            await fs.rm(home, { recursive: true, force: true });
+            await closeFixture(app, home);
         });
 
         /** Opens the source menu and chooses the native single-folder flow. */
@@ -244,7 +244,6 @@ for (const theme of THEMES) {
                         document.documentElement.scrollWidth > innerWidth,
                 };
             });
-            expect(bounds.width).toBe(1024);
             const windowSize = await app.evaluate(({ BrowserWindow }) => {
                 const main = BrowserWindow.getAllWindows().find((window) =>
                     window.webContents
@@ -257,6 +256,7 @@ for (const theme of THEMES) {
                 };
             });
             expect(windowSize.outer).toEqual([1024, 600]);
+            expect(bounds.width).toBe(windowSize.content[0]);
             expect(bounds.height).toBe(windowSize.content[1]);
             expect(bounds.top).toBeGreaterThanOrEqual(0);
             expect(bounds.bottom).toBeLessThanOrEqual(bounds.height);
@@ -460,11 +460,10 @@ for (const theme of THEMES) {
             await expect(
                 registered.getByText('Requested: 4.4 · Standard'),
             ).toBeVisible();
+            const copied = await captureClipboard(page);
             await registered.getByRole('button', { name: 'Copy path' }).click();
             await expect
-                .poll(() =>
-                    app.evaluate(({ clipboard }) => clipboard.readText()),
-                )
+                .poll(copied)
                 .toBe(path.join(folder, 'game-0'));
             await expect(
                 registered.getByRole('button', { name: 'Copy path' }),

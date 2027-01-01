@@ -1,9 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
+import { closeFixture, launchFixture, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
 import { getMainWindow } from './splashscreen/getMainWindow';
-import { SAMPLE_PREFS, SAMPLE_PROJECTS } from './support/e2e-fixture-data';
-import { applyTheme, createFixtureHome, prepareAppWithStubbedData, writeJson } from './support/e2e-fixture-runtime';
+import { SAMPLE_PREFS, SAMPLE_PROJECTS, withFixtureEditors } from './support/e2e-fixture-data';
+import { applyTheme, captureProjectSelectionHandlers, createFixtureHome, prepareAppWithStubbedData, restoreProjectSelectionHandlers, writeJson } from './support/e2e-fixture-runtime';
 import { THEMES } from './support/e2e-fixture-theme';
 
 let app: ElectronApplication;
@@ -18,39 +18,23 @@ test.beforeEach(async () => {
     const prototype = SAMPLE_PROJECTS.find((project) => project.name === 'My Prototype')!;
     const existingA = SAMPLE_PROJECTS.find(project => project.name === 'My Awesome Game')!;
     const existingB = SAMPLE_PROJECTS.find(project => project.name === 'My Other Game')!;
-    await writeJson(path.join(home, '.gd-launcher', 'projects.json'), [
+    await writeJson(path.join(home, '.gd-launcher', 'projects.json'), withFixtureEditors(home, [
         { ...prototype, name: 'Gamma', path: '/fixture/gamma', added_at: new Date('2026-10-20T10:00:00Z') },
         { ...existingB, pinned: true, pinned_order: 1 },
         { ...prototype, name: 'Alpha', path: '/fixture/alpha', added_at: new Date('2026-10-20T12:00:00Z') },
         { ...existingA, pinned: true, pinned_order: 0 },
         { ...prototype, name: 'Beta', path: '/fixture/beta', added_at: new Date('2026-10-20T11:00:00Z') },
         { ...existingB, name: 'Older Unpinned', path: '/fixture/older', pinned: false, pinned_order: undefined },
-    ]);
-    const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
-    delete env.ELECTRON_RUN_AS_NODE;
-    app = await _electron.launch({ args: ['.', `--user-data-dir=${path.join(home, 'electron-user-data')}`], env: { ...env, GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: home } });
+    ]));
+    app = await launchFixture(home);
     page = await getMainWindow(app);
-    await app.evaluate(({ ipcMain }, names) => {
-        const ipc = ipcMain as typeof ipcMain & { _invokeHandlers: Map<string, (...args: unknown[]) => unknown>; selectionHandlers: Map<string, (...args: unknown[]) => unknown> };
-        ipc.selectionHandlers = new Map(names.map((name) => [name, ipc._invokeHandlers.get(name)!]));
-    }, channels);
+    await captureProjectSelectionHandlers(page, app, channels);
     await prepareAppWithStubbedData(page, app, { preferences: { ...SAMPLE_PREFS, language: 'en' } });
-    await app.evaluate(({ ipcMain, BrowserWindow }) => {
-        const ipc = ipcMain as typeof ipcMain & { selectionHandlers: Map<string, (...args: unknown[]) => unknown> };
-        for (const [name, handler] of ipc.selectionHandlers) { ipcMain.removeHandler(name); ipcMain.handle(name, handler); }
-        for (const window of BrowserWindow.getAllWindows()) {
-            const contents = window.webContents as typeof window.webContents & { __e2eFixtureProjects?: unknown };
-            contents.__e2eFixtureProjects = undefined;
-        }
-    });
-    await page.reload();
-    await page.getByTestId('btnProjects').click();
-    await page.setViewportSize({ width: 1024, height: 800 });
+    await restoreProjectSelectionHandlers(page, app);
     await expect(row('Gamma')).toBeVisible();
 });
 test.afterEach(async () => {
-    await app?.close();
-    if (home) await fs.rm(home, { recursive: true, force: true });
+    await closeFixture(app, home);
 });
 
 /** Finds one project in any presentation.

@@ -1,6 +1,4 @@
-import { _electron, expect, test, type ElectronApplication, type Page } from './support/electron.fixture';
-import fs from 'node:fs/promises';
-import path from 'node:path';
+import { closeFixture, launchFixture, expect, test, type ElectronApplication, type Page } from './support/electron.fixture';
 import { createFixtureHome, setAppLanguage } from './support/e2e-fixture-runtime';
 import { getMainWindow } from './splashscreen/getMainWindow';
 
@@ -24,8 +22,7 @@ test.beforeEach(async () => {
 });
 
 test.afterEach(async () => {
-    await electronApp?.close();
-    await fs.rm(fixtureHome, { recursive: true, force: true });
+    await closeFixture(electronApp, fixtureHome);
 });
 
 test('confirms a save, disables modal actions while pending, and shows restart guidance', async () => {
@@ -283,13 +280,7 @@ for (const available of [true, false]) {
 
 /** Launches a new isolated Electron application for the current fixture home. */
 async function launchApp(): Promise<void> {
-    electronApp = await _electron.launch({
-        args: [
-            '.',
-            `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`,
-        ],
-        env: createIsolatedLaunchEnvironment(fixtureHome),
-    });
+    electronApp = await launchFixture(fixtureHome);
     mainPage = await getMainWindow(electronApp);
     await setAppLanguage(mainPage, 'English', false);
 }
@@ -416,35 +407,4 @@ async function releasePreferenceSave(): Promise<void> {
         }
         release();
     });
-}
-
-/**
- * Creates an environment that keeps this test's launcher data isolated.
- *
- * @param homeDir - Temporary home directory for this Electron fixture.
- * @returns Environment values for the launched Electron process.
- */
-function createIsolatedLaunchEnvironment(
-    homeDir: string,
-): Record<string, string> {
-    const launchEnvironment: Record<string, string> = {
-        ...Object.fromEntries(
-            Object.entries(process.env).filter(
-                (entry): entry is [string, string] =>
-                    typeof entry[1] === 'string',
-            ),
-        ),
-        APPDATA: path.join(homeDir, 'AppData', 'Roaming'),
-        HOME: homeDir,
-        LOCALAPPDATA: path.join(homeDir, 'AppData', 'Local'),
-        USERPROFILE: homeDir,
-        XDG_CACHE_HOME: path.join(homeDir, '.cache'),
-        XDG_CONFIG_HOME: path.join(homeDir, '.config'),
-        XDG_DATA_HOME: path.join(homeDir, '.local', 'share'),
-        XDG_STATE_HOME: path.join(homeDir, '.local', 'state'),
-        GODOT_LAUNCHER_E2E_FIXTURES: '1',
-        GODOT_LAUNCHER_E2E_HOME_DIR: homeDir,
-    };
-    delete launchEnvironment.ELECTRON_RUN_AS_NODE;
-    return launchEnvironment;
 }

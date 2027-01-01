@@ -12,6 +12,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gitEnvironment } from './git-environment.mjs';
 
 if (process.platform !== 'win32') {
     throw new Error('The Windows askpass helper tests must run on Windows.');
@@ -55,7 +56,8 @@ try {
         'path with spaces - Żółw',
         'godot-launcher-git-askpass.exe',
     );
-    await copyFileWithParents(helperPath, spacedHelper);
+    await mkdir(path.dirname(spacedHelper), { recursive: true });
+    await copyFile(helperPath, spacedHelper);
     await testCredentialHelper(spacedHelper);
     await testGitCredentialFill(spacedHelper);
 } finally {
@@ -321,7 +323,10 @@ function readPeString(file, offset) {
     return file.toString('ascii', offset, end);
 }
 
-/** Verifies that the executable machine field matches the requested output. */
+/** Verifies that the executable machine field matches the requested output.
+ * @param {string} executable Helper executable path.
+ * @param {string} architecture Expected CPU architecture.
+ */
 async function verifyPeArchitecture(executable, architecture) {
     const file = await readFile(executable);
     const peOffset = file.readUInt32LE(0x3c);
@@ -329,7 +334,9 @@ async function verifyPeArchitecture(executable, architecture) {
     assert.equal(machine, architecture === 'arm64' ? 0xaa64 : 0x8664);
 }
 
-/** Covers direct username and password requests. */
+/** Covers direct username and password requests.
+ * @param {string} executable Askpass launcher path.
+ */
 async function testDirectRequests(executable) {
     await withCredentialServer({}, async ({ port, requests }) => {
         const environment = credentialEnvironment(port);
@@ -362,7 +369,9 @@ async function testDirectRequests(executable) {
     });
 }
 
-/** Covers rejecting sessions and bounded protocol failures. */
+/** Covers rejecting sessions and bounded protocol failures.
+ * @param {string} executable Askpass launcher path.
+ */
 async function testFailures(executable) {
     const missingSession = await run(executable, ['Username:']);
     assertFailure(missingSession);
@@ -504,7 +513,8 @@ function run(command, argumentsList, { environment = {}, input = '', keepOpen = 
     assert.equal(argumentsList.some((value) => value.includes(password)), false);
     return new Promise((resolve, reject) => {
         const child = spawn(command, argumentsList, {
-            env: { ...process.env, ...environment },
+            cwd: temporaryDirectory,
+            env: { ...gitEnvironment(temporaryDirectory), ...environment },
             windowsHide: true,
             timeout: 15_000,
         });
@@ -661,7 +671,9 @@ function credentialInput(target) {
     return `protocol=${target.protocol}\nhost=${target.host}\npath=${target.path}\n\n`;
 }
 
-/** Returns an environment containing only opaque session routing values. */
+/** Returns an environment containing only opaque session routing values.
+ * @param {number} port Loopback port of the test server.
+ */
 function credentialEnvironment(port) {
     return {
         GODOT_LAUNCHER_GIT_CREDENTIAL_PORT: String(port),
@@ -678,13 +690,9 @@ async function reserveUnusedPort() {
     return port;
 }
 
-/** Copies a file after creating its parent directory. */
-async function copyFileWithParents(source, destination) {
-    await mkdir(path.dirname(destination), { recursive: true });
-    await copyFile(source, destination);
-}
-
-/** Verifies silent rejection. */
+/** Verifies rejection without leaking credentials.
+ * @param {object} result Captured process result.
+ */
 function assertFailure(result) {
     assert.equal(result.code, 1);
     assert.equal(result.stdout, '');

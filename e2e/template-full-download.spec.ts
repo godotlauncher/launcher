@@ -1,3 +1,4 @@
+import { missingFile } from './support/fixture-io';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -98,7 +99,7 @@ async function openFallback() {
 /** Confirms failure or cancellation removed only the private operation staging. */
 async function stagingClean() {
     const work=path.join(path.dirname(root),'.godot-launcher-template-work');
-    await expect.poll(async()=>await fs.readdir(work).catch(()=>[])).toEqual([]);
+    await expect.poll(async()=>(await fs.readdir(work).catch(missingFile)) ?? []).toEqual([]);
 }
 
 test('downloads and extracts a complete TPZ through the real bridge while preserving installed and extra files',async()=>{

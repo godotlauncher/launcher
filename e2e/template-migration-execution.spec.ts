@@ -1,3 +1,4 @@
+import { missingFile } from './support/fixture-io';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
@@ -537,13 +538,16 @@ test('copies each entry once when the filesystem refuses a cross-drive rename', 
     }
 });
 
-test('shares a read-only custom folder and preserves its permissions and empty subfolders', async () => {
-    test.skip(process.platform === 'win32', 'POSIX directory permissions are not applied on Windows.');
+test('shares a custom folder and preserves read-only permissions and empty subfolders', async () => {
     const source = path.join(local(), ids[1], 'read-only');
     const destination = path.join(root, ids[1], 'read-only');
     await fs.mkdir(path.join(source, 'empty'), { recursive: true });
     await fs.writeFile(path.join(source, 'notes.txt'), 'custom notes');
-    await fs.chmod(source, 0o555);
+    // Windows represents read-only on a file, POSIX also supports directory modes.
+    const windows = process.platform === 'win32';
+    const protectedSource = windows ? path.join(source,'notes.txt') : source;
+    const protectedTarget = windows ? path.join(destination,'notes.txt') : destination;
+    await fs.chmod(protectedSource, windows ? 0o444 : 0o555);
     try {
         const review = data(await request<TemplateMigrationReview>('reviewMigration', decisions({
             mode: 'per-version',
@@ -553,11 +557,12 @@ test('shares a read-only custom folder and preserves its permissions and empty s
         expect(job.migration?.versions.find((version) => version.projectPath === projects[0].path && version.setId === ids[1])?.status).toBe('complete');
         expect(await fs.readFile(path.join(destination, 'notes.txt'), 'utf8')).toBe('custom notes');
         expect((await fs.stat(path.join(destination, 'empty'))).isDirectory()).toBe(true);
-        expect((await fs.stat(destination)).mode & 0o777).toBe(0o555);
+        const mode = (await fs.stat(protectedTarget)).mode;
+        expect(mode & (windows ? 0o200 : 0o777)).toBe(windows ? 0 : 0o555);
         expect(data(await request<TemplateMigrationAssessment>('getMigrationAssessment')).recoveryIds).toEqual([]);
     } finally {
-        for (const folder of [source, destination])
-            await fs.chmod(folder, 0o755).catch(() => {});
+        for (const file of [protectedSource, protectedTarget])
+            await fs.chmod(file, windows ? 0o666 : 0o755).catch(missingFile);
     }
 });
 
@@ -576,7 +581,7 @@ test('metadata-only folders connect automatically without offering migration', a
     await page.getByTestId('btnExportTemplates').click();
     for (const index of [0, 1]) {
         await expect
-            .poll(async () => (await fs.lstat(local(index))).isSymbolicLink())
+            .poll(async () => (await fs.lstat(local(index)).catch(missingFile))?.isSymbolicLink())
             .toBe(true);
         expect(await fs.realpath(local(index))).toBe(await fs.realpath(root));
         expect(

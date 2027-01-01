@@ -107,9 +107,13 @@ describe('addVSCodeNETLaunchConfig', () => {
             .mock.calls.find((c) => c[0].toString().endsWith('launch.json'));
         const launchCfg = JSON.parse(launchCall?.[1] as string);
 
-        // match mac .app path regardless of path separators or drive letters
-        expect(String(launchCfg.configurations[0].program)).toMatch(
-            /Applications[\\/ ]Godot\.app[\\/ ]Contents[\\/ ]MacOS[\\/ ]Godot/i,
+        expect(launchCfg.configurations[0].program).toBe(
+            path.resolve(
+                '/Applications/Godot.app',
+                'Contents',
+                'MacOS',
+                'Godot',
+            ),
         );
 
         Object.defineProperty(process, 'platform', {

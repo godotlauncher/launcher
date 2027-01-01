@@ -1,8 +1,10 @@
+import { missingFile } from './support/fixture-io';
+import { commandPath, createCommandLineEditors, invokeEditor, registration, runWrapper, windows } from './support/command-line-fixture';
 import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { _electron, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
+import { closeFixture, launchFixture, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
 import { CommandLinePathAdapter } from '../main/src/editor-installs/command-line-path.adapter';
 import { createGodotWrapper } from '../main/src/editor-installs/command-line-godot.util';
 import { getMainWindow } from './splashscreen/getMainWindow';
@@ -14,42 +16,29 @@ let app: ElectronApplication;
 let page: Page;
 let home: string;
 let executable: string;
-let appClosed = false;
 let wrapper: string;
 let firstRow: ReturnType<Page['getByTestId']>;
 let secondRow: ReturnType<Page['getByTestId']>;
 test.describe.configure({ mode: 'serial' });
-test.skip(os.platform() === 'win32', 'Native Windows wrapper execution is checked on a Windows host separately.');
 
 test.beforeAll(async () => {
     home = await fs.realpath(await createFixtureHome());
-    const first = path.join(home, "Editors with spaces and 'quotes'", 'first');
-    const second = path.join(home, 'Editors', 'second');
-    const releases = [];
-    for (const [index, directory] of [first, second].entries()) {
-        const editorPath = os.platform() === 'darwin' ? `${directory}.app` : directory;
-        const target = os.platform() === 'darwin' ? path.join(editorPath, 'Contents', 'MacOS', 'Godot') : editorPath;
-        await fs.mkdir(path.dirname(target), { recursive: true });
-        await fs.writeFile(target, '#!/bin/sh\nprintf "%s\\n" "$PWD" "$@"\nprintf "%s\\n" "editor stderr" >&2\nexit 23\n', { mode: 0o755 });
-        if (index === 0) executable = target;
-        releases.push({ ...SAMPLE_INSTALLED_RELEASES_WITH_CUSTOM[index], ...(index === 1 ? { source: 'custom' as const, managed_by_launcher: false, name: 'Test Custom Editor' } : {}), editor_path: editorPath, install_path: os.platform() === 'darwin' ? editorPath : path.dirname(editorPath), console_path: undefined, valid: true });
-    }
+    const editors = await createCommandLineEditors(home, SAMPLE_INSTALLED_RELEASES_WITH_CUSTOM);
+    const { releases } = editors;
+    executable = editors.executable;
     await writeJson(path.join(home, '.gd-launcher', 'installed-releases.json'), releases);
     await writeJson(path.join(home, '.gd-launcher', 'projects.json'), []);
-    const env: Record<string, string> = { ...Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string')), PATH: '/usr/bin:/bin', GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: home };
-    delete env.ELECTRON_RUN_AS_NODE;
-    app = await _electron.launch({ args: ['.', `--user-data-dir=${path.join(home, 'electron-user-data')}`], env });
+    app = await launchFixture(home);
     page = await getMainWindow(app);
     await setAppLanguage(page, 'English');
     await page.getByTestId('btnInstalls').click();
     firstRow = page.getByTestId(`installedReleaseRow_${releases[0].version}_${releases[0].mono ? 'mono' : 'standard'}`);
     secondRow = page.getByTestId(`installedReleaseRow_${releases[1].version}_${releases[1].mono ? 'mono' : 'standard'}`);
-    wrapper = os.platform() === 'darwin' ? path.join(home, 'Library', 'Application Support', 'GodotLauncher', 'bin', 'godot') : path.join(home, '.local', 'share', 'godot-launcher', 'bin', 'godot');
+    wrapper = commandPath(home);
 });
 
 test.afterAll(async () => {
-    if (!appClosed) await app?.close();
-    if (home) await fs.rm(home, { recursive: true, force: true });
+    await closeFixture(app, home);
 });
 
 test('opens CLI-only install settings and cancels setup without changing the default', async () => {
@@ -123,17 +112,22 @@ test('selects through Electron, explains preferences and forwards terminal IO, d
     await page.getByRole('button', { name: 'Ok', exact: true }).click();
     await expect(firstRow.getByRole('button', { name: 'Default command-line Godot', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(firstRow.getByRole('img', { name: 'Default command-line Godot', exact: true })).toBeVisible();
-    const result = await run(wrapper, ['--headless', 'value with spaces', '$(echo literal)', "a'b", ''], home);
+    const result = await runWrapper(wrapper, ['--headless', 'value with spaces', '$(echo literal)', "a'b", ''], home);
     expect(result.code).toBe(23);
-    expect(result.stdout.split('\n')).toEqual([home, '--headless', 'value with spaces', '$(echo literal)', "a'b", '', '']);
+    expect(result.stdout.split('\n')).toEqual([executable, home, '--headless', 'value with spaces', '$(echo literal)', "a'b", '', '']);
     expect(result.stderr).toBe('editor stderr\n');
-    const shellResult = await run('/bin/bash', ['-ic', 'godot --version'], home);
-    expect(shellResult.code).toBe(23);
-    expect(shellResult.stdout).toContain('--version');
     if (process.env.GODOT_LAUNCHER_PREVIEW_DIR) {
         await fs.mkdir(process.env.GODOT_LAUNCHER_PREVIEW_DIR, { recursive: true });
         await page.screenshot({ path: path.join(process.env.GODOT_LAUNCHER_PREVIEW_DIR, 'command-line-godot.png') });
     }
+});
+
+test('finds the selected command through the registered PATH', async () => {
+    test.skip(!windows && !(await fs.stat('/bin/bash').catch(missingFile))?.isFile(), 'The POSIX PATH check requires Bash.');
+    await invokeEditor(page, 'editorInstalls.setCommandLineGodot', SAMPLE_INSTALLED_RELEASES_WITH_CUSTOM[0]);
+    const result = await runWrapper('godot', ['--version'], home);
+    expect(result.code).toBe(23);
+    expect(result.stdout.split('\n')).toEqual([executable, home, '--version', '']);
 });
 
 test('synchronises the drawer with the quick action and survives closing during a failed change', async () => {
@@ -154,7 +148,7 @@ test('synchronises the drawer with the quick action and survives closing during 
     await expect(toggle).toBeChecked();
     await expect(toggle).toBeEnabled();
     await expect(drawer.getByText(/is now the default godot command/)).toHaveCount(0);
-    await holdCommandLineSetup(true);
+    await holdCommandLineSetup('failure');
     try {
         await toggle.click();
         await expect(toggle).toBeChecked();
@@ -237,7 +231,7 @@ test('keeps CLI settings operable in both themes at a narrower enlarged layout',
 
 test('retains the default on external disappearance and reports a missing target without fallback', async () => {
     await fs.rename(executable, `${executable}.away`);
-    const result = await run(wrapper, ['--version'], home);
+    const result = await runWrapper(wrapper, ['--version'], home);
     expect(result.code).toBe(127);
     expect(result.stderr).toContain('selected Godot editor is unavailable');
     await expect(firstRow.getByRole('button', { name: 'Default command-line Godot', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -245,7 +239,7 @@ test('retains the default on external disappearance and reports a missing target
 });
 
 test('shows the target button as busy during a failed switch and keeps the previous default', async () => {
-    await holdCommandLineSetup(true);
+    await holdCommandLineSetup('failure');
     try {
         await secondRow.getByRole('button', { name: 'Default command-line Godot', exact: true }).click();
         const pending = secondRow.getByRole('button', { name: 'Default command-line Godot', exact: true });
@@ -268,26 +262,49 @@ test('shows the target button as busy during a failed switch and keeps the previ
     await expect(secondRow.getByRole('button', { name: 'Default command-line Godot', exact: true })).toBeEnabled();
 });
 
-test('warns about an existing command without repeating the restart reminder', async () => {
-    const profile = path.join(home, '.bashrc');
-    const original = await fs.readFile(profile, 'utf8');
+test('detects an overriding Bash function in the disposable profile', async () => {
+    test.skip(windows, 'Requires native Bash startup files.');
+    test.skip(!(await fs.stat('/bin/bash').catch(missingFile))?.isFile(), 'Bash is unavailable.');
+    const shellHome = path.join(home, 'bash home');
+    await fs.mkdir(shellHome);
+    await fs.writeFile(path.join(shellHome, '.bashrc'), 'function godot() { echo another-editor; }\n');
+    const probe = new CommandLinePathAdapter({
+        platform: process.platform, home: shellHome, shell: '/bin/bash',
+        env: { HOME: shellHome, PATH: path.join(shellHome, 'empty-bin') },
+    });
+    expect(await probe.findConflict('godot')).toBe('godot');
+});
+
+test('warns about a reported command conflict without repeating the restart reminder', async () => {
+    await invokeEditor(page, 'editorInstalls.setCommandLineGodot', SAMPLE_INSTALLED_RELEASES_WITH_CUSTOM[0]);
+    await page.reload();
+    await page.getByTestId('btnInstalls').click();
+    await expect(firstRow.getByRole('button', { name: 'Default command-line Godot', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const warning = page.getByRole('dialog', { name: 'Default command-line Godot', exact: true });
+    const restore = await app.evaluateHandle((_, entry) => {
+        const requireModule = process.getBuiltinModule('node:module')!.createRequire(entry);
+        const { CommandLinePathAdapter } = requireModule('./editor-installs/command-line-path.adapter.js');
+        const adapter = CommandLinePathAdapter.prototype;
+        const original = adapter.register;
+        adapter.register = async () => ({ conflict: 'godot', pathChanged: false });
+        return () => { adapter.register = original; };
+    }, path.resolve('dist-electron/main.js'));
     try {
-        await fs.writeFile(profile, `${original}\nfunction godot() { echo another-editor; }\n`);
         await secondRow.getByRole('button', { name: 'Default command-line Godot', exact: true }).click();
-        const warning = page.getByRole('dialog', { name: 'Default command-line Godot', exact: true });
         await expect(warning).toContainText('Another godot command takes precedence');
         await expect(warning).not.toContainText('Restart your terminal');
-        await warning.getByRole('button', { name: 'Ok', exact: true }).click();
     } finally {
-        await fs.writeFile(profile, original);
+        await restore.evaluate(reset => reset());
+        await restore.dispose();
     }
+    await warning.getByRole('button', { name: 'Ok', exact: true }).click();
     await firstRow.getByRole('button', { name: 'Default command-line Godot', exact: true }).click();
     await expect(firstRow.getByRole('button', { name: 'Default command-line Godot', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('shows the restart reminder again when a switch repairs PATH setup', async () => {
-    await fs.writeFile(path.join(home, '.profile'), '# PATH configuration removed\n');
+    await fs.writeFile(windows ? registration(home) : path.join(home, '.profile'), '# PATH configuration removed\n');
     await secondRow.getByRole('button', { name: 'Default command-line Godot', exact: true }).click();
     const reminder = page.getByRole('dialog', { name: 'Default command-line Godot', exact: true });
     await expect(reminder).toContainText('Restart your terminal');
@@ -298,7 +315,7 @@ test('shows the restart reminder again when a switch repairs PATH setup', async 
 });
 
 test('switches and clears the default while keeping PATH setup for reuse', async () => {
-    const originalProfile = await fs.readFile(path.join(home, '.bashrc'), 'utf8');
+    const originalProfile = await fs.readFile(registration(home), 'utf8');
     await holdCommandLineSetup();
     try {
         await secondRow.getByRole('button', { name: 'Default command-line Godot', exact: true }).click();
@@ -332,7 +349,7 @@ test('switches and clears the default while keeping PATH setup for reuse', async
     await expect(secondRow.getByRole('button', { name: 'Default command-line Godot', exact: true })).toHaveAttribute('aria-pressed', 'false');
     await expect(fs.stat(wrapper)).rejects.toMatchObject({ code: 'ENOENT' });
     await expect(secondRow.getByRole('img', { name: 'Default command-line Godot', exact: true })).toHaveCount(0);
-    expect(await fs.readFile(path.join(home, '.bashrc'), 'utf8')).toBe(originalProfile);
+    expect(await fs.readFile(registration(home), 'utf8')).toBe(originalProfile);
     expect((await fs.stat(path.dirname(wrapper))).isDirectory()).toBe(true);
 });
 
@@ -354,23 +371,24 @@ test('warns on single and bulk removal and clears only the wrapper on confirmed 
     await dialog.getByRole('button', { name: 'Remove selected (1)', exact: true }).click();
     await expect(dialog).not.toBeVisible();
     await expect(fs.stat(wrapper)).rejects.toMatchObject({ code: 'ENOENT' });
-    expect(await fs.readFile(path.join(home, '.bashrc'), 'utf8')).toContain('Godot Launcher PATH');
+    expect(await fs.readFile(registration(home), 'utf8')).toContain(path.dirname(wrapper));
 });
 
 test('respects ZDOTDIR from .zshenv and detects login-profile conflicts', async () => {
-    test.skip(!await fs.access('/bin/zsh').then(() => true, () => false), 'Zsh is unavailable on this host.');
+    test.skip(windows, 'Zsh registration requires a POSIX host.');
+    test.skip(!(await fs.stat('/bin/zsh').catch(missingFile))?.isFile(), 'Zsh is unavailable on this host.');
     const shellHome = path.join(home, 'zsh home');
     const config = path.join(shellHome, 'custom-zsh');
     await fs.mkdir(config, { recursive: true });
     await fs.writeFile(path.join(shellHome, '.zshenv'), 'export ZDOTDIR="$HOME/custom-zsh"\n');
-    const env = { HOME: shellHome, PATH: '/usr/bin:/bin', ZDOTDIR: undefined };
+    const env = { HOME: shellHome, PATH: path.join(shellHome,'empty-bin') };
     const adapter = new CommandLinePathAdapter({ platform: os.platform(), home: shellHome, env, shell: '/bin/zsh' });
     await fs.mkdir(adapter.binDirectory, { recursive: true });
     await fs.writeFile(adapter.wrapperPath, createGodotWrapper(executable, os.platform()), { mode: 0o755 });
     expect(await adapter.register()).toEqual({ conflict: null, pathChanged: true });
     expect(await fs.readFile(path.join(config, '.zshrc'), 'utf8')).toContain(adapter.binDirectory);
     await expect(fs.stat(path.join(shellHome, '.zshrc'))).rejects.toMatchObject({ code: 'ENOENT' });
-    const resolved = await new Promise<string>((resolve, reject) => execFile('/bin/zsh', ['-ic', 'command -v godot'], { env }, (error, stdout) => error ? reject(error) : resolve(stdout.trim())));
+    const resolved = await new Promise<string>((resolve, reject) => execFile('/bin/zsh', ['-ic', 'command -v godot'], { cwd: shellHome, env, timeout: 10000 }, (error, stdout) => error ? reject(error) : resolve(stdout.trim())));
     expect(resolved).toBe(adapter.wrapperPath);
     const existing = path.join(shellHome, 'existing-bin');
     await fs.mkdir(existing);
@@ -385,10 +403,10 @@ test('runs the selected editor with Godot Launcher closed', async () => {
     await page.getByRole('dialog', { name: 'Set as terminal default?', exact: true }).getByRole('button', { name: 'Set as default', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await app.close();
-    appClosed = true;
-    const result = await run(wrapper, ['--version'], home);
+
+    const result = await runWrapper(wrapper, ['--version'], home);
     expect(result.code).toBe(23);
-    expect(result.stdout).toContain('--version');
+    expect(result.stdout.split('\n')).toEqual([executable, home, '--version', '']);
 });
 
 /** Holds an authoritative selection read until the fixture releases its failure. */
@@ -416,10 +434,10 @@ async function releaseCommandLineRead() {
 
 /**
  * Holds the real preload request so busy UI can be inspected without timing guesses.
- * @param fail - Whether the held request should fail before calling the real handler.
+ * @param outcome - Whether to forward the operation or simulate a failure.
  */
-async function holdCommandLineSetup(fail = false) {
-    await app.evaluate(({ ipcMain }, shouldFail) => {
+async function holdCommandLineSetup(outcome: 'success' | 'failure' = 'success') {
+    await app.evaluate(({ ipcMain }, result) => {
         const channel = 'editorInstalls.setCommandLineGodot';
         const ipc = ipcMain as typeof ipcMain & { _invokeHandlers: Map<string, (...args: unknown[]) => unknown> };
         const handler = ipc._invokeHandlers.get(channel)!;
@@ -431,10 +449,10 @@ async function holdCommandLineSetup(fail = false) {
         ipcMain.handle(channel, async (...args) => {
             gate.commandLineCalls++;
             await pending;
-            if (shouldFail) throw new Error('Simulated command-line setup failure');
+            if (result === 'failure') throw new Error('Simulated command-line setup failure');
             return handler(...args);
         });
-    }, fail);
+    }, outcome);
 }
 
 /** Releases the held request and restores the production handler. */
@@ -444,14 +462,4 @@ async function releaseCommandLineSetup() {
         gate.releaseCommandLineSetup();
         gate.restoreCommandLineSetup();
     });
-}
-
-/**
- * Runs a real generated wrapper or fresh interactive shell with an isolated home.
- * @param command - Wrapper or shell executable.
- * @param args - Literal process arguments.
- * @param cwd - Working directory shared with the fixture home.
- */
-function run(command: string, args: string[], cwd: string): Promise<{ code: number; stdout: string; stderr: string }> {
-    return new Promise((resolve) => execFile(command, args, { cwd, env: { HOME: home, PATH: '/usr/bin:/bin', ZDOTDIR: home }, encoding: 'utf8' }, (error, stdout, stderr) => resolve({ code: typeof error?.code === 'number' ? error.code : error ? -1 : 0, stdout, stderr })));
 }

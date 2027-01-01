@@ -435,7 +435,7 @@ export function ProjectImportReviewList({
             )}
             <section
                 aria-label={t('addProject.remote.review.title')}
-                className="project-import-scroll min-h-0 flex-1 pr-3"
+                className="project-import-scroll min-h-0 flex-1 pr-3 pb-px"
             >
                 {sections.map((section) => (
                     <section

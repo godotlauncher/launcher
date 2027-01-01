@@ -1,7 +1,6 @@
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
-    _electron,
+    closeFixture, launchFixture,
     type ElectronApplication,
     expect,
     type Page,
@@ -40,17 +39,13 @@ test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
     fixtureHome = await createFixtureHome();
-    electronApp = await _electron.launch({
-        args: ['.', `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`],
-        env: createIsolatedLaunchEnvironment(fixtureHome),
-    });
+    electronApp = await launchFixture(fixtureHome);
     mainPage = await getMainWindow(electronApp);
     await setAppLanguage(mainPage, 'English');
 });
 
 test.afterAll(async () => {
-    await electronApp.close();
-    await fs.rm(fixtureHome, { recursive: true, force: true });
+    await closeFixture(electronApp, fixtureHome);
 });
 
 test('installs one exact missing editor for shared projects without launching them', async () => {
@@ -386,35 +381,4 @@ async function readLaunchCalls(): Promise<number> {
         };
         return state.__projectEditorDownloadLaunches ?? 0;
     });
-}
-
-/**
- * Creates an isolated environment for one Electron E2E app.
- *
- * @param homeDir - Fixture home used for launcher state.
- * @returns Environment variables for the fixture Electron process.
- */
-function createIsolatedLaunchEnvironment(
-    homeDir: string,
-): Record<string, string> {
-    const environment: Record<string, string> = {
-        ...Object.fromEntries(
-            Object.entries(process.env).filter(
-                (entry): entry is [string, string] =>
-                    typeof entry[1] === 'string',
-            ),
-        ),
-        APPDATA: path.join(homeDir, 'AppData', 'Roaming'),
-        HOME: homeDir,
-        LOCALAPPDATA: path.join(homeDir, 'AppData', 'Local'),
-        USERPROFILE: homeDir,
-        XDG_CACHE_HOME: path.join(homeDir, '.cache'),
-        XDG_CONFIG_HOME: path.join(homeDir, '.config'),
-        XDG_DATA_HOME: path.join(homeDir, '.local', 'share'),
-        XDG_STATE_HOME: path.join(homeDir, '.local', 'state'),
-        GODOT_LAUNCHER_E2E_FIXTURES: '1',
-        GODOT_LAUNCHER_E2E_HOME_DIR: homeDir,
-    };
-    delete environment.ELECTRON_RUN_AS_NODE;
-    return environment;
 }

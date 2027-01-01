@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
-    _electron,
+    closeFixture, _electron,
     type ElectronApplication,
     expect,
     type Page,
@@ -44,8 +44,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-    await app?.close();
-    if (fixtureHome) await fs.rm(fixtureHome, { recursive: true, force: true });
+    await closeFixture(app, fixtureHome);
 });
 
 test('saves preferences through the real bridge and retains them after restart', async () => {

@@ -1,5 +1,6 @@
 import path from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { setTimeout as delay } from 'node:timers/promises';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectsStore } from '../projects/projects.store.js';
 import { readImportedTemplates } from './imported-templates.store.js';
 import {
@@ -32,6 +33,9 @@ vi.mock('./template-storage.schema.js', () => ({
     templateStorageSavedSchema: { safeParse: vi.fn() },
 }));
 vi.mock('node:fs', () => ({ promises: files, constants: { W_OK: 2 } }));
+vi.mock('node:timers/promises', () => ({
+    setTimeout: vi.fn(async () => undefined),
+}));
 vi.mock('../config/current-app-config.js', () => ({
     getCurrentAppConfig: () => ({
         paths: {
@@ -288,6 +292,91 @@ describe('fresh imported storage', () => {
         expect(files.rm).not.toHaveBeenCalledWith(
             importedDefault,
             expect.anything(),
+        );
+    });
+});
+
+describe('atomic move journal replacement', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('completes a move after a transient Windows lock on the verified journal', async () => {
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('win32');
+        const storage = service();
+        const review = await storage.prepare('official', destination);
+        files.rename
+            .mockResolvedValueOnce(undefined)
+            .mockRejectedValueOnce(failure('EPERM'));
+        const original = files.lstat.getMockImplementation();
+        files.symlink.mockImplementation(
+            async (target: string, link: string) => {
+                if (link !== official) return;
+                files.readlink.mockResolvedValue(target);
+                files.lstat.mockImplementation(async (filename: string) => {
+                    if (filename === official) return entry('link');
+                    if (filename === destination) return entry('directory');
+                    return original?.(filename);
+                });
+            },
+        );
+
+        await storage.start(review.token);
+        await vi.waitFor(() => expect(storage.isActive()).toBe(false));
+
+        expect((await storage.getSettings()).job?.stage).toBe('complete');
+        expect(delay).toHaveBeenCalledExactlyOnceWith(25);
+        const [, denied, retry] = files.rename.mock.calls;
+        expect(denied).toEqual([
+            expect.stringContaining(`${journal}.`),
+            journal,
+        ]);
+        expect(retry).toEqual(denied);
+        const removal = files.rm.mock.calls.findIndex(
+            ([file]) => file === journal,
+        );
+        expect(files.rm.mock.invocationCallOrder[removal]).toBeGreaterThan(
+            files.rename.mock.invocationCallOrder[2],
+        );
+        expect(files.unlink).not.toHaveBeenCalledWith(journal);
+    });
+
+    it.each([
+        ['win32', 'EPERM', [25, 50, 100]],
+        ['win32', 'ENOSPC', []],
+        ['linux', 'EPERM', []],
+    ] as const)(
+        'reports a persistent %s journal error %s after delays of %j ms',
+        async (platform, code, delays) => {
+            vi.spyOn(process, 'platform', 'get').mockReturnValue(platform);
+            const storage = service();
+            const review = await storage.prepare('official', destination);
+            files.rename.mockRejectedValue(failure(code));
+
+            await storage.start(review.token);
+            await vi.waitFor(() => expect(storage.isActive()).toBe(false));
+
+            expect((await storage.getSettings()).job?.stage).toBe('error');
+            expect(vi.mocked(delay).mock.calls.map(([ms]) => ms)).toEqual(
+                delays,
+            );
+            expect(files.rename).toHaveBeenCalledTimes(delays.length + 1);
+            for (const [source, target] of files.rename.mock.calls) {
+                expect(target).toBe(journal);
+                expect(source).toBe(files.rename.mock.calls[0][0]);
+            }
+        },
+    );
+
+    it('does not retry Windows permission failures on saved locations', async () => {
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('win32');
+        const denied = failure('EPERM');
+        files.rename.mockRejectedValue(denied);
+        await expect(service().bootstrapImportedDefault()).rejects.toBe(denied);
+        expect(delay).not.toHaveBeenCalled();
+        expect(files.rename).toHaveBeenCalledExactlyOnceWith(
+            expect.stringContaining(`${state}.`),
+            state,
         );
     });
 });

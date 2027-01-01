@@ -37,7 +37,7 @@ function SortableGroupRow({
     disabled: boolean;
 }) {
     const { t } = useTranslation('projects');
-    const { ref, handleRef, isDragging, isDropTarget } = useSortable({
+    const { ref, handleRef, isDragging, isDragSource } = useSortable({
         id: group,
         index,
         group: 'project-group-order',
@@ -52,7 +52,7 @@ function SortableGroupRow({
                 aria-label={t('pinning.reorder.label', {
                     project: t(`sections.${group}`),
                 })}
-                className={`flex min-h-14 w-full touch-none items-center gap-3 rounded-md border bg-base-200 px-4 py-3 text-left text-base font-semibold cursor-grab active:cursor-grabbing ${isDragging ? 'relative z-10 border-primary shadow-lg' : isDropTarget ? 'border-primary' : 'border-base-content/15 hover:border-primary'}`}
+                className={`flex min-h-14 w-full touch-none items-center gap-3 rounded-md border bg-base-200 px-4 py-3 text-left text-base font-semibold cursor-grab active:cursor-grabbing ${isDragging ? 'relative z-10 border-primary shadow-lg' : isDragSource ? 'border-primary' : 'border-base-content/15 hover:border-primary'}`}
             >
                 <GripVertical
                     size={16}

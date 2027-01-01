@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
-    _electron,
+    closeFixture, launchFixture,
     type ElectronApplication,
     expect,
     type Page,
@@ -34,13 +34,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
     fixtureHome = await createFixtureHome();
-    electronApp = await _electron.launch({
-        args: [
-            '.',
-            `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`,
-        ],
-        env: createIsolatedLaunchEnvironment(fixtureHome),
-    });
+    electronApp = await launchFixture(fixtureHome);
     mainPage = await getMainWindow(electronApp);
     await ensureMainNavigationReady(mainPage, electronApp);
     await setAppLanguage(mainPage, 'English');
@@ -84,8 +78,7 @@ async function resizeMainWindow(): Promise<void> {
 }
 
 test.afterAll(async () => {
-    if (electronApp) await electronApp.close();
-    await fs.rm(fixtureHome, { recursive: true, force: true });
+    await closeFixture(electronApp, fixtureHome);
 });
 
 test('reveals connected private repository fields and preserves a manual name', async () => {
@@ -146,10 +139,7 @@ test('reveals connected private repository fields and preserves a manual name', 
     await expect(mainPage.getByText('Change connection')).toHaveCount(0);
 
     if (process.env.GODOT_LAUNCHER_DESIGN_QA === '1') {
-        const output = path.resolve(
-            process.cwd(),
-            '.internal-docs',
-            'create-project-github-publishing-implementation.png',
+        const output = test.info().outputPath('create-project-github-publishing-implementation.png',
         );
         await fs.mkdir(path.dirname(output), { recursive: true });
         await mainPage.screenshot({ path: output });
@@ -161,18 +151,12 @@ test('reveals connected private repository fields and preserves a manual name', 
             'btnSelectProjectFolder',
         );
         await mainPage.screenshot({
-            path: path.resolve(
-                process.cwd(),
-                '.internal-docs',
-                'create-project-path-field-compact.png',
+            path: test.info().outputPath('create-project-path-field-compact.png',
             ),
         });
         await browseButton.hover();
         await mainPage.screenshot({
-            path: path.resolve(
-                process.cwd(),
-                '.internal-docs',
-                'create-project-path-field-hover.png',
+            path: test.info().outputPath('create-project-path-field-hover.png',
             ),
         });
     }
@@ -233,7 +217,7 @@ test('connects GitHub in place and preserves the project form after cancellation
     const dialog = mainPage.getByRole('dialog', { name: 'Connect GitHub', exact: true });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Continue in browser' })).toBeEnabled();
-    const outputDirectory = path.resolve(process.cwd(), '.internal-docs', 'shared-github-connection');
+    const outputDirectory = test.info().outputPath('shared-github-connection');
     await fs.mkdir(outputDirectory, { recursive: true });
     await mainPage.screenshot({ path: path.join(outputDirectory, 'create-project-dark.png') });
     await mainPage.keyboard.press('Escape');
@@ -316,7 +300,7 @@ test('uses the shared connection dialog from Settings', async () => {
     await stubSharedConnection(false, false, 1, true);
     const card = mainPage.getByTestId('app-integration-github');
     const dialog = mainPage.getByRole('dialog', { name: 'Connect GitHub', exact: true });
-    const outputDirectory = path.resolve(process.cwd(), '.internal-docs', 'shared-github-connection');
+    const outputDirectory = test.info().outputPath('shared-github-connection');
     await fs.mkdir(outputDirectory, { recursive: true });
     for (const theme of THEMES) {
         await applyTheme(mainPage, theme);
@@ -513,8 +497,7 @@ test('keeps local and disconnected publishing layouts within the drawer', async 
     )).toBe(true);
     await expect(mainPage.getByTestId('btnCreateProject')).toBeDisabled();
     if (process.env.GODOT_LAUNCHER_DESIGN_QA === '1') {
-        await mainPage.screenshot({ path: path.resolve(
-            process.cwd(), '.internal-docs', 'create-project-disconnected-layout.png',
+        await mainPage.screenshot({ path: test.info().outputPath('create-project-disconnected-layout.png',
         ) });
     }
     await mainPage.getByRole('checkbox', { name: 'Publish to GitHub' }).uncheck();
@@ -580,10 +563,7 @@ test('blocks a conflicting name and shows app-style recovery', async () => {
 
     if (process.env.GODOT_LAUNCHER_DESIGN_QA === '1') {
         await mainPage.screenshot({
-            path: path.resolve(
-                process.cwd(),
-                '.internal-docs',
-                'create-project-github-publishing-recovery-modal.png',
+            path: test.info().outputPath('create-project-github-publishing-recovery-modal.png',
             ),
         });
     }
@@ -872,37 +852,6 @@ test('shows local completion when a parent repository appears after preflight', 
     ).toHaveCount(0);
     await completion.getByRole('button', { name: 'Done' }).click();
 });
-
-/**
- * Creates an isolated Electron environment for one temporary Launcher home.
- *
- * @param homeDir - Temporary home directory used by the Electron app.
- * @returns Environment variables for the isolated app process.
- */
-function createIsolatedLaunchEnvironment(
-    homeDir: string,
-): Record<string, string> {
-    const environment: Record<string, string> = {
-        ...Object.fromEntries(
-            Object.entries(process.env).filter(
-                (entry): entry is [string, string] =>
-                    typeof entry[1] === 'string',
-            ),
-        ),
-        APPDATA: path.join(homeDir, 'AppData', 'Roaming'),
-        HOME: homeDir,
-        LOCALAPPDATA: path.join(homeDir, 'AppData', 'Local'),
-        USERPROFILE: homeDir,
-        XDG_CACHE_HOME: path.join(homeDir, '.cache'),
-        XDG_CONFIG_HOME: path.join(homeDir, '.config'),
-        XDG_DATA_HOME: path.join(homeDir, '.local', 'share'),
-        XDG_STATE_HOME: path.join(homeDir, '.local', 'state'),
-        GODOT_LAUNCHER_E2E_FIXTURES: '1',
-        GODOT_LAUNCHER_E2E_HOME_DIR: homeDir,
-    };
-    delete environment.ELECTRON_RUN_AS_NODE;
-    return environment;
-}
 
 /**
  * Replaces Create Project with a recorder and deterministic result.

@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, type ElectronApplication, expect, type Locator, type Page, test } from './support/electron.fixture';
+import { closeFixture, _electron, type ElectronApplication, expect, type Locator, type Page, test } from './support/electron.fixture';
 import { getMainWindow } from './splashscreen/getMainWindow';
 import { SAMPLE_AVAILABLE_RELEASES, SAMPLE_PROJECTS } from './support/e2e-fixture-data';
 import { THEMES } from './support/e2e-fixture-theme';
@@ -66,7 +66,7 @@ test.beforeEach(async () => {
     await page.getByTestId('btnProjects').click();
 });
 
-test.afterEach(async () => { await app?.close(); if (home) await fs.rm(home, { recursive: true, force: true }); });
+test.afterEach(async () => { await closeFixture(app, home); });
 
 /** Stages a new tag through the real shared picker.
  * @param field - Field belonging to the intended project.

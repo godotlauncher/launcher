@@ -1,8 +1,9 @@
+import { missingFile } from './support/fixture-io';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { ImportedTemplateBuild, ProjectDetails } from '@shared/contracts';
-import { _electron, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
+import { closeFixture, _electron, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
 import { SAMPLE_PROJECTS } from './support/e2e-fixture-data';
 import { createFixtureHome } from './support/e2e-fixture-runtime';
 import { getMainWindow } from './splashscreen/getMainWindow';
@@ -87,8 +88,7 @@ test.beforeEach(async () => {
 });
 
 test.afterEach(async () => {
-    await app?.close();
-    if (home) await fs.rm(home, { recursive: true, force: true });
+    await closeFixture(app, home);
 });
 
 test('distinguishes remembered choices and offers only matching available replacements before deletion', async () => {
@@ -119,7 +119,7 @@ test('distinguishes remembered choices and offers only matching available replac
         expect(project.release.version).toBe('4.5-stable');
         expect(await fs.realpath(path.join(path.dirname(project.launch_path), 'editor_data', 'export_templates'))).toBe(await fs.realpath(root));
     }
-    expect(await fs.stat(contents(original)).catch(() => null)).toBeNull();
+    expect(await fs.stat(contents(original)).catch(missingFile)).toBeNull();
     expect(await fs.readFile(path.join(root, '4.5.stable', 'linux_release.x86_64'), 'utf8')).toBe('official newer');
 });
 
@@ -167,7 +167,7 @@ test('preserves an active build if switching fails, then switches and deletes in
     expect((await projects()).every((project) => project.exportTemplateBuilds?.['4.4.stable'] === replacement.id)).toBe(true);
     const active = path.join(path.dirname(saved[0].launch_path), 'editor_data', 'export_templates', '4.4.stable');
     expect(await fs.readFile(path.join(active, 'linux_release.x86_64'), 'utf8')).toBe('Compatible replacement');
-    expect(await fs.stat(contents(original)).catch(() => null)).toBeNull();
+    expect(await fs.stat(contents(original)).catch(missingFile)).toBeNull();
     await app.close();
     await launch();
     expect(await fs.realpath(active)).toBe(await fs.realpath(contents(replacement)));

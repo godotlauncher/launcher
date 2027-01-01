@@ -1,6 +1,4 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { _electron, type ElectronApplication, type Page, expect, test } from './support/electron.fixture';
+import { closeFixture, launchFixture, type ElectronApplication, type Page, expect, test } from './support/electron.fixture';
 import { createFixtureHome, prepareAppWithStubbedData, setAppLanguage } from './support/e2e-fixture-runtime';
 import { SAMPLE_PREFS, SAMPLE_PROJECTS, SAMPLE_VSCODE_SETTINGS_AVAILABLE } from './support/e2e-fixture-data';
 import { getMainWindow } from './splashscreen/getMainWindow';
@@ -13,17 +11,14 @@ test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
     fixtureHome = await createFixtureHome();
-    electronApp = await _electron.launch({
-        args: ['.', `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`],
-        env: createIsolatedLaunchEnvironment(fixtureHome),
-    });
+    electronApp = await launchFixture(fixtureHome);
     mainPage = await getMainWindow(electronApp);
+    await mainPage.clock.install();
     await setAppLanguage(mainPage, 'English');
     await capturePreferences();
 });
 test.afterAll(async () => {
-    await electronApp?.close();
-    if (fixtureHome) await fs.rm(fixtureHome, { recursive: true, force: true });
+    await closeFixture(electronApp, fixtureHome);
 });
 
 /** Captures real preference handlers before the fixture replaces them. */
@@ -87,11 +82,9 @@ test('switches accessibly, preserves search, and remembers the view after restar
     await expect(list).toHaveAttribute('aria-selected', 'true');
 
     await electronApp.close();
-    electronApp = await _electron.launch({
-        args: ['.', `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`],
-        env: createIsolatedLaunchEnvironment(fixtureHome),
-    });
+    electronApp = await launchFixture(fixtureHome);
     mainPage = await getMainWindow(electronApp);
+    await mainPage.clock.install();
     await capturePreferences();
     await prepareAppWithStubbedData(mainPage, electronApp);
     await restorePreferences();
@@ -114,11 +107,9 @@ test('switches accessibly, preserves search, and remembers the view after restar
     await mainPage.reload();
     await expect(dense).toHaveAttribute('aria-selected', 'true');
     await electronApp.close();
-    electronApp = await _electron.launch({
-        args: ['.', `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`],
-        env: createIsolatedLaunchEnvironment(fixtureHome),
-    });
+    electronApp = await launchFixture(fixtureHome);
     mainPage = await getMainWindow(electronApp);
+    await mainPage.clock.install();
     await capturePreferences();
     await prepareAppWithStubbedData(mainPage, electronApp);
     await restorePreferences();
@@ -127,7 +118,6 @@ test('switches accessibly, preserves search, and remembers the view after restar
     await expect(mainPage.getByTestId('tabProjectDenseList')).toHaveAttribute('aria-selected', 'true');
     await mainPage.getByTestId('tabProjectList').click();
 
-    await fs.mkdir(path.resolve('.internal-docs/projects-compact-view'), { recursive: true });
     for (const theme of ['dark', 'light'] as const) {
         await mainPage.getByTestId('btnSettings').click();
         await mainPage.getByRole('tab', { name: 'Appearance', exact: true }).click();
@@ -150,7 +140,7 @@ test('switches accessibly, preserves search, and remembers the view after restar
             expect(toggleBox!.height).toBeGreaterThanOrEqual(24);
             expect(searchBox!.height).toBeGreaterThanOrEqual(24);
             expect(Math.abs((toggleBox!.y + toggleBox!.height / 2) - (searchBox!.y + searchBox!.height / 2))).toBeLessThanOrEqual(1);
-            await mainPage.screenshot({ path: `.internal-docs/projects-compact-view/list-${theme}-${width}.png` });
+            await mainPage.screenshot({ path: test.info().outputPath(`list-${theme}-${width}.png`) });
         }
     }
 });
@@ -253,7 +243,10 @@ test('fits long translated content, warnings and two additional action slots', a
         });
     }));
     expect(violations).toEqual([]);
-    await mainPage.screenshot({ path: '.internal-docs/projects-compact-view/list-long-content-de-1024.png' });
+    await mainPage.screenshot({ path: test.info().outputPath('list-long-content-de-1024.png') });
+    await restorePreferences();
+    await setAppLanguage(mainPage, 'English');
+    await expect(mainPage.getByTestId('btnProjects')).toHaveAccessibleName('Projects');
 });
 
 test('places the missing-editor warning beside the version without duplicate title badges', async () => {
@@ -272,11 +265,10 @@ test('places the missing-editor warning beside the version without duplicate tit
     const disabledLaunch = row.getByTestId('btnLaunchCompactProject');
     await expect(disabledLaunch).toBeDisabled();
     await disabledLaunch.hover({ force: true });
-    await mainPage.waitForTimeout(600);
+    await mainPage.clock.fastForward(600);
     await expect(mainPage.getByRole('tooltip', { name: 'Edit in Godot', exact: true })).toHaveCount(0);
     await expect(disabledLaunch.locator('xpath=..')).not.toHaveAttribute('data-tooltip-trigger', '');
-    await fs.mkdir(path.resolve('.internal-docs/projects-compact-view'), { recursive: true });
-    await mainPage.screenshot({ path: '.internal-docs/projects-compact-view/list-missing-editor.png' });
+    await mainPage.screenshot({ path: test.info().outputPath('list-missing-editor.png') });
 });
 
 test('limits dense editor tooltips to the version and shows a subtle missing-editor panel', async () => {
@@ -305,11 +297,11 @@ test('limits dense editor tooltips to the version and shows a subtle missing-edi
                 const bounds = (await version.boundingBox())!;
                 // Empty space in the aligned editor column must not open help.
                 await mainPage.mouse.move(bounds.x + bounds.width + 12, bounds.y + bounds.height / 2);
-                await mainPage.waitForTimeout(1100);
+                await mainPage.clock.fastForward(1100);
                 await expect(mainPage.getByRole('tooltip')).toHaveCount(0);
             }
             await missingVersion.hover();
-            await mainPage.waitForTimeout(650);
+            await mainPage.clock.fastForward(650);
             await expect(warning).toHaveCount(0);
             await expect(warning).toBeVisible();
             await expect(warning.locator('svg')).toBeVisible();
@@ -361,13 +353,13 @@ test(`shows neutral invalid-project and missing-editor tooltips in ${mode} view`
                 return { right: box.right, y: box.y + box.height / 2 };
             });
             await mainPage.mouse.move(bounds.right + 2, bounds.y);
-            await mainPage.waitForTimeout(1100);
+            await mainPage.clock.fastForward(1100);
             await expect(mainPage.getByRole('tooltip')).toHaveCount(0);
             await mainPage.mouse.move(0, 0);
             await trigger.hover();
             await expect.poll(() => trigger.evaluate(element => element.matches(':hover'))).toBe(true);
             const tooltip = mainPage.getByRole('tooltip', { name: message, exact: true });
-            await mainPage.waitForTimeout(650);
+            await mainPage.clock.fastForward(650);
             await expect(tooltip).toHaveCount(0);
             await expect(tooltip).toBeVisible();
             await expect(tooltip.locator('svg')).toBeVisible();
@@ -407,9 +399,12 @@ test('previews cards with all badges and long version labels', async () => {
                 };
             }));
             expect(badgeLayout.every(layout => layout.fits)).toBe(true);
-            await mainPage.screenshot({ path: `.internal-docs/projects-compact-view/cards-all-badges-${language}-${width}.png` });
+            await mainPage.screenshot({ path: test.info().outputPath(`cards-all-badges-${language}-${width}.png`) });
         }
     }
+    await restorePreferences();
+    await setAppLanguage(mainPage, 'English');
+    await expect(mainPage.getByTestId('btnProjects')).toHaveAccessibleName('Projects');
 });
 
 test('keeps extreme custom version text within the card badge', async () => {
@@ -454,7 +449,7 @@ test('keeps selector icons unlabelled visually with delayed hover and keyboard t
         await tab.hover();
         const tooltip = mainPage.getByRole('tooltip', { name: label, exact: true });
         // A 500ms default would show too early; these controls require one second.
-        await mainPage.waitForTimeout(650);
+        await mainPage.clock.fastForward(650);
         await expect(tooltip).toHaveCount(0);
         await expect(tooltip).toBeVisible();
         await mainPage.mouse.move(0, 0);
@@ -473,7 +468,7 @@ test('keeps selector icons unlabelled visually with delayed hover and keyboard t
         await expect(tab).toBeFocused();
         await expect(tab).toHaveAttribute('aria-selected', 'true');
         const tooltip = mainPage.getByRole('tooltip', { name: label, exact: true });
-        await mainPage.waitForTimeout(650);
+        await mainPage.clock.fastForward(650);
         await expect(tooltip).toHaveCount(0);
         await expect(tooltip).toBeVisible();
         await tab.press('ArrowRight');
@@ -644,10 +639,10 @@ test('shows complete dense project details after delayed hover and keyboard focu
     });
     await mainPage.getByTestId('inputProjectSearch').click();
     await firstName.hover();
-    await mainPage.waitForTimeout(650);
+    await mainPage.clock.fastForward(650);
     await expect(details(0)).toHaveCount(0);
     await missingEditorName.hover();
-    await mainPage.waitForTimeout(650);
+    await mainPage.clock.fastForward(650);
     await expect(details(0)).toHaveCount(0);
     await expect(details(1)).toHaveCount(0);
     await expect(details(1)).toBeVisible();
@@ -665,7 +660,7 @@ test('shows complete dense project details after delayed hover and keyboard focu
     // Keyboard users can read details even when launching is disabled.
     await mainPage.keyboard.press('Tab');
     await missingEditorName.focus();
-    await mainPage.waitForTimeout(650);
+    await mainPage.clock.fastForward(650);
     await expect(details(1)).toHaveCount(0);
     await expect(details(1)).toBeVisible();
     await expect(missingEditorName).toHaveAttribute('aria-describedby', (await details(1).getAttribute('id'))!);
@@ -754,30 +749,4 @@ test('copies the exact project path from Folders with feedback, retry and focus 
 /** Returns launches recorded by the test's project handler. */
 async function readLaunches() {
     return electronApp.evaluate(({ ipcMain }) => (ipcMain as typeof ipcMain & { compactLaunches: string[] }).compactLaunches);
-}
-
-/** Builds an isolated Electron fixture environment.
- * @param homeDir - Temporary home for this test.
- */
-function createIsolatedLaunchEnvironment(homeDir: string) {
-    const launchEnv: Record<string, string> = {
-        ...Object.fromEntries(
-            Object.entries(process.env).filter(
-                (entry): entry is [string, string] =>
-                    typeof entry[1] === 'string',
-            ),
-        ),
-        APPDATA: path.join(homeDir, 'AppData', 'Roaming'),
-        HOME: homeDir,
-        LOCALAPPDATA: path.join(homeDir, 'AppData', 'Local'),
-        USERPROFILE: homeDir,
-        XDG_CACHE_HOME: path.join(homeDir, '.cache'),
-        XDG_CONFIG_HOME: path.join(homeDir, '.config'),
-        XDG_DATA_HOME: path.join(homeDir, '.local', 'share'),
-        XDG_STATE_HOME: path.join(homeDir, '.local', 'state'),
-        GODOT_LAUNCHER_E2E_FIXTURES: '1',
-        GODOT_LAUNCHER_E2E_HOME_DIR: homeDir,
-    };
-    delete launchEnv.ELECTRON_RUN_AS_NODE;
-    return launchEnv;
 }

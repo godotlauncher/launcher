@@ -21,6 +21,8 @@ const loggerMock = {
     },
 };
 
+vi.mock('electron-log', () => ({ default: loggerMock }));
+vi.mock('electron', () => ({ app: { isPackaged: false } }));
 vi.mock('electron-log/main.js', () => ({
     default: loggerMock,
 }));
@@ -40,6 +42,7 @@ vi.mock('@mariodebono/di-electron/renderer', () => {
         'release-install-progress': 'subscribeReleaseInstallProgress',
     } as const;
 
+    /** Reads the renderer bridge installed by the current test. */
     function getLegacyElectronApi(): LegacyElectronApi {
         const electron = (
             globalThis as unknown as {
@@ -54,6 +57,9 @@ vi.mock('@mariodebono/di-electron/renderer', () => {
         return electron;
     }
 
+    /** Routes bridge methods to the fixture.
+     * @param prefix - Optional namespace of the requested bridge.
+     */
     function createBridgeNamespace(prefix?: string) {
         return new Proxy(
             {},

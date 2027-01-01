@@ -10,6 +10,10 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ProjectSections } from '../projects-view.model';
 import { ProjectsList } from './projects-list.component';
 
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({ t: (key: string) => key }),
+}));
+
 const baseProject: ProjectDetails = {
     name: 'Sample Project',
     version: '4.3-stable',

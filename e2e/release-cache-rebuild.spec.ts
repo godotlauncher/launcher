@@ -1,8 +1,7 @@
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { EditorCatalogResult, GetEditorCatalogOptions } from '@shared/contracts';
 import {
-    _electron,
+    closeFixture, _electron,
     type ElectronApplication,
     expect,
     type Page,
@@ -37,8 +36,7 @@ test.beforeAll(async () => {
     await setAppLanguage(page, 'English');
 });
 test.afterAll(async () => {
-    await app?.close();
-    if (fixtureHome) await fs.rm(fixtureHome, { recursive: true, force: true });
+    await closeFixture(app, fixtureHome);
 });
 test.beforeEach(async () => {
     await page.evaluate(() => localStorage.removeItem('gdlauncher.clearReleaseCache.lastClearedAt'));
@@ -70,9 +68,15 @@ for (const mode of ['success', 'rate-limit', 'reload-failure'] as const) {
 
         await page.getByRole('dialog').getByRole('button', { name: 'Ok', exact: true }).click();
         await openInstallDrawer();
+        if (mode !== 'success') {
+            await expect(page.getByText('Could not update editor list', { exact: true })).toBeVisible();
+            await page.getByTestId('btnAlertOk').click();
+            await expect(page.getByTestId('btnAlertOk')).toBeHidden();
+        }
         const expectedVersion = mode === 'success' ? '4.99-stable' : initialCatalogue.releases.find((release) => !release.prerelease)!.version;
         await expect(page.getByRole('dialog').getByText(expectedVersion, { exact: true }).first()).toBeVisible();
         await page.keyboard.press('Escape');
+        await expect(page.getByTestId('installEditorDrawer')).toBeHidden();
     });
 }
 

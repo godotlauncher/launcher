@@ -41,6 +41,11 @@ vi.mock('node:fs', () => ({
     statSync: vi.fn(),
 }));
 
+afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+});
+
 describe('getVSCodeInstallPath', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -73,30 +78,17 @@ describe('getVSCodeInstallPath', () => {
     });
 
     test('returns null on unsupported platform', async () => {
-        const original = process.platform;
-        Object.defineProperty(process, 'platform', {
-            value: 'sunos',
-            configurable: true,
-        });
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('sunos');
 
         const mod = await vi.importActual<
             typeof import('./vscodeInstallation.js')
         >('./vscodeInstallation.js');
         const res = await mod.getVSCodeInstallPath();
         expect(res).toBeNull();
-
-        Object.defineProperty(process, 'platform', {
-            value: original,
-            configurable: true,
-        });
     });
 
     test('returns a supported custom executable', async () => {
-        const original = process.platform;
-        Object.defineProperty(process, 'platform', {
-            value: 'linux',
-            configurable: true,
-        });
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
         vi.mocked(fs.existsSync).mockImplementation(
             (p) => p === '/custom/code',
         );
@@ -105,19 +97,10 @@ describe('getVSCodeInstallPath', () => {
         >('./vscodeInstallation.js');
         const res = await mod.getVSCodeInstallPath('/custom/code');
         expect(res).toBe('/custom/code');
-
-        Object.defineProperty(process, 'platform', {
-            value: original,
-            configurable: true,
-        });
     });
 
     test('rejects an unrelated custom executable without falling back', async () => {
-        const original = process.platform;
-        Object.defineProperty(process, 'platform', {
-            value: 'linux',
-            configurable: true,
-        });
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
         vi.mocked(fs.existsSync).mockReturnValue(true);
         const mod = await vi.importActual<
             typeof import('./vscodeInstallation.js')
@@ -127,19 +110,10 @@ describe('getVSCodeInstallPath', () => {
             mod.getVSCodeInstallPath('/custom/editor'),
         ).resolves.toBeNull();
         expect(findExecutable).not.toHaveBeenCalled();
-
-        Object.defineProperty(process, 'platform', {
-            value: original,
-            configurable: true,
-        });
     });
 
     test('rejects a directory named like the supported executable', async () => {
-        const original = process.platform;
-        Object.defineProperty(process, 'platform', {
-            value: 'linux',
-            configurable: true,
-        });
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
         vi.mocked(fs.existsSync).mockReturnValue(true);
         vi.mocked(fs.statSync).mockReturnValue({
             isFile: () => false,
@@ -151,19 +125,10 @@ describe('getVSCodeInstallPath', () => {
         await expect(
             mod.getVSCodeInstallPath('/custom/code'),
         ).resolves.toBeNull();
-
-        Object.defineProperty(process, 'platform', {
-            value: original,
-            configurable: true,
-        });
     });
 
     test('finds default darwin location', async () => {
-        const original = process.platform;
-        Object.defineProperty(process, 'platform', {
-            value: 'darwin',
-            configurable: true,
-        });
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('darwin');
         vi.mocked(fs.existsSync).mockImplementation((p) =>
             String(p).includes('Visual Studio Code.app'),
         );
@@ -187,19 +152,10 @@ describe('getVSCodeInstallPath', () => {
             { encoding: 'utf8', timeout: 3000 },
             expect.any(Function),
         );
-
-        Object.defineProperty(process, 'platform', {
-            value: original,
-            configurable: true,
-        });
     });
 
     test('supports the legacy macOS executable declared by the bundle', async () => {
-        const original = process.platform;
-        Object.defineProperty(process, 'platform', {
-            value: 'darwin',
-            configurable: true,
-        });
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('darwin');
         childProcessMocks.execFile.mockImplementation(
             (
                 _file: string,
@@ -231,11 +187,6 @@ describe('getVSCodeInstallPath', () => {
         await expect(mod.getVSCodeInstallPath()).resolves.toBe(
             '/Applications/Visual Studio Code.app/Contents/MacOS/Electron',
         );
-
-        Object.defineProperty(process, 'platform', {
-            value: original,
-            configurable: true,
-        });
     });
 
     test.each([
@@ -254,11 +205,7 @@ describe('getVSCodeInstallPath', () => {
             },
         ],
     ])('rejects a macOS bundle with %s', async (_description, bundleInfo) => {
-        const original = process.platform;
-        Object.defineProperty(process, 'platform', {
-            value: 'darwin',
-            configurable: true,
-        });
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('darwin');
         childProcessMocks.execFile.mockImplementation(
             (
                 _file: string,
@@ -279,19 +226,10 @@ describe('getVSCodeInstallPath', () => {
             typeof import('./vscodeInstallation.js')
         >('./vscodeInstallation.js');
         await expect(mod.getVSCodeInstallPath()).resolves.toBeNull();
-
-        Object.defineProperty(process, 'platform', {
-            value: original,
-            configurable: true,
-        });
     });
 
     test('rejects a macOS bundle when its metadata cannot be read', async () => {
-        const original = process.platform;
-        Object.defineProperty(process, 'platform', {
-            value: 'darwin',
-            configurable: true,
-        });
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('darwin');
         childProcessMocks.execFile.mockImplementation(
             (
                 _file: string,
@@ -312,21 +250,11 @@ describe('getVSCodeInstallPath', () => {
             typeof import('./vscodeInstallation.js')
         >('./vscodeInstallation.js');
         await expect(mod.getVSCodeInstallPath()).resolves.toBeNull();
-
-        Object.defineProperty(process, 'platform', {
-            value: original,
-            configurable: true,
-        });
     });
 
     test('finds default windows location including LOCALAPPDATA', async () => {
-        const original = process.platform;
-        const originalLocal = process.env.LOCALAPPDATA;
-        Object.defineProperty(process, 'platform', {
-            value: 'win32',
-            configurable: true,
-        });
-        process.env.LOCALAPPDATA = 'C:\\Users\\Me\\AppData\\Local';
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('win32');
+        vi.stubEnv('LOCALAPPDATA', 'C:\\Users\\Me\\AppData\\Local');
 
         vi.mocked(fs.existsSync).mockImplementation(
             (p) =>
@@ -341,20 +269,10 @@ describe('getVSCodeInstallPath', () => {
         expect(res).toBeTruthy();
         expect(String(res)).toMatch(/Code\.exe$/i);
         expect(findExecutable).not.toHaveBeenCalled();
-
-        Object.defineProperty(process, 'platform', {
-            value: original,
-            configurable: true,
-        });
-        process.env.LOCALAPPDATA = originalLocal;
     });
 
     test('prefers the Linux VS Code executable found on PATH', async () => {
-        const original = process.platform;
-        Object.defineProperty(process, 'platform', {
-            value: 'linux',
-            configurable: true,
-        });
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
         vi.mocked(findExecutable).mockResolvedValue('/opt/vscode/bin/code');
         vi.mocked(fs.existsSync).mockImplementation((candidate) =>
             ['/opt/vscode/bin/code', '/usr/bin/code'].includes(
@@ -369,21 +287,12 @@ describe('getVSCodeInstallPath', () => {
             '/opt/vscode/bin/code',
         );
         expect(findExecutable).toHaveBeenCalledWith('code');
-
-        Object.defineProperty(process, 'platform', {
-            value: original,
-            configurable: true,
-        });
     });
 
     test.each(['/usr/bin/code', '/snap/bin/code'])(
         'finds the Linux VS Code executable at %s when PATH lookup fails',
         async (executablePath) => {
-            const original = process.platform;
-            Object.defineProperty(process, 'platform', {
-                value: 'linux',
-                configurable: true,
-            });
+            vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
             vi.mocked(fs.existsSync).mockImplementation(
                 (candidate) => candidate === executablePath,
             );
@@ -395,20 +304,11 @@ describe('getVSCodeInstallPath', () => {
                 executablePath,
             );
             expect(findExecutable).toHaveBeenCalledWith('code');
-
-            Object.defineProperty(process, 'platform', {
-                value: original,
-                configurable: true,
-            });
         },
     );
 
     test('does not detect the internal Linux VS Code Electron binary', async () => {
-        const original = process.platform;
-        Object.defineProperty(process, 'platform', {
-            value: 'linux',
-            configurable: true,
-        });
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
         vi.mocked(fs.existsSync).mockImplementation(
             (candidate) => candidate === '/usr/share/code/code',
         );
@@ -417,19 +317,10 @@ describe('getVSCodeInstallPath', () => {
             typeof import('./vscodeInstallation.js')
         >('./vscodeInstallation.js');
         await expect(mod.getVSCodeInstallPath()).resolves.toBeNull();
-
-        Object.defineProperty(process, 'platform', {
-            value: original,
-            configurable: true,
-        });
     });
 
     test('rejects a Linux VS Code launcher without execute permission', async () => {
-        const original = process.platform;
-        Object.defineProperty(process, 'platform', {
-            value: 'linux',
-            configurable: true,
-        });
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
         vi.mocked(fs.existsSync).mockImplementation(
             (candidate) => candidate === '/usr/bin/code',
         );
@@ -441,11 +332,6 @@ describe('getVSCodeInstallPath', () => {
             typeof import('./vscodeInstallation.js')
         >('./vscodeInstallation.js');
         await expect(mod.getVSCodeInstallPath()).resolves.toBeNull();
-
-        Object.defineProperty(process, 'platform', {
-            value: original,
-            configurable: true,
-        });
     });
 
     test.each([
@@ -455,11 +341,7 @@ describe('getVSCodeInstallPath', () => {
     ] as const)(
         'finds a %s VS Code executable on PATH',
         async (platform, executablePath) => {
-            const original = process.platform;
-            Object.defineProperty(process, 'platform', {
-                value: platform,
-                configurable: true,
-            });
+            vi.spyOn(process, 'platform', 'get').mockReturnValue(platform);
             vi.mocked(fs.existsSync).mockImplementation(
                 (candidate) => candidate === executablePath,
             );
@@ -472,20 +354,11 @@ describe('getVSCodeInstallPath', () => {
                 executablePath,
             );
             expect(findExecutable).toHaveBeenCalledWith('code');
-
-            Object.defineProperty(process, 'platform', {
-                value: original,
-                configurable: true,
-            });
         },
     );
 
     test('rejects a nonexistent executable found on PATH', async () => {
-        const original = process.platform;
-        Object.defineProperty(process, 'platform', {
-            value: 'linux',
-            configurable: true,
-        });
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
         vi.mocked(fs.existsSync).mockReturnValue(false);
         vi.mocked(findExecutable).mockResolvedValue('/missing/code');
 
@@ -493,19 +366,10 @@ describe('getVSCodeInstallPath', () => {
             typeof import('./vscodeInstallation.js')
         >('./vscodeInstallation.js');
         await expect(mod.getVSCodeInstallPath()).resolves.toBeNull();
-
-        Object.defineProperty(process, 'platform', {
-            value: original,
-            configurable: true,
-        });
     });
 
     test('returns null when default locations and PATH lookup fail', async () => {
-        const original = process.platform;
-        Object.defineProperty(process, 'platform', {
-            value: 'linux',
-            configurable: true,
-        });
+        vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
         vi.mocked(fs.existsSync).mockReturnValue(false);
 
         const mod = await vi.importActual<
@@ -513,11 +377,6 @@ describe('getVSCodeInstallPath', () => {
         >('./vscodeInstallation.js');
         await expect(mod.getVSCodeInstallPath()).resolves.toBeNull();
         expect(findExecutable).toHaveBeenCalledWith('code');
-
-        Object.defineProperty(process, 'platform', {
-            value: original,
-            configurable: true,
-        });
     });
 });
 

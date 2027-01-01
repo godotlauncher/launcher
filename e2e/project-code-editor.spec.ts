@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, expect, test } from './support/electron.fixture';
+import { closeFixture, _electron, expect, test } from './support/electron.fixture';
 import { getMainWindow } from './splashscreen/getMainWindow';
 import { SAMPLE_PROJECTS } from './support/e2e-fixture-data';
 import { createFixtureHome, setAppLanguage } from './support/e2e-fixture-runtime';
@@ -8,19 +8,21 @@ import { createFixtureHome, setAppLanguage } from './support/e2e-fixture-runtime
 test('opens project tools in every view, persists automatic opening choices and displays tray editor failures', async () => {
     test.setTimeout(90000);
     const fixtureHome = await createFixtureHome();
-    expect(JSON.parse(await fs.readFile(path.join(fixtureHome, '.gd-launcher', 'prefs.json'), 'utf8')).auto_open_code_editor).toBeUndefined();
-    const projects = ['vscode', 'vscodium', null].map((codeEditorId, index) => ({
-        ...SAMPLE_PROJECTS[0], name: `Editor Project ${index}`, path: path.join(fixtureHome, `project-${index}`), codeEditorId, pinned: true, pinned_order: index,
-    }));
-    for (const project of projects) {
-        await fs.mkdir(project.path);
-        await fs.writeFile(path.join(project.path, 'project.godot'), 'config_version=5\n[application]\nconfig/name="Editor Test"\n');
-    }
-    await fs.writeFile(path.join(fixtureHome, '.gd-launcher', 'projects.json'), JSON.stringify(projects));
-    const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
-    delete env.ELECTRON_RUN_AS_NODE;
-    const app = await _electron.launch({ args: ['.', `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`], env: { ...env, GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: fixtureHome } });
+    let launched: Awaited<ReturnType<typeof _electron.launch>> | undefined;
     try {
+        expect(JSON.parse(await fs.readFile(path.join(fixtureHome, '.gd-launcher', 'prefs.json'), 'utf8')).auto_open_code_editor).toBeUndefined();
+        const projects = ['vscode', 'vscodium', null].map((codeEditorId, index) => ({
+            ...SAMPLE_PROJECTS[0], name: `Editor Project ${index}`, path: path.join(fixtureHome, `project-${index}`), codeEditorId, pinned: true, pinned_order: index,
+        }));
+        for (const project of projects) {
+            await fs.mkdir(project.path);
+            await fs.writeFile(path.join(project.path, 'project.godot'), 'config_version=5\n[application]\nconfig/name="Editor Test"\n');
+        }
+        await fs.writeFile(path.join(fixtureHome, '.gd-launcher', 'projects.json'), JSON.stringify(projects));
+        const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
+        delete env.ELECTRON_RUN_AS_NODE;
+        const app = await _electron.launch({ args: ['.', `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`], env: { ...env, GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: fixtureHome } });
+        launched = app;
         const page = await getMainWindow(app);
         await setAppLanguage(page, 'English');
         // Keep real Electron IPC, controller and stored-project resolution; replace only external dispatch.
@@ -52,7 +54,7 @@ test('opens project tools in every view, persists automatic opening choices and 
             await arrow.focus(); await page.keyboard.press('Enter');
             await expect(page.getByRole('dialog').getByRole('button', { name: 'Open Terminal Here' })).toBeVisible();
             await expect(page.getByRole('dialog').getByRole('button', { name: 'Open Terminal Here' })).toBeFocused();
-            if (view === 'tabProjectCards') await page.screenshot({ path: '/tmp/launcher-project-tools.png', animations: 'disabled' });
+            if (view === 'tabProjectCards') await page.screenshot({ path: test.info().outputPath('launcher-project-tools.png'), animations: 'disabled' });
             await page.keyboard.press('Escape');
             await expect(arrow).toBeFocused();
             await arrow.click();
@@ -151,7 +153,6 @@ test('opens project tools in every view, persists automatic opening choices and 
         await page.getByRole('button', { name: 'Open settings', exact: true }).click();
         await expect(page.getByTestId('tabCodeEditors')).toHaveAttribute('aria-selected', 'true');
     } finally {
-        await app.close();
-        await fs.rm(fixtureHome, { recursive: true, force: true });
+        await closeFixture(launched, fixtureHome);
     }
 });

@@ -2,6 +2,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { GitHubConnectionDialog } from './github-connection-dialog.component';
 
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({ t: (key: string) => key }),
+}));
+
 describe('GitHubConnectionDialog', () => {
     it('starts with an explicit browser continuation instead of authorising on mount', () => {
         const html = renderToStaticMarkup(

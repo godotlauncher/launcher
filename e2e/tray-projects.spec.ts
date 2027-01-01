@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, type ElectronApplication, expect, test } from './support/electron.fixture';
+import { closeFixture, _electron, type ElectronApplication, expect, test } from './support/electron.fixture';
 import { getMainWindow } from './splashscreen/getMainWindow';
 import { SAMPLE_PROJECTS } from './support/e2e-fixture-data';
 import { createFixtureHome, setAppLanguage } from './support/e2e-fixture-runtime';
@@ -8,28 +8,30 @@ import { createFixtureHome, setAppLanguage } from './support/e2e-fixture-runtime
 test('updates native tray sections after pinning and reordering through the Electron bridge', async () => {
     test.setTimeout(60000);
     const fixtureHome = await createFixtureHome();
-    const projects = Array.from({ length: 7 }, (_, index) => ({
-        ...SAMPLE_PROJECTS[0],
-        name: `Tray Project ${index}`,
-        path: path.join(fixtureHome, `project-${index}`),
-        pinned: index < 4,
-        pinned_order: index < 4 ? index : undefined,
-        last_opened: new Date(1_000_000 - index * 1000),
-        valid: true,
-    }));
-    await fs.writeFile(
-        path.join(fixtureHome, '.gd-launcher', 'projects.json'),
-        JSON.stringify(projects),
-    );
-    const env = Object.fromEntries(
-        Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
-    );
-    delete env.ELECTRON_RUN_AS_NODE;
-    const app = await _electron.launch({
-        args: ['.', `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`],
-        env: { ...env, GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: fixtureHome },
-    });
+    let launched: Awaited<ReturnType<typeof _electron.launch>> | undefined;
     try {
+        const projects = Array.from({ length: 7 }, (_, index) => ({
+            ...SAMPLE_PROJECTS[0],
+            name: `Tray Project ${index}`,
+            path: path.join(fixtureHome, `project-${index}`),
+            pinned: index < 4,
+            pinned_order: index < 4 ? index : undefined,
+            last_opened: new Date(1_000_000 - index * 1000),
+            valid: true,
+        }));
+        await fs.writeFile(
+            path.join(fixtureHome, '.gd-launcher', 'projects.json'),
+            JSON.stringify(projects),
+        );
+        const env = Object.fromEntries(
+            Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+        );
+        delete env.ELECTRON_RUN_AS_NODE;
+        const app = await _electron.launch({
+            args: ['.', `--user-data-dir=${path.join(fixtureHome, 'electron-user-data')}`],
+            env: { ...env, GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: fixtureHome },
+        });
+        launched = app;
         const page = await getMainWindow(app);
         await setAppLanguage(page, 'English');
         await expect(page.getByTestId('projectsTitle')).toBeVisible();
@@ -66,8 +68,7 @@ test('updates native tray sections after pinning and reordering through the Elec
             .map((project: { name: string }) => project.name))
             .toEqual(['Tray Project 2', 'Tray Project 1', 'Tray Project 3']);
     } finally {
-        await app.close();
-        await fs.rm(fixtureHome, { recursive: true, force: true });
+        await closeFixture(launched, fixtureHome);
     }
 });
 

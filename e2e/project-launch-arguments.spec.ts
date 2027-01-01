@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, expect, test } from './support/electron.fixture';
+import { closeFixture, _electron, expect, test } from './support/electron.fixture';
 import { SAMPLE_PROJECTS } from './support/e2e-fixture-data';
 import {
     createFixtureHome,
@@ -11,37 +11,39 @@ import { getMainWindow } from './splashscreen/getMainWindow';
 test('saves Godot defaults, project arguments and per-project inheritance', async ({}, testInfo) => {
     test.setTimeout(60000);
     const fixtureHome = await createFixtureHome();
-    const projectPath = path.join(fixtureHome, 'launch-arguments');
-    await fs.mkdir(projectPath);
-    await fs.writeFile(path.join(projectPath, 'project.godot'), 'config_version=5\n[application]\nconfig/name="Launch Arguments"\n');
-    const project = {
-        ...SAMPLE_PROJECTS[0],
-        name: 'Launch Arguments',
-        path: projectPath,
-        launch: {
-            skippedDefaultArguments: 'invalid saved value',
-            environment: { variables: null, skippedDefaults: [] },
-        },
-    };
-    const projectsFile = path.join(fixtureHome, '.gd-launcher', 'projects.json');
-    const prefsFile = path.join(fixtureHome, '.gd-launcher', 'prefs.json');
-    await fs.writeFile(projectsFile, JSON.stringify([project]));
-    const fixturePrefs = JSON.parse(await fs.readFile(prefsFile, 'utf8'));
-    await fs.writeFile(prefsFile, JSON.stringify({
-        ...fixturePrefs,
-        language: 'it',
-        editor_launch_arguments: null,
-        editor_launch_environment: null,
-    }));
-    const env = Object.fromEntries(
-        Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
-    );
-    delete env.ELECTRON_RUN_AS_NODE;
-    const app = await _electron.launch({
-        args: ['.', '--user-data-dir=' + path.join(fixtureHome, 'electron-user-data')],
-        env: { ...env, GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: fixtureHome },
-    });
+    let launched: Awaited<ReturnType<typeof _electron.launch>> | undefined;
     try {
+        const projectPath = path.join(fixtureHome, 'launch-arguments');
+        await fs.mkdir(projectPath);
+        await fs.writeFile(path.join(projectPath, 'project.godot'), 'config_version=5\n[application]\nconfig/name="Launch Arguments"\n');
+        const project = {
+            ...SAMPLE_PROJECTS[0],
+            name: 'Launch Arguments',
+            path: projectPath,
+            launch: {
+                skippedDefaultArguments: 'invalid saved value',
+                environment: { variables: null, skippedDefaults: [] },
+            },
+        };
+        const projectsFile = path.join(fixtureHome, '.gd-launcher', 'projects.json');
+        const prefsFile = path.join(fixtureHome, '.gd-launcher', 'prefs.json');
+        await fs.writeFile(projectsFile, JSON.stringify([project]));
+        const fixturePrefs = JSON.parse(await fs.readFile(prefsFile, 'utf8'));
+        await fs.writeFile(prefsFile, JSON.stringify({
+            ...fixturePrefs,
+            language: 'it',
+            editor_launch_arguments: null,
+            editor_launch_environment: null,
+        }));
+        const env = Object.fromEntries(
+            Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+        );
+        delete env.ELECTRON_RUN_AS_NODE;
+        const app = await _electron.launch({
+            args: ['.', '--user-data-dir=' + path.join(fixtureHome, 'electron-user-data')],
+            env: { ...env, GODOT_LAUNCHER_E2E_FIXTURES: '1', GODOT_LAUNCHER_E2E_HOME_DIR: fixtureHome },
+        });
+        launched = app;
         const page = await getMainWindow(app);
         await setAppLanguage(page, 'English');
         await page.setViewportSize({ width: 1024, height: 600 });
@@ -167,11 +169,11 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
         const first = drawer.getByRole('combobox', { name: 'Option 1', exact: true });
         await expect(first).toBeFocused();
         const row = first.locator('xpath=ancestor::li[1]');
-        const closedHeight = await row.evaluate((element) => element.offsetHeight);
+        const closedHeight = await row.evaluate((element) => (element as HTMLLIElement).offsetHeight);
         await first.fill('--ren');
         const renderingMethod = drawer.getByRole('option', { name: /--rendering-method/ });
         await expect(renderingMethod).toBeVisible();
-        expect(await row.evaluate((element) => element.offsetHeight)).toBe(closedHeight);
+        expect(await row.evaluate((element) => (element as HTMLLIElement).offsetHeight)).toBe(closedHeight);
         await first.press('Escape');
         await expect(renderingMethod).toBeHidden();
         await first.click();
@@ -298,7 +300,6 @@ test('saves Godot defaults, project arguments and per-project inheritance', asyn
         await quiet.uncheck();
         await expect(update).toBeDisabled();
     } finally {
-        await app.close();
-        await fs.rm(fixtureHome, { recursive: true, force: true });
+        await closeFixture(launched, fixtureHome);
     }
 });

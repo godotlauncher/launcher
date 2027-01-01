@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { _electron, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
+import { closeFixture, _electron, type ElectronApplication, expect, type Page, test } from './support/electron.fixture';
 import { createFixtureHome, prepareAppWithStubbedData, setAppLanguage } from './support/e2e-fixture-runtime';
 import { getMainWindow } from './splashscreen/getMainWindow';
 import { SAMPLE_PROJECTS } from './support/e2e-fixture-data';
@@ -39,8 +39,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-    await app?.close();
-    await fs.rm(fixtureHome, { recursive: true, force: true });
+    await closeFixture(app, fixtureHome);
 });
 
 test('shows an inspection error instead of an empty editor choice', async () => {
