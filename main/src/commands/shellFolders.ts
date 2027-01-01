@@ -2,17 +2,26 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import type { ElectronAppService } from '@mariodebono/di-electron';
+import type { ShellFolderTarget } from '@shared/contracts';
+import logger from 'electron-log/main.js';
+import { getCurrentAppConfig } from '../config/index.js';
 
-/** Opens the requested path or its nearest existing parent.
+/** Opens a path or named launcher folder, falling back to its nearest existing parent.
  * @param electronApp - Native path opener.
- * @param pathToOpen - Requested file or folder.
+ * @param target - File system path or named launcher folder.
  */
 export async function openShellFolder(
     electronApp: Pick<ElectronAppService, 'openPath'>,
-    pathToOpen: string,
+    target: ShellFolderTarget,
 ): Promise<void> {
-    // make sure the path is resolved
-    pathToOpen = path.resolve(pathToOpen);
+    let pathToOpen: string;
+    if (typeof target === 'string') {
+        pathToOpen = path.resolve(target);
+    } else if (target.launcherFolder === 'logs') {
+        pathToOpen = path.dirname(logger.transports.file.getFile().path);
+    } else {
+        pathToOpen = getCurrentAppConfig().paths.configDir;
+    }
 
     // check if the path exists and keep eating away the parts until we find an existing path
     while (!fs.existsSync(pathToOpen)) {

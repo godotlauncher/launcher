@@ -14,7 +14,9 @@
     },
     "community": {
         "title": "社群與支援",
-        "learnMore": "瞭解更多"
+        "learnMore": "瞭解更多",
+        "openLogFolder": "開啟日誌資料夾",
+        "openConfigFolder": "開啟設定資料夾"
     },
     "contribute": {
         "title": "如何貢獻",

@@ -14,7 +14,9 @@
     },
     "community": {
         "title": "社区与支持",
-        "learnMore": "了解更多"
+        "learnMore": "了解更多",
+        "openLogFolder": "打开日志文件夹",
+        "openConfigFolder": "打开配置文件夹"
     },
     "contribute": {
         "title": "如何贡献",

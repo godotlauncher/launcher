@@ -14,7 +14,9 @@
     },
     "community": {
         "title": "Comunidad y soporte",
-        "learnMore": "Más información"
+        "learnMore": "Más información",
+        "openLogFolder": "Abrir carpeta de registros",
+        "openConfigFolder": "Abrir carpeta de configuración"
     },
     "contribute": {
         "title": "Cómo contribuir",

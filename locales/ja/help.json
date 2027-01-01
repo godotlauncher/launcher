@@ -14,7 +14,9 @@
     },
     "community": {
         "title": "コミュニティとサポート",
-        "learnMore": "詳細を見る"
+        "learnMore": "詳細を見る",
+        "openLogFolder": "ログフォルダを開く",
+        "openConfigFolder": "設定フォルダを開く"
     },
     "contribute": {
         "title": "貢献する方法",

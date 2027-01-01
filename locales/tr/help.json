@@ -14,7 +14,9 @@
     },
     "community": {
         "title": "Topluluk ve Destek",
-        "learnMore": "Daha Fazla Bilgi"
+        "learnMore": "Daha Fazla Bilgi",
+        "openLogFolder": "Günlük klasörünü aç",
+        "openConfigFolder": "Yapılandırma klasörünü aç"
     },
     "contribute": {
         "title": "Nasıl Katkıda Bulunulur",

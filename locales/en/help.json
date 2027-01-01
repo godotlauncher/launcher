@@ -14,7 +14,9 @@
     },
     "community": {
         "title": "Community and Support",
-        "learnMore": "Learn More"
+        "learnMore": "Learn More",
+        "openLogFolder": "Open log folder",
+        "openConfigFolder": "Open configuration folder"
     },
     "contribute": {
         "title": "How to Contribute",

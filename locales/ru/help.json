@@ -14,7 +14,9 @@
     },
     "community": {
         "title": "Сообщество и поддержка",
-        "learnMore": "Узнать больше"
+        "learnMore": "Узнать больше",
+        "openLogFolder": "Открыть папку журналов",
+        "openConfigFolder": "Открыть папку конфигурации"
     },
     "contribute": {
         "title": "Как внести вклад",
