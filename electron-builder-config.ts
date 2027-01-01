@@ -42,6 +42,21 @@ export default (<Configuration>{
     executableName: 'Godot Launcher',
 
     files: ['dist-electron', 'dist-react'],
+    /** Add the updater's Darwin kernel minimum after static config validation.
+     * The builder schema omits this field from releaseInfo.
+     * @param context Packaging target and its platform-specific options.
+     */
+    beforePack: (context) => {
+        if (context.electronPlatformName !== 'darwin') return;
+
+        const { packager } = context;
+        const options = packager.platformSpecificBuildOptions;
+        options.releaseInfo = {
+            ...(options.releaseInfo ?? packager.config.releaseInfo),
+            // macOS 13 Ventura runs Darwin 22 on Intel and Apple silicon.
+            minimumSystemVersion: '22.0.0',
+        };
+    },
     afterPack: async ({
         appOutDir,
         electronPlatformName,
