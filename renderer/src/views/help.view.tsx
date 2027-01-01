@@ -1,4 +1,4 @@
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, FolderOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { GODOT_DOCS_URL, LAUNCHER_PAGE_URL } from '#shared/app.constants';
 import {
@@ -15,6 +15,7 @@ import IconDiscord from '../assets/icons/discord-symbol-blurple.svg';
 import { ContentDivider } from '../components/ui/content-divider.component';
 import { useApp } from '../hooks/app.hook';
 import { useAppNavigation } from '../hooks/app-navigation.hook';
+import { appBridge } from '../renderer.bridge.ts';
 
 type HelpLinkProps = {
     children: React.ReactNode;
@@ -57,6 +58,10 @@ export const HelpVIew: React.FC = () => {
     const { t } = useTranslation(['help', 'common']);
     const { openExternalLink } = useAppNavigation();
     const { appVersion } = useApp();
+    const folders = [
+        { launcherFolder: 'logs', label: t('community.openLogFolder') },
+        { launcherFolder: 'config', label: t('community.openConfigFolder') },
+    ] as const;
 
     const resourceGroups = [
         {
@@ -181,6 +186,27 @@ export const HelpVIew: React.FC = () => {
                                 })}
                             </span>
                         </HelpLink>
+                        <div className="flex flex-wrap gap-x-4 gap-y-2 pl-3">
+                            {folders.map(({ launcherFolder, label }) => (
+                                <button
+                                    key={launcherFolder}
+                                    type="button"
+                                    className="link link-primary inline-flex items-center gap-1 text-left text-base"
+                                    onClick={() =>
+                                        void appBridge.openShellFolder({
+                                            launcherFolder,
+                                        })
+                                    }
+                                >
+                                    <FolderOpen
+                                        size={16}
+                                        className="shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
                     </section>
                     <section className="flex flex-col gap-3 rounded-md bg-base-200/40 p-4">
                         <div className="flex flex-wrap items-baseline gap-3">

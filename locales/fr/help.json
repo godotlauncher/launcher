@@ -14,7 +14,9 @@
     },
     "community": {
         "title": "Communauté et support",
-        "learnMore": "En savoir plus"
+        "learnMore": "En savoir plus",
+        "openLogFolder": "Ouvrir le dossier des journaux",
+        "openConfigFolder": "Ouvrir le dossier de configuration"
     },
     "contribute": {
         "title": "Comment contribuer",

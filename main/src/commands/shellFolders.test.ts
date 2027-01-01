@@ -13,6 +13,24 @@ const fsMocks = vi.hoisted(() => ({
 
 const electronApp = { showOpenDialog: vi.fn(), openPath: vi.fn() };
 
+vi.mock('electron-log/main.js', () => ({
+    default: {
+        transports: {
+            file: {
+                getFile: () => ({
+                    path: path.resolve('active-logs', 'main.log'),
+                }),
+            },
+        },
+    },
+}));
+
+vi.mock('../config/index.js', () => ({
+    getCurrentAppConfig: () => ({
+        paths: { configDir: path.resolve('active-config') },
+    }),
+}));
+
 vi.mock('node:fs', () => ({
     existsSync: fsMocks.existsSync,
     promises: {
@@ -29,6 +47,26 @@ describe('shellFolders dialog helpers', () => {
         });
         fsMocks.existsSync.mockReturnValue(true);
         fsMocks.mkdir.mockResolvedValue(undefined);
+    });
+
+    it('opens the directory containing the active log file', async () => {
+        await openShellFolder(electronApp, { launcherFolder: 'logs' });
+        expect(electronApp.openPath).toHaveBeenCalledWith(
+            path.resolve('active-logs'),
+        );
+    });
+
+    it('opens the active configuration directory', async () => {
+        await openShellFolder(electronApp, { launcherFolder: 'config' });
+        expect(electronApp.openPath).toHaveBeenCalledWith(
+            path.resolve('active-config'),
+        );
+    });
+
+    it('opens an existing path unchanged', async () => {
+        const folder = path.resolve('projects', 'sample');
+        await openShellFolder(electronApp, folder);
+        expect(electronApp.openPath).toHaveBeenCalledWith(folder);
     });
 
     it('opens the nearest existing parent of a missing path', async () => {

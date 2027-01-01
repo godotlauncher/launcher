@@ -15,6 +15,7 @@ import type {
     EditorLaunchVariable,
     LinuxCredentialStorageStatus,
     ProjectLaunchArgument,
+    ShellFolderTarget,
     UserPreferences,
 } from '@shared/contracts';
 import { app, safeStorage } from 'electron';
@@ -201,12 +202,12 @@ export class AppController implements AppBridge {
         );
     }
 
-    /** Opens a path or its nearest existing parent.
-     * @param pathToOpen - Requested file or folder.
+    /** Opens a path or a launcher folder using the active application paths.
+     * @param target - File system path or named launcher folder.
      */
     @AppHandler('openShellFolder')
-    openShellFolder(pathToOpen: string) {
-        return openShellFolder(this.electronAppService, pathToOpen);
+    openShellFolder(target: ShellFolderTarget) {
+        return openShellFolder(this.electronAppService, target);
     }
 
     /** Opens a URL in the default browser.

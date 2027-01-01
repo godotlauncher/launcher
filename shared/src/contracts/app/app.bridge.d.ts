@@ -44,6 +44,8 @@ export type OnboardingRecommendedLocations = {
     editorLocation: string;
 };
 
+export type ShellFolderTarget = string | { launcherFolder: 'logs' | 'config' };
+
 export type AppBridge = {
     getUserPreferences(): Promise<UserPreferences>;
     getCredentialStorageStatus(): Promise<LinuxCredentialStorageStatus | null>;
@@ -73,7 +75,7 @@ export type AppBridge = {
         filters?: AppFileFilter[],
         properties?: AppOpenDialogProperty[],
     ): Promise<AppOpenDialogResult>;
-    openShellFolder(pathToOpen: string): Promise<void>;
+    openShellFolder(target: ShellFolderTarget): Promise<void>;
     openExternal(url: string): Promise<void>;
     pathExists(pathToCheck: string): Promise<boolean>;
     fileExists(pathToCheck: string): Promise<boolean>;

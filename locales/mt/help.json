@@ -14,7 +14,9 @@
     },
     "community": {
         "title": "Komunità u Appoġġ",
-        "learnMore": "Itgħallem Aktar"
+        "learnMore": "Itgħallem Aktar",
+        "openLogFolder": "Iftaħ il-folder tar-reġistri",
+        "openConfigFolder": "Iftaħ il-folder tal-konfigurazzjoni"
     },
     "contribute": {
         "title": "Kif Tikkontribwixxi",
